@@ -158,7 +158,7 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   const sh = G.shopBuy(s, 'poulailler'); (m=>{console.log(m);if(/ECHEC/.test(m))process.exit(1)})(sh.ok ? 'ok  : poulailler acheté en boutique' : 'ECHEC: achat poulailler');
   const b = G.buildPoulailler(s); (m=>{console.log(m);if(/ECHEC/.test(m))process.exit(1)})(b.ok && s.poulailler && s.poules === 3 ? 'ok  : poulailler construit, 3 poules' : 'ECHEC: construction poulailler');
   for (let d = 0; d < 40; d++) { s.waste = 1; G.nextDay(s); }
-  (m=>{console.log(m);if(/ECHEC/.test(m))process.exit(1)})(s.eggs > 5 ? 'ok  : les poules pondent (' + s.eggs.toFixed(1) + ' œufs en 40 j)' : 'ECHEC: pas d’œufs ' + s.eggs);
+  (m=>{console.log(m);if(/ECHEC/.test(m))process.exit(1)})((s.eggsMade || 0) > 5 ? 'ok  : les poules pondent (' + (s.eggsMade || 0).toFixed(1) + ' œufs pondus en 40 j)' : 'ECHEC: pas d’œufs pondus ' + s.eggsMade);
   s.eggs = 5; const k0 = s.eggs; const r = G.cook(s, ['eggs']); (m=>{console.log(m);if(/ECHEC/.test(m))process.exit(1)})(r.ok && s.eggs < k0 ? 'ok  : cuisiner des œufs' : 'ECHEC: cuisine œufs ' + JSON.stringify(r)); }
 
 // ---- intempéries

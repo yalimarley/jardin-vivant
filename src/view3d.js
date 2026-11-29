@@ -554,6 +554,44 @@ function poulailler() {
   return g;
 }
 function atelier() { const g = new T.Group(); g.add(dcMesh('atelier', dcHouseMat)); return g; }
+
+/* ---------- prairie : clôture, brebis, tondeuse ---------- */
+let gMow = null, mowerO = null, sheep = [], sheepN = 0;
+const woodM = new T.MeshLambertMaterial({ color: 0x9a6b3c }), woolM = new T.MeshLambertMaterial({ color: 0xf3efe6 }), darkM = new T.MeshLambertMaterial({ color: 0x3a312c });
+function fenceG(x0, x1, z0, z1, gate) {
+  const g = new T.Group(), post = (x, z) => { const m = mesh(geo.box(.13, 1.0, .13), woodM, x, hAt(x, z) + .5, z); g.add(m); };
+  const run = (ax, az, bx, bz, skip) => { const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 1.5)); for (let i = 0; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (skip && skip(x, z)) continue; post(x, z); }
+    for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, x0_ = ax + (bx - ax) * t0, z0_ = az + (bz - az) * t0, x1_ = ax + (bx - ax) * t1, z1_ = az + (bz - az) * t1, mx = (x0_ + x1_) / 2, mz = (z0_ + z1_) / 2; if (skip && skip(mx, mz)) continue; const sl = Math.hypot(x1_ - x0_, z1_ - z0_);
+      [.35, .75].forEach(h => { const r = mesh(geo.box(sl, .07, .06), woodM, mx, hAt(mx, mz) + h, mz); r.rotation.y = -Math.atan2(z1_ - z0_, x1_ - x0_); g.add(r); }); } };
+  run(x0, z0, x1, z0); run(x1, z0, x1, z1); run(x1, z1, x0, z1); run(x0, z1, x0, z0, null);
+  return g;
+}
+function fenceGate(x0, x1, z0, z1) { /* côté jardin : barrière avec une ouverture au milieu pour le jardinier */
+  const g = new T.Group(), cx = (x0 + x1) / 2, post = (x, z) => g.add(mesh(geo.box(.13, 1.0, .13), woodM, x, hAt(x, z) + .5, z));
+  const seg = (ax, bx) => { const L = Math.abs(bx - ax), n = Math.max(1, Math.round(L / 1.5)); for (let i = 0; i <= n; i++) post(ax + (bx - ax) * i / n, z0); [.35, .75].forEach(h => g.add(mesh(geo.box(L, .07, .06), woodM, (ax + bx) / 2, hAt((ax + bx) / 2, z0) + h, z0))); };
+  seg(x0, cx - 1.1); seg(cx + 1.1, x1); return g;
+}
+function sheepM() {
+  const g = new T.Group(), body = new T.Group();
+  const b = mesh(new T.SphereGeometry(.5, 10, 8), woolM, 0, .72, 0); b.scale.set(1, .82, 1.35); body.add(b);
+  [[-.22, .2], [.22, .2], [-.2, -.38], [.2, -.38]].forEach(p => { const w = mesh(new T.SphereGeometry(.2, 8, 6), woolM, p[0], .82, p[1]); body.add(w); });
+  const head = new T.Group(); head.position.set(0, .86, .62); head.add(mesh(new T.SphereGeometry(.2, 8, 6), darkM, 0, 0, 0)); [-1, 1].forEach(sx => { const e = mesh(new T.SphereGeometry(.09, 6, 4), darkM, sx * .2, .02, -.02); e.scale.set(1, .5, 1.5); head.add(e); }); head.add(mesh(new T.SphereGeometry(.17, 8, 6), woolM, 0, .17, -.06)); body.add(head);
+  [[-.2, .4], [.2, .4], [-.2, -.4], [.2, -.4]].forEach(p => body.add(mesh(new T.CylinderGeometry(.045, .04, .5, 5), darkM, p[0], .25, p[1])));
+  g.add(body); g.userData.head = head; g.userData.body = body; return g;
+}
+function mowerM() {
+  const g = new T.Group(), red = new T.MeshLambertMaterial({ color: 0xc8402e }), blk = new T.MeshLambertMaterial({ color: 0x2b2b2b }), met = new T.MeshLambertMaterial({ color: 0xa8aeb4 });
+  g.add(mesh(geo.box(.62, .22, .8), red, 0, .36, 0)); g.add(mesh(geo.box(.5, .16, .3), red, 0, .52, -.08));
+  [[-.34, .26], [.34, .26], [-.34, -.28], [.34, -.28]].forEach(p => { const w = mesh(new T.CylinderGeometry(.14, .14, .08, 10), blk, p[0], .16, p[1]); w.rotation.z = Math.PI / 2; g.add(w); });
+  const h1 = mesh(geo.box(.05, .8, .05), met, -.22, .78, -.55), h2 = mesh(geo.box(.05, .8, .05), met, .22, .78, -.55); h1.rotation.x = h2.rotation.x = -.5; g.add(h1); g.add(h2); g.add(mesh(geo.box(.56, .05, .05), met, 0, 1.12, -.8));
+  return g;
+}
+function forageDecor(kind) {
+  const g = new T.Group();
+  if (kind === 'champ') { [[0, 0, .9], [.5, .3, .7], [-.4, .4, .6], [.2, -.5, .8], [-.6, -.3, .55]].forEach(q => { const c = new T.Group(); c.add(mesh(new T.CylinderGeometry(.07, .09, .3 * q[2] * 1.6, 6), L(0xf0e6cf), 0, .15 * q[2] * 1.6, 0)); const cap = mesh(new T.SphereGeometry(.26 * q[2] * 1.4, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), L(0xa0522d), 0, .3 * q[2] * 1.6, 0); c.add(cap); c.position.set(q[0], 0, q[1]); g.add(c); }); }
+  else { [[0, 0], [.55, .2], [-.5, .35], [.1, -.55], [-.45, -.4], [.6, -.45]].forEach((q, i) => { const c = new T.Group(); c.add(mesh(new T.ConeGeometry(.16, .55, 5), L(0x5a9a3a), 0, .27, 0)); c.add(mesh(new T.SphereGeometry(.09, 6, 5), L([0xf5d83a, 0xf5f0e6, 0xe86a9a][i % 3]), 0, .62, 0)); c.position.set(q[0], 0, q[1]); g.add(c); }); }
+  return g;
+}
 function puits() { const g = new T.Group(); g.add(dcMesh('puits', dcHouseMat)); return g; }
 function borderTree(t, ready) {
   const g = new T.Group(), SEA = { winter: 0xb9a58c, autumn: 0xffb870, spring: 0xdcffc4 };
@@ -565,15 +603,16 @@ function borderTree(t, ready) {
   } else { const m = dcMesh('chene', new T.MeshLambertMaterial({ vertexColors: true, color: SEA[season] || 0xffffff })); m.scale.setScalar(.55); g.add(m); }
   return g;
 }
-function lawnPatch(ready, k, bw, bd) {
+function lawnPatch(ready, k, bw, bd, mead) {
   /* un morceau du grand pré : herbe haute / foin si prête à tondre, ras sinon */
-  const g = new T.Group(), r = rngMaker(k * 131 + 17), n = ready ? 900 : 520, pos = [], col = [], cc = new T.Color();
+  const mw = mead != null, g = new T.Group(), r = rngMaker(k * 131 + 17), n = mw ? 1100 : ready ? 900 : 520, pos = [], col = [], cc = new T.Color();
   const lo = ready ? [0x5f9a3a, 0x6fae44, 0x7bb54a] : [0x78b04a, 0x86bc55, 0x91c45e], hi = ready ? [0xc9c36a, 0xb7c35a, 0x9cc65a, 0xd9cf7a] : [0x8fc65a, 0x9ccf65, 0xa6d46c];
   for (let i = 0; i < n; i++) {
-    const x = (r() - .5) * bw, z = (r() - .5) * bd, h = ready ? .55 + r() * .55 : .12 + r() * .1, w = ready ? .1 : .07, a = r() * 6.28, lx = (r() - .5) * (ready ? .5 : .12), lz = (r() - .5) * (ready ? .5 : .12), c0 = new T.Color(lo[i % 3]), c1 = new T.Color(hi[i % hi.length]);
+    const x = (r() - .5) * bw, z = (r() - .5) * bd, h = mw ? .4 + r() * .5 : ready ? .55 + r() * .55 : .12 + r() * .1, w = ready || mw ? .1 : .07, a = r() * 6.28, lx = (r() - .5) * (ready || mw ? .5 : .12), lz = (r() - .5) * (ready || mw ? .5 : .12), c0 = new T.Color(lo[i % 3]), c1 = new T.Color(hi[i % hi.length]);
     const dx = Math.cos(a) * w, dz = Math.sin(a) * w, y0 = hAt(g.position.x + x, g.position.z + z) - hAt(g.position.x, g.position.z);
     pos.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x + lx, h, z + lz); col.push(c0.r, c0.g, c0.b, c0.r, c0.g, c0.b, c1.r, c1.g, c1.b);
-    if (ready && i % 9 === 0) { /* fleurs des prés */ const fc = new T.Color([0xf5f0e6, 0xe9b949, 0xd9658a, 0x8b7bd1][i % 4]); pos.push(x - .05, h, z, x + .05, h, z, x + lx, h + .12, z + lz); col.push(fc.r, fc.g, fc.b, fc.r, fc.g, fc.b, fc.r, fc.g, fc.b); }
+    if (mw && i % 3 === 0 && r() < Math.min(1, .25 + mead * .85)) { const fc = new T.Color([0xf5f0e6, 0xe9b949, 0xd9658a, 0x8b7bd1, 0xe8745a, 0xf6c24b][i % 6]); pos.push(x - .07, h, z, x + .07, h, z, x + lx, h + .16, z + lz); col.push(fc.r, fc.g, fc.b, fc.r, fc.g, fc.b, fc.r, fc.g, fc.b); }
+    if (ready && !mw && i % 9 === 0) { /* fleurs des prés */ const fc = new T.Color([0xf5f0e6, 0xe9b949, 0xd9658a, 0x8b7bd1][i % 4]); pos.push(x - .05, h, z, x + .05, h, z, x + lx, h + .12, z + lz); col.push(fc.r, fc.g, fc.b, fc.r, fc.g, fc.b, fc.r, fc.g, fc.b); }
   }
   const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); bg.setAttribute('color', new T.BufferAttribute(new Float32Array(col), 3)); bg.computeVertexNormals();
   const bl = new T.Mesh(bg, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })); bl.position.y = .04; g.add(bl);
@@ -923,7 +962,7 @@ function setup() {
   const sc = sun.shadow.camera; sc.left = -26; sc.right = 26; sc.top = 26; sc.bottom = -26; sc.near = 1; sc.far = 100; sun.shadow.bias = -.0006; scene.add(sun); scene.add(sun.target);
   const skyCv = document.createElement('canvas'); skyCv.width = 4; skyCv.height = 256; skyCx = skyCv.getContext('2d'); skyTex = new T.CanvasTexture(skyCv); scene.background = skyTex;
   gTerr = new T.Group(); gBeds = new T.Group(); gDecor = new T.Group(); gPaths = new T.Group(); gPaths.visible = false; gOver = new T.Group(); gChars = new T.Group(); gFauna = new T.Group(); gAmb = new T.Group();
-  gBloom = new T.Group(); [gTerr, gPlate = new T.Group(), gPaths, gBloom, gBeds, gDecor, gOver, gChars, gFauna, gAmb].forEach(g => scene.add(g));
+  gBloom = new T.Group(); [gTerr, gPlate = new T.Group(), gPaths, gBloom, gBeds, gDecor, gOver, gChars, gFauna, gAmb].forEach(g => scene.add(g)); gMow = new T.Group(); scene.add(gMow);
   // terrain
   const SIZE = 220, SEG = 150; tg = new T.PlaneGeometry(SIZE, SIZE, SEG, SEG); tg.rotateX(-Math.PI / 2);
   tvar = new Float32Array(tg.attributes.position.count); for (let i = 0; i < tvar.length; i++) tvar[i] = rng();
@@ -1238,6 +1277,7 @@ function tap(cx, cy) {
   else if (pk.t === 'lawn') fire(svg.querySelector('.lawn[data-k="' + pk.k + '"]'));
   else if (pk.t === 'deco' && pk.k === 'house') A.openHouse();
   else if (pk.t === 'deco' && pk.k === 'serre') A.openSerre();
+  else if (pk.t === 'deco' && pk.k === 'tondeuse') A.mowAll();
   else if (pk.t === 'deco' && pk.k === 'atelier') A.openAtelier();
   else if (pk.t === 'wild') A.scare(pk.i);
   else if (pk.t === 'deco') fire(svg.querySelector('[data-' + pk.k + ']'));
@@ -1533,11 +1573,11 @@ function syncTracks(S) {
   });
 }
 let sigDec = '';
-function workXZ() { const h = ypos(0, -2.8, -2.4) || [-HW - 6, -HH + 1]; return [h[0] + 10.4, h[1] + 10.6]; }
+function workXZ() { return [-HW * .4, HH + 8.4]; }
 function ypos(k, dx, dz) { const N = A.walk().N, n = N['y' + k]; if (!n) return null; const q = cr2xz(n.c, n.r); return [q[0] + (dx || 0), q[1] + (dz || 0)]; }
 function syncDecor(S, sk) {
   const tr = S.trees.map((t, k) => t.formed ? (A.G.treeReady(S, k) ? 2 : 1) : 0).join('')+season, lw = [0, 1, 2, 3, 4, 5, 6, 7].map(k => A.G.lawnReady(S, k) ? 1 : 0).join('');
-  const sg = [COLS, ROWS, S.cuves | 0, S.poulailler ? 1 : 0, S.atelier ? 1 : 0, Math.round(S.tank / S.tankMax * 8), Math.round(Math.min(1, (S.waste || 0) / 6) * 6), Math.min(4, Math.floor((S.wood || 0) / 6)), tr, lw, sk, A.walk().N.y0 ? 1 : 0].join('|');
+  const sg = [COLS, ROWS, S.cuves | 0, S.poulailler ? 1 : 0, S.atelier ? 1 : 0, Math.round(S.tank / S.tankMax * 8), Math.round(Math.min(1, (S.waste || 0) / 6) * 6), Math.min(4, Math.floor((S.wood || 0) / 6)), tr, lw, sk, A.walk().N.y0 ? 1 : 0, (S.graze && S.graze.moutons) ? 1 : 0, (S.graze && S.graze.oies) ? 1 : 0, (S.meadow || []).map(m => m ? Math.round(m.fl * 4) : 0).join('')].join('|');
   if (sg === sigDec) return; sigDec = sg;
   while (gDecor.children.length) gDecor.remove(gDecor.children[0]); pickRoots.length = 0; pickRoots.push(gBeds, gDecor, terrain); rng = rngMaker(4242);
   const add = (o, x, z, ry, pick) => { o.position.set(x, hAt(x, z), z); if (ry) o.rotation.y = ry; if (pick) o.userData.pick = pick; gDecor.add(o); return o; };
@@ -1545,7 +1585,7 @@ function syncDecor(S, sk) {
   if ((S.wood || 0) >= 3) { const bw = dcMesh('buches', dcSolidMat); bw.scale.setScalar(.8 + Math.min(.9, (S.wood || 0) / 30)); const bg = new T.Group(); bg.add(bw); add(bg, hp[0] + 3.4, hp[1] + 1.6, .2); }
   /* espace de travail des jardiniers : serre et atelier collés, à l’écart de la maison */
   { const wp = workXZ(), pad = mesh(new T.CylinderGeometry(5.2, 5.5, .08, 28), L(0xb9ad8f), 0, .04, 0); pad.scale.set(1.25, 1, .9); const pg = new T.Group(); pg.add(pad); add(pg, wp[0] + .6, wp[1] - .2, 0);
-    const sj = serreJ(); sj.scale.setScalar(1.22); add(sj, wp[0] - 1.2, wp[1] - 1.5, .6, { t: 'deco', k: 'serre' }); }
+    const sj = serreJ(); sj.scale.setScalar(1.22); add(sj, wp[0] - 1.2, wp[1] - 1.5, .6, { t: 'deco', k: 'serre' }); deco.serre = [wp[0] - 1.2, wp[1] - 1.5]; }
   const bp = ypos(4, 0, 1.4) || [-HW - 3, -HH + 3], lvl = S.tank / S.tankMax; add(barrel(lvl), bp[0], bp[1]);
   for (let k = 0; k < Math.max(0, S.cuves || 0) && k < 3; k++) add(barrel(lvl), bp[0] + 1.1 * (k + 1), bp[1] + .3 * (k % 2 ? -1 : 1));
   add(puits(), hp[0] + 3.2, hp[1] + 5.2, 0);
@@ -1553,7 +1593,21 @@ function syncDecor(S, sk) {
   if (S.poulailler) add(poulailler(), HW + 3.4, -HH * .2, -Math.PI / 2 + .2, { t: 'deco', k: 'poulailler' });
   if (S.atelier) { const w = workXZ(); add(atelier(), w[0] + 3.2, w[1] + 1.6, .6, { t: 'deco', k: 'atelier' }); }
   S.trees.forEach((t, k) => { const x = -HW + 1 + (HW * 2 + 10) * (k / 7), z = -HH - 3.4 - (k % 2) * 3.2; add(borderTree(t, A.G.treeReady(S, k)), x, z, k * 1.7, { t: 'tree', k }); });
-  for (let k = 0; k < 8; k++) { const ready = A.G.lawnReady(S, k), bw = (2 * HW + 6) / 4, bd = 3.6, x = -HW - 3 + bw * (k % 4 + .5), z = -HH - 1.6 - bd * (Math.floor(k / 4) + .5); const lp = lawnPatch(ready, k, bw + .05, bd + .05); add(lp, x, z, 0, { t: 'lawn', k }); deco['L' + k] = [x, z]; deco['T' + k] = [-HW + 2 + (HW * 2 + 8) * (k / 4), -HH - 4 - (k % 2) * 1.5]; }
+  for (let k = 0; k < 8; k++) { const ready = A.G.lawnReady(S, k), bw = (2 * HW + 6) / 4, bd = 3.6, x = -HW - 3 + bw * (k % 4 + .5), z = -HH - 1.6 - bd * (Math.floor(k / 4) + .5); const mdw = S.meadow && S.meadow[k], lp = lawnPatch(ready, k, bw + .05, bd + .05, mdw ? Math.min(1, mdw.fl) : null); add(lp, x, z, 0, { t: 'lawn', k }); deco['L' + k] = [x, z]; deco['T' + k] = [-HW + 2 + (HW * 2 + 8) * (k / 4), -HH - 4 - (k % 2) * 1.5]; }
+  { const bw = (2 * HW + 6) / 4, x0 = -HW - 3, x1 = x0 + bw * 4, z0 = -HH - 1.6, z1 = z0 - 3.6 * 2;
+    const hasG = S.graze && (S.graze.moutons || S.graze.oies);
+    if (hasG) { const fg = fenceG(x0, x1, z1, z1); add(fg, 0, 0, 0); const fe = new T.Group(); [[x1, z1, x1, z0], [x0, z1, x0, z0]].forEach(q => { const L2 = Math.hypot(q[2] - q[0], q[3] - q[1]), n = Math.max(1, Math.round(L2 / 1.5)); for (let i = 0; i <= n; i++) { const x = q[0], z = q[1] + (q[3] - q[1]) * i / n; fe.add(mesh(geo.box(.13, 1.0, .13), woodM, x, hAt(x, z) + .5, z)); } [.35, .75].forEach(h => { const m = mesh(geo.box(.06, .07, L2), woodM, q[0], hAt(q[0], (q[1] + q[3]) / 2) + h, (q[1] + q[3]) / 2); fe.add(m); }); }); add(fe, 0, 0, 0); add(fenceGate(x0, x1, z0, z1), 0, 0, 0); }
+    /* tondeuse : garée dans l'angle de la prairie, côté jardin */
+    if (!mowerO) { mowerO = mowerM(); mowerO.userData.pick = { t: 'deco', k: 'tondeuse' }; gMow.add(mowerO); }
+    deco.mowerPark = [x1 - 1.2, z0 - .9]; if (!mowerO.userData.run) { mowerO.position.set(deco.mowerPark[0], hAt(deco.mowerPark[0], deco.mowerPark[1]), deco.mowerPark[1]); mowerO.rotation.y = -.5; }
+    pickRoots.push(gMow);
+    /* brebis */
+    const want = (S.graze && S.graze.moutons) ? 4 : 0;
+    if (want !== sheepN) { sheep.forEach(o => gMow.remove(o.m)); sheep = []; sheepN = want; for (let i = 0; i < want; i++) { const m = sheepM(); m.scale.setScalar(1.05); const sx = x0 + 2 + Math.random() * (x1 - x0 - 4), sz = z1 + 1 + Math.random() * (z0 - z1 - 2); m.position.set(sx, hAt(sx, sz), sz); gMow.add(m); sheep.push({ m, tx: sx, tz: sz, w: Math.random() * 3, graze: 0, h: Math.random() * 6 }); } }
+    deco.zone = [x0, x1, z1, z0];
+    /* cueillette en forêt : touffes décoratives + positions des icônes */
+    deco.FS = [-HW * .5, -HH - 12.6]; deco.FC = [HW * .55, -HH - 13.4]; add(forageDecor('sauv'), deco.FS[0], deco.FS[1], 0); add(forageDecor('champ'), deco.FC[0], deco.FC[1], 0);
+  }
   const SEA = { winter: 0xb9a58c, autumn: 0xffb870, spring: 0xdcffc4 }, tmat = new T.MeshLambertMaterial({ vertexColors: true, color: SEA[season] || 0xffffff });
   for (let i = 0; i < 14; i++) { const a = rng() * 6.28, rr = Math.max(HW, HH) + 12 + rng() * 16, x = Math.cos(a) * rr * 1.2, z = Math.sin(a) * rr, g = new T.Group(), s = .8 + rng() * .8; const m = dcMesh('chene', tmat); g.add(m); g.scale.setScalar(s); g.rotation.y = rng() * 6.28; add(g, x, z, g.rotation.y); }
   for (let i = 0; i < 10; i++) { const a = rng() * 6.28, rr = Math.max(HW, HH) + 6 + rng() * 22, x = Math.cos(a) * rr * 1.2, z = Math.sin(a) * rr, rk = mesh(rockGeo(.4 + rng() * .7), mat.rock, 0, .2, 0); rk.scale.y = .7; add(rk, x, z, 0); }
@@ -1664,6 +1718,10 @@ function placeBadges() {
   for (const id in btns) {
     const b = btns[id]; let x, y, z, ox = 0, oy = 0;
     if (b._kind === 'lawn') { const q = deco['L' + b._k]; if (!q) { b.style.display = 'none'; continue; } x = q[0]; z = q[1]; y = 1.3; }
+    else if (b._kind === 'mfleurs') { const q = deco['L' + b._k]; if (!q) { b.style.display = 'none'; continue; } x = q[0]; z = q[1]; y = 1.7; }
+    else if (b._kind === 'tform') { const q = deco['T' + b._k]; if (!q) { b.style.display = 'none'; continue; } x = q[0]; z = q[1]; y = 4.4; }
+    else if (b._kind === 'cutok') { const q = deco.serre; if (!q) { b.style.display = 'none'; continue; } x = q[0]; z = q[1]; y = 3.9; }
+    else if (b._kind === 'fsauv' || b._kind === 'fchamp') { const q = b._kind === 'fsauv' ? deco.FS : deco.FC; if (!q) { b.style.display = 'none'; continue; } x = q[0]; z = q[1]; y = 1.5; }
     else if (b._kind === 'trogne') { const q = deco['T' + b._k]; if (!q) { b.style.display = 'none'; continue; } x = q[0]; z = q[1]; y = 4.4; }
     else { const i = +b._i, c = S.grid[i]; if (!c) { b.style.display = 'none'; continue; } [x, z] = cellXZ(i); const pl = A.P[c.pid]; y = c.treille ? 2.3 : (topH[pl.strate] || 1.6) * (.45 + .55 * smooth(0, 1, 0.5 + .5 * 1)); const n = b._slot; ox = n % 2 ? 15 : -15; oy = -Math.floor(n / 2) * 26; if (b._kind === 'honey') { y = 1.9; ox = 0; } }
     vtmp.set(x, y, z).project(camera);
@@ -1812,17 +1870,55 @@ function avoidPlants(px, pz, qx, qz, tx, tz) {
   }
   return [rx2, rz2];
 }
+
+/* ---------- le jardinier tond / cueille dans la prairie (déplacements scénarisés) ---------- */
+function scFinish(obj) { const u = obj.userData, sc = u.sc; if (!sc) return; u.sc = null; if (mowerO) { mowerO.userData.run = false; const pk = deco.mowerPark; if (pk) { mowerO.position.set(pk[0], hAt(pk[0], pk[1]), pk[1]); mowerO.rotation.y = -.5; } } fieldBusy = false; try { sc.done && sc.done(); } catch (e) { } }
+function scArrive(obj, dt) {
+  const u = obj.userData, sc = u.sc, w = sc.wps[sc.i]; if (!w) { scFinish(obj); return; }
+  if (!w.arrived) { w.arrived = true; sc.act = w.act || null; sc.hold = w.hold || 0; sc.face = w.face || null; if (w.attach) { sc.mow = true; if (mowerO) mowerO.userData.run = true; } if (w.detach) { sc.mow = false; if (mowerO) mowerO.userData.run = false; } }
+  if (sc.hold > 0) { sc.hold -= dt; return; }
+  try { w.cb && w.cb(); } catch (e) { }
+  sc.i++; sc.act = null; sc.face = null; const n = sc.wps[sc.i]; if (!n) { scFinish(obj); return; } sc.tx = n.x; sc.tz = n.z; if (u.rt) u.rt = null;
+}
+let fieldBusy = false;
+V.fieldBusy = () => fieldBusy; V.cam = cam;
+V.fieldRun = function (kind, ks, step, done) {
+  if (fieldBusy || !gardener || !deco.zone) { ks.forEach(step); done && done(); return; }
+  const bw = (2 * HW + 6) / 4, bd = 3.6, wps = [], pk = deco.mowerPark;
+  const ctr = k => deco['L' + k];
+  if (kind === 'mow') {
+    wps.push({ x: pk[0] - .6, z: pk[1] + .9, attach: true });
+    ks.slice().sort((a, b) => a - b).forEach(k => { const c = ctr(k); if (!c) return; const xa = c[0] - bw / 2 + .7, xb = c[0] + bw / 2 - .7; [-1, 0, 1].forEach((j, n) => { const z = c[1] + j * bd * .3, a = n % 2 ? xb : xa, b = n % 2 ? xa : xb; if (n === 0) wps.push({ x: a, z }); wps.push({ x: b, z, cb: n === 2 ? () => step(k) : null }); if (n < 2) wps.push({ x: b, z: c[1] + (j + 1) * bd * .3 }); }); });
+    wps.push({ x: pk[0] - .6, z: pk[1] + .9, detach: true });
+  } else {
+    ks.slice().sort((a, b) => a - b).forEach(k => { const c = ctr(k); if (!c) return; wps.push({ x: c[0] - .6, z: c[1] + bd * .3, act: 'harvest', hold: 2.4, face: [c[0], c[1] - 1], cb: () => { step(k); burst('fleurs', [c[0], c[1]]); } }); });
+  }
+  if (!wps.length) { done && done(); return; }
+  fieldBusy = true; gardener.userData.sc = { wps, i: 0, tx: wps[0].x, tz: wps[0].z, act: null, mow: false, done };
+};
+
+function updSheep(dt, t) {
+  const z = deco.zone; if (!z || !sheep.length) return;
+  sheep.forEach((o, i) => { const m = o.m, h = m.userData.head, b = m.userData.body; let px = m.position.x, pz = m.position.z;
+    o.w -= dt; if (o.graze > 0) { o.graze -= dt; h.rotation.x = .7 + Math.sin(t * 5 + i) * .08; b.position.y = 0; if (o.graze <= 0) o.w = 0; }
+    else { h.rotation.x = Math.sin(t * .8 + i) * .05; const d = Math.hypot(o.tx - px, o.tz - pz);
+      if (d < .3 || o.w < -12) { if (Math.random() < .6) { o.graze = 3 + Math.random() * 5; } o.tx = z[0] + 1.3 + Math.random() * (z[1] - z[0] - 2.6); o.tz = z[2] + 1.2 + Math.random() * (z[3] - z[2] - 2.4); o.w = 0; }
+      else { const sp = .55 * dt, ang = Math.atan2(o.tx - px, o.tz - pz); px += Math.sin(ang) * sp; pz += Math.cos(ang) * sp; let df = ang - m.rotation.y; df = Math.atan2(Math.sin(df), Math.cos(df)); m.rotation.y += df * Math.min(1, dt * 3); b.position.y = Math.abs(Math.sin(t * 6 + i)) * .035; } }
+    m.position.set(px, hAt(px, pz), pz); });
+}
 function moveChar(obj, a, dt, t, kind) {
   if (kind === 'd') { obj.visible = true; dogAI(obj, dt, t); return; }
+  if (kind === 'g' && obj.userData.sc) a = Object.assign({}, a, { path: [], pause: 0, inside: false, act: obj.userData.sc.act || null, actT: obj.userData.sc.act ? 1 : 0 });
   const N = A.walk().N, xz0 = cr2xz(a.c, a.r), u = obj.userData; obj.visible = !a.inside;
   let px = obj.position.x, pz = obj.position.z;
-  const tn = a.path && a.path.length ? N[a.path[a.path.length - 1]] : null, tq = tn ? cr2xz(tn.c, tn.r) : xz0, tx = tq[0], tz = tq[1];
+  const tn = a.path && a.path.length ? N[a.path[a.path.length - 1]] : null, tq = tn ? cr2xz(tn.c, tn.r) : xz0, sc = kind === 'g' ? u.sc : null; let tx = tq[0], tz = tq[1]; if (sc) { tx = sc.tx; tz = sc.tz; }
   if (!u.init || a.inside) { px = tx; pz = tz; u.init = 1; }
   let moving = false, speed = 0; const dist = Math.hypot(tx - px, tz - pz);
+  if (sc) { sc.t = (sc.t || 0) + dt; if (A.agents.g) A.agents.g.pause = Math.max(A.agents.g.pause || 0, .5); if (sc.t > 120) scFinish(obj); else if (dist < .4) scArrive(obj, dt); }
   if (u.sp == null) { u.sp = 0; u.ph = Math.random() * 6; }
   if (!(tn && a.pause > 0) && dist > (tn ? .12 : .3)) {
-    const vmax = kind === 'g' ? (dist > 11 ? 1.75 : 1.15) : .95, brake = Math.min(1, .3 + dist / 1.4); speed = vmax * brake; u.sp += (speed - u.sp) * Math.min(1, dt * (speed > u.sp ? 5 : 9));
-    const k0 = u.rt ? u.rt.k : 0, rt0 = u.rt, q0 = stepAlong(u, px, pz, tx, tz, Math.max(.25, u.sp), dt), q = (kind === 'd' || !AVOID_PLANTS) ? q0 : avoidPlants(px, pz, q0[0], q0[1], tx, tz), mvd = Math.hypot(q[0] - px, q[1] - pz);
+    const vmax = (kind === 'g' ? (sc && sc.mow ? .95 : dist > 11 ? 1.75 : 1.15) : .95) * (sc && window.__gspd || 1), brake = Math.min(1, .3 + dist / 1.4); speed = vmax * brake; u.sp += (speed - u.sp) * Math.min(1, dt * (speed > u.sp ? 5 : 9));
+    const k0 = u.rt ? u.rt.k : 0, rt0 = u.rt, q0 = sc ? (() => { const d0 = Math.hypot(tx - px, tz - pz) || 1, st = Math.min(d0, Math.max(.25, u.sp) * dt); return [px + (tx - px) / d0 * st, pz + (tz - pz) / d0 * st]; })() : stepAlong(u, px, pz, tx, tz, Math.max(.25, u.sp), dt), q = (kind === 'd' || !AVOID_PLANTS) ? q0 : avoidPlants(px, pz, q0[0], q0[1], tx, tz), mvd = Math.hypot(q[0] - px, q[1] - pz);
     if (mvd > 1e-4) { const dir = Math.atan2(q[0] - px, q[1] - pz); let df = Math.atan2(Math.sin(dir - u.heading), Math.cos(dir - u.heading));
       if (Math.abs(df) > .7) { faceTo(u, dir, dt, 14); if (u.rt === rt0 && u.rt) u.rt.k = k0; u.sp *= .5; }  /* se retourne d'abord : jamais de marche de côté ou à reculons */
       else { faceTo(u, dir, dt, 12); moving = true; px = q[0]; pz = q[1]; } }
@@ -1840,12 +1936,13 @@ function moveChar(obj, a, dt, t, kind) {
   if (u.can) { u.can.visible = false; u.bask.visible = false; }
   if (u.torch) { const rh = new Date(), rhr = rh.getHours() + rh.getMinutes() / 60, nt = rhr < 7.2 || rhr >= 19.5; u.torch.visible = nt; if (nt) { u.armL.rotation.x = -1.15 + (moving ? Math.sin(t * 11) * .07 : Math.sin(t * 1.2) * .03); u.armL.rotation.z = (u.rzL || 0) + .12; } }
   if (kind === 'g' && a.act && a.actT > 0 && !moving && !a.path.length) {
-    const ci = Math.max(0, Math.min(COLS - 1, Math.floor(a.c))), ri = Math.max(0, Math.min(ROWS - 1, Math.floor(a.r))), tq2 = cr2xz(ci + .5, ri + .5), want = Math.atan2(tq2[0] - px, tq2[1] - pz); faceTo(u, want, dt, 8);
+    const ci = Math.max(0, Math.min(COLS - 1, Math.floor(a.c))), ri = Math.max(0, Math.min(ROWS - 1, Math.floor(a.r))), tq2 = cr2xz(ci + .5, ri + .5), want = sc && sc.face ? Math.atan2(sc.face[0] - px, sc.face[1] - pz) : Math.atan2(tq2[0] - px, tq2[1] - pz); faceTo(u, want, dt, 8);
     if (a.act === 'water') { u.can.visible = true; u.armR.rotation.x = -1.3; u.can.rotation.x = .45; if (Math.random() < dt * 18) { const f = new T.Vector3(Math.sin(u.heading), 0, Math.cos(u.heading)), p = obj.position.clone().addScaledVector(f, .55); p.y += .5; spawn(dropGeo, dropMat, p, f.clone().multiplyScalar(1.3 + Math.random() * .4).add(new T.Vector3((Math.random() - .5) * .4, .6, (Math.random() - .5) * .4)), .6); } }
     else if (a.act === 'heal') { u.body.rotation.x = .75; u.armR.rotation.x = -1.7 + Math.sin(t * 11) * .22; if (!u.torch || !u.torch.visible) u.armL.rotation.x = -.5; if (Math.random() < dt * 1.6) { const f = new T.Vector3(Math.sin(u.heading), 0, Math.cos(u.heading)), p = obj.position.clone().addScaledVector(f, .75); p.y += .25; const sl = a.actK === 'limaces'; spawn(sl ? FXG.slug : FXG.leaf, fxm(sl ? 0x8a5a2c : 0x9a6a8a), p, f.clone().multiplyScalar(1.4).add(new T.Vector3((Math.random() - .5) * 1.6, 2.6 + Math.random(), (Math.random() - .5) * 1.6)), 1.1, 1, 6); } }
     else if (a.act === 'harvest') { u.bask.visible = true; u.armR.rotation.x = -2.5 + Math.sin(t * 9) * .35; u.armL.rotation.x = -.5; u.body.rotation.x = .25; }
     else { u.body.rotation.x = .55; u.armR.rotation.x = -1.1 + Math.sin(t * 14) * .5; u.armL.rotation.x = -.6; if (Math.random() < dt * 4) { const f = new T.Vector3(Math.sin(u.heading), 0, Math.cos(u.heading)), p = obj.position.clone().addScaledVector(f, .7); p.y += .2; for (let i = 0; i < 3; i++) spawn(dropGeo, mat.soil, p, new T.Vector3((Math.random() - .5) * 1.2, 1.6 + Math.random(), (Math.random() - .5) * 1.2), .5); } }
   }
+  if (sc && sc.mow && mowerO) { const fx = Math.sin(u.heading), fz = Math.cos(u.heading), mx = px + fx * .95, mz = pz + fz * .95; mowerO.position.set(mx, hAt(mx, mz), mz); mowerO.rotation.y = u.heading; if (!u.rig) { u.armR.rotation.x = -1.15; u.armL.rotation.x = -1.15; u.body.rotation.x = .12; } sc.fx = (sc.fx || 0) - dt; if (moving && sc.fx <= 0) { sc.fx = .28; burst('mow', [mx - fx * .2, mz - fz * .2]); } }
   if (u.rig && kind === 'f' && obj === fam.f1) lilyPlay(obj, a, dt, t, moving, px, pz);
   if (u.rig) rigTick(obj, dt, u.sp, 0);
 }
@@ -1909,7 +2006,7 @@ function frame() {
   if (trans) { const k = Math.min(1, (now - trans.t0) / 1.5), e = k * k * (3 - 2 * k); curS = lerpSeason(trans.a, trans.b, e); setColors(curS); paintTerrain(); gradientSky(); if (k >= 1) { curS = trans.b; trans = null; } }
   mists.forEach(m => { m.position.x += dt * m.userData.sp; if (m.position.x > 40) m.position.x = -40; });
   const ag = A.agents; moveChar(gardener, ag.g, dt, t, 'g'); { const ic = gardener.userData.icon; if (ic) { const gu = gardener.userData, busy = window.__gBusy && window.__gBusy(); ic.visible = gardener.visible && !busy && !(A.ui().mode) && !(A.ui().tool && A.ui().tool !== 'select');
-    ic.position.set(0, (gardener.userData.ball ? 2.8 : 3.0) + Math.sin(t * 2.6) * .12, 0); const ws = gardener.getWorldScale(new T.Vector3()).x || 1; ic.scale.set(2.3 / ws, 2.3 / ws, 1); } } moveChar(dogM, ag.d, dt, t, 'd'); [['f0', 'f0'], ['f1', 'f2']].forEach(([k, ak]) => { const q = ag[ak] || ag[k]; if (q) moveChar(fam[k], q, dt, t, 'f'); });
+    ic.position.set(0, (gardener.userData.ball ? 2.8 : 3.0) + Math.sin(t * 2.6) * .12, 0); const ws = gardener.getWorldScale(new T.Vector3()).x || 1; ic.scale.set(2.3 / ws, 2.3 / ws, 1); } } moveChar(dogM, ag.d, dt, t, 'd'); updSheep(dt, t); [['f0', 'f0'], ['f1', 'f2']].forEach(([k, ak]) => { const q = ag[ak] || ag[k]; if (q) moveChar(fam[k], q, dt, t, 'f'); });
   for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; if (f.life <= 0) { gAmb.remove(f.m); fx.splice(i, 1); continue; } f.v.y -= 9 * (f.g == null ? 1 : f.g) * dt; f.m.position.addScaledVector(f.v, dt); if (f.s) { f.m.rotation.x += f.s * dt; f.m.rotation.z += f.s * .7 * dt; } if (f.life < .25) f.m.scale.multiplyScalar(Math.max(.2, 1 - dt * 5)); }
   fauna(t); critters(t, dt); slugTick(t); wildTick(t, dt); smokeTick(dt);
   pulse.forEach((o, i) => { if (o.userData.bob) { o.position.y = .75 + Math.sin(t * 3 + i) * .1; o.rotation.y = t * 1.2; } else o.scale.setScalar(1 + Math.sin(t * 4) * .06); });

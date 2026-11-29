@@ -689,7 +689,7 @@ function queueTrip(id, fn, local) {
   if (pendTrip(id)) { toast('C’est déjà prévu : le jardinier s’en occupe.'); return false; }
   TQ.push({ i: -1, kind: local ? 'local' : 'trip', trip: id, fn }); const g = agents.g; if (g && !g.task) { g.act = null; g.path = []; g.pause = 0; } return true;
 }
-window.__gBusy = () => !!(agents.g && (agents.g.task || agents.g.away > 0 || TQ.length));
+window.__gBusy = () => !!(agents.g && (agents.g.task || agents.g.away > 0 || TQ.length)) || !!(window.V3D && V3D.fieldBusy && V3D.fieldBusy());
 function flushTasks() { const g = agents.g; if (g && g.task) { const t = g.task; g.task = null; g.act = null; try { t.fn(); } catch (e) {} } while (TQ.length) { try { TQ.shift().fn(); } catch (e) {} } }
 const TDUR = { water: 1.9, harvest: 1.6, prune: 2.2, heal: 2, compost: 2.2, mulch: 2.2 };
 function startTask(a) {
@@ -746,10 +746,22 @@ function tick(ts) {
 }
 function startChars() { if (animOn) return; animOn = true; try { if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {} charsLive = !window.__JV_INSTANT; requestAnimationFrame(tick); }
 
-const BD = { limaces: ['#7a8a3a', 'snail', 'Soigner : limaces'], fongique: ['#a0527a', 'fungus', 'Soigner : maladie'], honey: ['#e0a21a', 'jar', 'Récolter le miel'], fleurs: ['#d9529e', 'basket', 'Cueillir les fleurs'], compost: ['#6a4e39', 'compost', 'Compost'], lawn: ['#6aa84f', 'mower', 'Tondre'], trogne: ['#8a5a34', 'saw', 'Couper la trogne'], water: ['var(--water)', 'drop', 'Arroser'], harvest: ['var(--sun)', 'basket', 'Récolter'], prune: ['#7a5aa6', 'prune', 'Tailler'], mulch: ['#b08a4a', 'straw', 'Pailler'] };
+const BD = { limaces: ['#7a8a3a', 'snail', 'Soigner : limaces'], fongique: ['#a0527a', 'fungus', 'Soigner : maladie'], honey: ['#e0a21a', 'jar', 'Récolter le miel'], fleurs: ['#d9529e', 'basket', 'Cueillir les fleurs'], compost: ['#6a4e39', 'compost', 'Compost'], lawn: ['#6aa84f', 'mower', 'Tondre'], mfleurs: ['#d9529e', 'basket', 'Cueillir les fleurs de la prairie'], tform: ['#8a5a34', 'saw', 'Former une trogne'], cutok: ['#4f9a4a', 'prune', 'Bouture prête : à récupérer dans la serre'], fsauv: ['#6a9a3a', 'basket', 'Cueillir des plantes sauvages'], fchamp: ['#a0623a', 'basket', 'Cueillir des champignons'], trogne: ['#8a5a34', 'saw', 'Couper la trogne'], water: ['var(--water)', 'drop', 'Arroser'], harvest: ['var(--sun)', 'basket', 'Récolter'], prune: ['#7a5aa6', 'prune', 'Tailler'], mulch: ['#b08a4a', 'straw', 'Pailler'] };
 const TREES = [[470, 120, .62, 1], [530, 142, .78, 2], [600, 172, .9, 3], [676, 214, 1, 4], [716, 262, .8, 5], [420, 104, .5, 6], [740, 310, .7, 7], [650, 150, .66, 8]];
 const LAWNS = [[80, 384], [152, 428], [232, 466], [326, 492], [524, 500], [612, 472], [690, 432], [728, 398]];
-function lawnClick(k, el) { const pos = el && badgePos(el), ok = G.mowLawn(S, k); if (ok) toast('Herbe tondue : +2 paillage.'); else toast('L’herbe repousse : prête dans ' + Math.max(1, 14 - (S.day - S.lawn[k])) + ' jours.'); render(); if (ok) flyIcon('lawn', pos); }
+function fieldJob(kind, ks) {
+  if (!ks.length) return; let n = 0, kg = 0;
+  const step = k => { if (kind === 'mow') { if (G.mowLawn(S, k)) n++; } else { const h = G.harvestMeadow(S, k); if (h.ok) { n++; kg += h.kg; } } render(); };
+  const done = () => { if (kind === 'mow') toast(n ? 'Herbe tondue : +' + 2 * n + ' paillage.' : 'L’herbe n’est pas encore prête.'); else toast(n ? '+' + Math.round(kg * 1000) + ' g de fleurs comestibles au garde-manger.' : 'Les fleurs repoussent.'); render(); save(); };
+  if (window.V3D && V3D.on && V3D.fieldRun) { if (window.__gBusy && window.__gBusy()) { toast('Le jardinier est occupé : réessaie dans un instant.'); return; } toast(kind === 'mow' ? 'Le jardinier prend la tondeuse.' : 'Le jardinier va cueillir les fleurs.'); V3D.fieldRun(kind, ks, step, done); }
+  else { ks.forEach(step); done(); }
+}
+function lawnClick(k, el) {
+  const pos = el && badgePos(el), mm = S.meadow && S.meadow[k];
+  if (ui.mode && ui.mode.type === 'mat' && ui.mode.k === 'prairie') { const r = G.sowMeadow(S, k); if (!r.ok) { toast(r.msg); return; } toast('Prairie fleurie semée sur cette zone : les fleurs arrivent dans quelques semaines.'); if (!(S.mats.prairie > 0)) ui.mode = null; save(); render(); return; }
+  if (mm) { if (G.mReady(S, k)) fieldJob('pick', [k]); else toast(mm.flDay === S.day ? 'Tu as déjà cueilli ici aujourd’hui.' : 'La prairie fleurie reprend des forces : reviens dans quelques jours.'); return; }
+  if (G.lawnReady(S, k)) fieldJob('mow', [k]); else toast('L’herbe repousse : prête dans ' + Math.max(1, 14 - (S.day - S.lawn[k])) + ' jours. Pour une prairie fleurie, sème-la ici avec une carte Prairie.');
+}
 function treeClick(k, el) {
   const t = S.trees[k], pos = el && badgePos(el);
   if (ui.mode && ui.mode.k === 'trogne' && !t.formed) { if (G.formTrogne(S, k)) { toast('Trogne formée : +' + (4 + 2 * Math.max(0, G.skillLevel(S, 'trogne') - 1)) + ' paillage, la forêt pousse plus vite.'); if (!(S.mats.trogne > 0)) ui.mode = null; render(); flyIcon('trogne', pos); } return; }
@@ -892,7 +904,10 @@ function renderGarden() {
   S.grid.forEach((cell, i) => { if (cell && cell.furn === 'ruche' && G.honeyReady(S, i)) { const [cx, cy] = centers[i]; h += badge('honey', cx, cy - 58, 1, i, 0); } if (cell && cell.furn === 'prairie' && centers[i] && G.flReady(S, i)) { const [cx, cy] = centers[i]; h += badge('fleurs', cx, cy - 50, 1, i, 0); } });
   h += '</g>';
   LAWNS.forEach(([x, y], k) => { if (G.lawnReady(S, k)) { const q = wpos(x, y - 36); h += worldBadge('lawn', q[0].toFixed(1), q[1].toFixed(1), k); } });
-  TREES.forEach(([x, y, sc], k) => { if (G.treeReady(S, k)) { const q = wpos(x, y - 92 * sc); h += worldBadge('trogne', q[0].toFixed(1), q[1].toFixed(1), k); } });
+  TREES.forEach(([x, y, sc], k) => { if (G.treeReady(S, k)) { const q = wpos(x, y - 92 * sc); h += worldBadge('trogne', q[0].toFixed(1), q[1].toFixed(1), k); } else if (S.trees[k] && !S.trees[k].formed && (S.mats.trogne > 0 || G.skillLevel(S, 'trogne') >= 1)) { const q = wpos(x, y - 92 * sc); h += worldBadge('tform', q[0].toFixed(1), q[1].toFixed(1), k); } });
+  LAWNS.forEach(([x, y], k) => { if (G.mReady(S, k)) { const q = wpos(x, y - 50); h += worldBadge('mfleurs', q[0].toFixed(1), q[1].toFixed(1), k); } });
+  if (G.cutsReady(S)) { const q = wpos(40, 300); h += worldBadge('cutok', q[0].toFixed(1), q[1].toFixed(1), 0); }
+  { const tk = G.buildTasks(S).all; if (tk.some(x => x.id === 'act-sauvages')) { const q = wpos(300, 40); h += worldBadge('fsauv', q[0].toFixed(1), q[1].toFixed(1), 0); } if (tk.some(x => x.id === 'act-champignons')) { const q = wpos(560, 40); h += worldBadge('fchamp', q[0].toFixed(1), q[1].toFixed(1), 0); } }
   h += butterflies(Math.floor(st.biodiv / 22), m);
   if (w.rain >= 1) { h += '<g class="rain" style="pointer-events:none">'; for (let k = 0; k < 90; k++) { const r = rnd(k + 99), x = r() * 780, y = r() * 550; h += '<line x1="' + x.toFixed(0) + '" y1="' + y.toFixed(0) + '" x2="' + (x - 5).toFixed(0) + '" y2="' + (y + 13).toFixed(0) + '"/>'; } h += '</g><rect x="-400" y="-300" width="1560" height="1140" fill="#35506b" opacity=".12" style="pointer-events:none"/>'; }
   if (w.tmin < 0) h += '<rect x="-400" y="-300" width="1560" height="1140" fill="#dcecff" opacity=".24" style="pointer-events:none"/>';
@@ -908,7 +923,7 @@ function renderGarden() {
   else if (ui.mode && ui.mode.type === 'plant' && S.spots && !S.spots.some(sp => sp.cells.some(i => !S.grid[i]))) hint.innerHTML = '<span>Pas d’emplacement libre : touche ton <b>jardinier</b>, puis « Prendre la pelle », pour poser une guilde, une haie ou une plante isolée.</span><button type="button" class="btn sm" data-act="cancel">Annuler</button>';
   else if (ui.mode && ui.mode.type === 'plant') { const p = P[ui.mode.pid]; hint.innerHTML = '<span>Choisis une parcelle libre' + (p.strate === 'Grimpante' ? ' à côté d’un <b>arbre</b>, ou sur / contre une <b>treille ou pergola</b>' : '') + ' pour <b>' + p.name.toLowerCase() + '</b>. ' + (G.isWoody(p) ? (ui.mode.noyau ? 'Semis en pleine terre : très long, mais l’arbre devient autonome (ni eau, ni guilde, il résiste à tout).' : 'Jeune plant : plus rapide, il faudra l’arroser et le protéger.') : sw(p)) + ' ' + G.monthRange(p.semis) + '.</span>' + (G.isWoody(p) ? '<button type="button" class="btn sm' + (ui.mode.noyau ? '' : ' primary') + '" data-act="seedmode" data-v="0">Jeune plant</button><button type="button" class="btn sm' + (ui.mode.noyau ? ' primary' : '') + '" data-act="seedmode" data-v="1">Semer le noyau</button>' : '') + '<button type="button" class="btn sm" data-act="cancel">Annuler</button>'; }
   else if (ui.mode && ui.mode.type === 'skill') hint.innerHTML = '<span>' + (ui.mode.k === 'bouture' ? '<b>Bouture :</b> touche une plante vivace déjà grande (ni annuelle, ni arbre) pour prélever une bouture.' : '<b>Greffe :</b> touche un arbre ou un arbuste fruitier. Il faut 1 compost.') + '</span><button type="button" class="btn sm" data-act="cancel">Terminer</button>';
-  else if (ui.mode) { const k = ui.mode.k; hint.innerHTML = '<span>' + (k === 'canard' ? 'Touche une <b>mare</b> pour y installer les canards.' : k === 'trogne' ? 'Touche un arbre au bord du jardin pour le tailler en <b>trogne</b>.' : TARGET[k] ? TARGET[k] : FURNK.includes(k) ? 'Touche une parcelle libre pour poser : <b>' + FURN_INFO[k].n.toLowerCase() + '</b>.' : 'Touche une plante pour lui donner du <b>' + k + '</b>.') + '</span><button type="button" class="btn sm" data-act="cancel">Annuler</button>'; }
+  else if (ui.mode) { const k = ui.mode.k; hint.innerHTML = '<span>' + (k === 'canard' ? 'Touche une <b>mare</b> pour y installer les canards.' : k === 'trogne' ? 'Touche un arbre au bord du jardin pour le tailler en <b>trogne</b>.' : TARGET[k] ? TARGET[k] : k === 'prairie' ? 'Touche une <b>zone d’herbe</b> derrière le jardin pour y semer une prairie fleurie.' : FURNK.includes(k) ? 'Touche une parcelle libre pour poser : <b>' + FURN_INFO[k].n.toLowerCase() + '</b>.' : 'Touche une plante pour lui donner du <b>' + k + '</b>.') + '</span><button type="button" class="btn sm" data-act="cancel">Annuler</button>'; }
   else hint.innerHTML = '';
 }
 
@@ -1543,7 +1558,7 @@ const SHOPCAT = [
   { id: 'base', n: 'Matériaux', d: 'Paillage et compost : la base d’un sol vivant. Tu en gagnes aussi en tondant, en taillant des trognes et avec ton composteur.', ks: ['paillage', 'compost'] },
   { id: 'soin', n: 'Soins, eau et savoir', d: 'Purin, prêle, eau et connaissances. Purin, prêle, nichoir, oya et cuve se fabriquent aussi avec la compétence Fabrication.', ks: ['ortie', 'prele', 'mycor', 'oya', 'cuve', 'plan', 'savoir'] },
   { id: 'faune', n: 'Faune et observation', d: 'Attire les animaux, puis observe-les : piège photo, mangeoire, abris et animaux de la ferme.', ks: ['piege', 'mangeoire', 'nichoir', 'hotel', 'boismort', 'pierres', 'mare', 'ruche', 'canard', 'poulailler', 'oies', 'moutons'] },
-  { id: 'detente', n: 'Détente et décor', d: 'Aménage des coins agréables : on s’y repose, la famille est plus heureuse et le jardin plus beau.', ks: ['prairie', 'banc', 'treille', 'hamac', 'pergola'] },
+  { id: 'detente', n: 'Détente et décor', d: 'Aménage des coins agréables : on s’y repose, la famille est plus heureuse et le jardin plus beau.', ks: ['banc', 'treille', 'hamac', 'pergola'] },
   { id: 'atelier', n: 'Atelier et serres', d: 'Transformer et conserver la récolte, cultiver à l’abri.', ks: ['atelier', 'bocaux', 'sechoir', 'serre', 'grandeserre'] },
   { id: 'cartes', n: 'Cartes', d: 'Pochette découverte et recyclage des doubles.', ks: [] }
 ];
@@ -1661,7 +1676,7 @@ function openHouse(tab) {
 }
 function openSerre(tab) {
   ui.serreTab = tab || ui.serreTab || 'pots'; const t = ui.serreTab, X = G.xpInfo(S), title = gTitle(X.lvl);
-  let h = '<div class="sk-tabs" role="tablist">' + [['pots', 'Plantes en pot'], ['bouture', 'Bouturage'], ['jardinier', 'Mon équipe']].map(([k, n]) => '<button type="button" role="tab" aria-selected="' + (t === k) + '" class="sk-tab' + (t === k ? ' on' : '') + '" data-act="serre-tab" data-t="' + k + '">' + n + '</button>').join('') + '</div>';
+  let h = '<div class="sk-tabs" role="tablist">' + [['pots', 'Plantes en pot'], ['bouture', 'Bouturage' + (G.cutsReady(S) ? ' (' + G.cutsReady(S) + ' prête' + (G.cutsReady(S) > 1 ? 's' : '') + ')' : '')], ['jardinier', 'Mon équipe']].map(([k, n]) => '<button type="button" role="tab" aria-selected="' + (t === k) + '" class="sk-tab' + (t === k ? ' on' : '') + '" data-act="serre-tab" data-t="' + k + '">' + n + '</button>').join('') + '</div>';
   h += roomImg('serre');
   if (t === 'pots') {
     const m = G.dateOf(S.day).m, ids = Object.keys(S.cards).map(Number).filter(pid => P[pid]), unl = G.unlocked(S);
@@ -1674,11 +1689,13 @@ function openSerre(tab) {
     h += '<div class="acts" style="justify-content:flex-start;margin-top:10px"><button type="button" class="btn sm" data-act="gj-open">Actions du jardinier</button></div>';
   } else if (t === 'bouture') {
     const lv = G.skillLevel(S, 'bouture');
-    h += '<p class="note-p">Au poste de bouturage, le jardinier prélève un brin sur une vivace adulte de la forêt et le met en pot : tu gagnes une nouvelle carte de la même plante (deux au niveau 3 de la compétence).</p>';
+    h += '<p class="note-p">Au poste de bouturage, le jardinier prélève un brin sur une vivace adulte de la forêt et le met en pot. Il lui faut quelques jours pour raciner ; quand la bouture est prête, récupère-la : tu gagnes une nouvelle carte de la même plante (deux au niveau 3), à planter dans la forêt.</p>';
     if (lv < 1) h += '<p class="empty-f">Compétence Bouture non acquise : débloque-la avec tes points de compétence.</p><div class="acts" style="justify-content:flex-start"><button type="button" class="btn sm primary" data-act="skills">Ouvrir les compétences</button></div>';
     else {
       const rows = []; S.grid.forEach((c, i) => { if (!c || c.treille || !P[c.pid]) return; const p = P[c.pid]; if (!['vivace', 'continue'].includes(p.kind) || p.strate === 'Arbre') return; const ck = G.boutureCheck(S, i); rows.push({ i, p, ck }); });
-      h += '<p class="note-p" style="color:var(--ink)">Niveau de bouture : <b>' + lv + '</b> / 3.</p>';
+      h += '<p class="note-p" style="color:var(--ink)">Niveau de bouture : <b>' + lv + '</b> / 3 · une bouture met ' + G.CUT_DAYS[lv] + ' jours à raciner · ' + G.cutsOf(S).length + ' / ' + G.CUT_MAX + ' en pot.</p>';
+      const cl = G.cutsOf(S); if (cl.length) { h += '<h3 style="margin:8px 0 4px">Dans la serre</h3><div class="cuts">' + cl.map((c, k) => { const p = P[c.pid], rd = S.day >= c.ready, left = c.ready - S.day, tot = Math.max(1, c.ready - c.day), pc = Math.max(4, Math.min(100, Math.round((S.day - c.day) / tot * 100))); return '<div class="cut t-' + p.strate + (rd ? ' ok' : ' grow') + '"><span class="pa">' + cardArt(p) + '</span><b>' + esc(p.name) + (c.n > 1 ? ' ×' + c.n : '') + '</b>' + (rd ? '<button type="button" class="btn sm primary" data-act="serre-collect" data-k="' + k + '">Récupérer</button>' : '<div class="bar"><i style="width:' + pc + '%"></i></div><small>⏱ prête dans ' + left + ' jour' + (left > 1 ? 's' : '') + '</small>') + '</div>'; }).join('') + '</div>'; if (G.cutsReady(S) > 1) h += '<div class="acts" style="justify-content:flex-start;margin-top:8px"><button type="button" class="btn sm primary" data-act="serre-collect-all">Tout récupérer (' + G.cutsReady(S) + ')</button></div>'; }
+      h += '<h3 style="margin:12px 0 4px">Plantes à bouturer</h3>';
       if (!rows.length) h += '<p class="empty-f">Aucune vivace dans ta forêt pour l’instant : plante-en une, puis reviens quand elle aura grandi.</p>';
       else { rows.sort((a, b) => (b.ck.ok ? 1 : 0) - (a.ck.ok ? 1 : 0)); h += '<div class="cuts">' + rows.map(({ i, p, ck }) => '<div class="cut t-' + p.strate + (ck.ok ? '' : ' wait') + '"><span class="pa">' + cardArt(p) + '</span><b>' + esc(p.name) + '</b>' + (ck.ok ? '<button type="button" class="btn sm primary" data-act="serre-cut" data-i="' + i + '">Bouturer</button>' : '<small>' + esc(ck.msg) + '</small>') + '</div>').join('') + '</div>'; }
     }
@@ -1983,6 +2000,7 @@ function advance(n) {
 function doTask(id, now) {
   const t = G.buildTasks(S).all.find(x => x.id === id); if (!t) { render(); return; }
   const a = t.act;
+  if (!now && (a.type === 'lawn' || a.type === 'fleurs') && window.V3D && V3D.on && V3D.fieldRun && a.cells && a.cells.length) { fieldJob(a.type === 'lawn' ? 'mow' : 'pick', a.cells.slice()); return; }
   if (!now && charsLive && walk.N && $('garden') && ['fleurs', 'honey', 'lawn', 'trogne', 'mow', 'scare'].includes(a.type)) { if (queueTrip(id, () => doTask(id, true), true)) toast('Le jardinier s’en occupe.'); return; }
   if (a.type === 'booster') return openBooster();
   if (a.type === 'act') return openAct(a.id);
@@ -2034,7 +2052,7 @@ function clickCell(i) {
     if (!S.cards[ui.mode.pid]) ui.mode = null; ui.sel = -1; toast('Le jardinier s’en occupe (' + S.pq.length + ' en attente).'); save(); render(); return;
   }
   ui.planHl = null;
-  if (ui.mode && ui.mode.type === 'skill') { const kk = ui.mode.k, r = kk === 'bouture' ? G.bouturer(S, i) : G.greffer(S, i); if (!r.ok) { toast(r.msg); return; } toast(kk === 'bouture' ? 'Bouture prélevée : une nouvelle carte de ' + r.name.toLowerCase() + ' dans ta réserve.' : r.name + ' greffé : plus de fruits et plus vite.'); ui.sel = i; save(); render(); return; }
+  if (ui.mode && ui.mode.type === 'skill') { const kk = ui.mode.k, r = kk === 'bouture' ? G.bouturer(S, i) : G.greffer(S, i); if (!r.ok) { toast(r.msg); return; } toast(kk === 'bouture' ? 'Bouture de ' + r.name.toLowerCase() + ' mise en pot dans la serre : prête dans ' + r.days + ' jours.' : r.name + ' greffé : plus de fruits et plus vite.'); ui.sel = i; save(); render(); return; }
   if (ui.mode && ui.mode.type === 'mat') {
     const k = ui.mode.k; if (k === 'chemin') return; if (k === 'canard') { if (c && c.furn === 'mare') { if (G.placeDuck(S, i)) { toast('Les canards s’installent à la mare.'); if (!(S.mats.canard > 0)) ui.mode = null; ui.sel = i; render(); } else toast('Cette mare a déjà ses canards.'); } else toast('Touche une mare pour y installer les canards.'); return; }
     if (k === 'trogne') { toast('Touche un arbre au bord du jardin.'); return; }
@@ -2044,6 +2062,7 @@ function clickCell(i) {
       toast(({ ortie: 'Purin versé : croissance stimulée, limaces repoussées.', prele: 'Prêle appliquée : protégée des champignons un mois.', oya: 'Oya enterrée : arrosage automatique 45 jours.', mycor: 'Mycorhizes ajoutées : croissance accélérée 2 mois.', nichoir: 'Nichoir fixé : les mésanges veillent.' })[k]);
       if (!(S.mats[k] > 0)) ui.mode = null; ui.sel = i; save(); render(); return;
     }
+    if (k === 'prairie') { toast('Les prairies fleuries se sèment dans l’espace herbe derrière le jardin : touche une zone d’herbe.'); return; }
     if (FURNK.includes(k)) { if (c) { toast('Pose-le sur une parcelle libre.'); return; } G.placeFurn(S, i, k); }
     else { if (!c || c.treille) { toast('Touche une plante.'); return; } if (!(k === 'paillage' ? G.mulch(S, i) : G.compost(S, i))) { toast(k === 'paillage' ? 'Cette plante est déjà paillée.' : 'Plus de compost.'); return; } }
     if (!(S.mats[k] > 0)) ui.mode = null; ui.sel = i; render(); return;
@@ -2058,7 +2077,9 @@ document.addEventListener('click', e => {
   const cpo = e.target.closest('[data-compost]'); if (cpo && (!ui.tool || ui.tool === 'select') && !ui.mode) { openCompost(); return; }
   const atl = e.target.closest('[data-atelier]'); if (atl && (!ui.tool || ui.tool === 'select') && !ui.mode) { openAtelier(); return; }
   const b = e.target.closest('[data-badge]');
-  if (b && (b.dataset.badge === 'lawn' || b.dataset.badge === 'trogne')) { if (b.dataset.badge === 'lawn') lawnClick(+b.dataset.k, b); else treeClick(+b.dataset.k, b); return; }
+  if (b && (b.dataset.badge === 'lawn' || b.dataset.badge === 'trogne' || b.dataset.badge === 'mfleurs' || b.dataset.badge === 'tform')) { const bd = b.dataset.badge; if (bd === 'lawn' || bd === 'mfleurs') lawnClick(+b.dataset.k, b); else { if (bd === 'tform') { const k = +b.dataset.k; if (G.formTrogne(S, k)) { toast('Trogne formée : +' + (4 + 2 * Math.max(0, G.skillLevel(S, 'trogne') - 1)) + ' paillage, la forêt pousse plus vite.'); render(); flyIcon('trogne', badgePos(b)); } else toast('Il faut la compétence Trognes ou une carte Trogne.'); } else treeClick(+b.dataset.k, b); } return; }
+  if (b && b.dataset.badge === 'cutok') { openSerre('bouture'); return; }
+  if (b && (b.dataset.badge === 'fsauv' || b.dataset.badge === 'fchamp')) { openAct(b.dataset.badge === 'fsauv' ? 'sauvages' : 'champignons'); return; }
   const trEl = e.target.closest('[data-tree]'); if (trEl && !b) { treeClick(+trEl.dataset.tree, trEl); return; }
   const lwEl = e.target.closest('.lawn'); if (lwEl && !b) { lawnClick(+lwEl.dataset.k, lwEl); return; }
   if (b) { const i = +b.dataset.i, kd = b.dataset.badge; let done = false;
@@ -2191,7 +2212,9 @@ document.addEventListener('click', e => {
     case 'cellar-use': { const r = G.useCellar(S, +a.dataset.i); if (!r.ok) { toast(r.msg); break; } toast('La famille se régale (+' + r.v + ' de bonheur).'); save(); render(); openHouse('cellier'); break; }
     case 'house-tab': openHouse(a.dataset.t); break;
     case 'serre-tab': openSerre(a.dataset.t); break;
-    case 'serre-cut': { const r = G.bouturer(S, +a.dataset.i); if (!r.ok) { toast(r.msg); break; } toast('Bouture de ' + r.name.toLowerCase() + ' : ' + r.n + ' nouvelle' + (r.n > 1 ? 's' : '') + ' carte' + (r.n > 1 ? 's' : '') + ' en pot.'); save(); render(); openSerre('bouture'); break; }
+    case 'serre-cut': { const r = G.bouturer(S, +a.dataset.i); if (!r.ok) { toast(r.msg); break; } toast('Bouture de ' + r.name.toLowerCase() + ' mise en pot : prête dans ' + r.days + ' jours.'); save(); render(); openSerre('bouture'); break; }
+    case 'serre-collect': { const r = G.collectCut(S, +a.dataset.k); if (!r.ok) { toast(r.msg); break; } toast('Bouture prête : ' + r.n + ' carte' + (r.n > 1 ? 's' : '') + ' de ' + r.name.toLowerCase() + ' en pot, à planter dans la forêt.'); save(); render(); openSerre('bouture'); break; }
+    case 'serre-collect-all': { const n = G.collectCuts(S); toast(n + ' bouture' + (n > 1 ? 's' : '') + ' récupérée' + (n > 1 ? 's' : '') + ' : elles sont dans tes pots.'); save(); render(); openSerre('bouture'); break; }
     case 'gj-open': openGardener(); break;
     case 'gj-amen': closeModal(); openAmenager(); break;
     case 'gj-spade': closeModal(); ui.tool = 'spade'; ui.mode = null; ui.spade = null; ui.mvFrom = -1; ui.delPending = -1; render(); openSpade(); break;
@@ -2287,8 +2310,8 @@ const trace = (function initTrace() {
   wrap.addEventListener('click', e => { if (performance.now() < swallow) { e.stopPropagation(); e.preventDefault(); } }, true);
   return { gridAt, vertexClient, startVertex };
 })();
-window.__jv = { openSerre: t => openSerre(t), openHouse: t => openHouse(t), cardHtml: (id, o) => cardHtml(P[id], o || {}), openGardener: () => openGardener(), openMg: id => openMg(id), openMgList: () => openMgList(), openLearn: () => openLearn(), openQuiz: id => openQuiz(id), openAct: id => openAct(id), openAlbum: () => openAlbum(), cookAnim: (r, p) => cookAnim(r, p), ag: () => { const g = agents.g; return { p: g.path.length, act: g.act, aT: +(g.actT||0).toFixed(1), pause: +(g.pause||0).toFixed(1), tq: TQ.length, node: g.node, arr: g.arr }; }, enterVisit: r => enterVisit(r), endVisit: () => endVisit(), tq: () => ({ n: TQ.length, live: charsLive, anim: animOn, g: agents.g && { act: agents.g.act, task: !!agents.g.task, path: agents.g.path.length, pause: agents.g.pause, actT: agents.g.actT, el: !!agents.g.el, conn: !!(agents.g.el && agents.g.el.isConnected), ring: walk.ring && walk.ring.length } }), G, ui, cam, trace, CAM, view: () => view, state: () => S, flush() { G.flushPlantQueue(S); PQ.job = null; save(); render(); } };
-if (!(window.V3D && V3D.mount)) document.querySelectorAll('[data-act="view3d"],[data-act="tool-spade"]').forEach(b => b.remove()); else V3D.mount({ pendI: i => pendI(i), waterSpot: id => waterSpot(id), furnTap: (x, z, b) => furnTap(x, z, b), rotSpot: (id, da, fin) => rotSpot(id, da, fin), openSpot: id => openSpot(id), spadeTap: (x, z, a, b) => spadeTap(x, z, a, b), toast: m => toast(m), S: () => S, P, G, STR, ui: () => ui, agents, walk: () => walk, svg: () => $('garden'), leafColor, dims: () => G.dims(S), rerender: () => render(), openHouse: () => openHouse(), openSerre: () => openSerre(), openGardener: () => openGardener(), openGardener: () => openGardener(), openAtelier: () => openAtelier(), collect: () => collectAtelier(), spadeCands: () => (ui.tool === 'spade' && ui.spade) ? G.spotCands(S, ui.spade.t, ui.spade.n, V3D.dims()) : [], scare: i => { const w = (S.wilds || [])[i]; if (!w) return; if (w.scared || w.done) { toast('Il est déjà parti.'); return; } if (G.WILD[w.k] && G.WILD[w.k].good) { toast('Ce visiteur est le bienvenu : le hérisson mange les limaces.'); return; } const r = G.scareWild(S, i); if (r.ok) { toast('Tu as fait fuir le ' + G.WILD[r.k].n + '.'); save(); render(); } } });
+window.__jv = { fieldJob, openSerre: t => openSerre(t), openHouse: t => openHouse(t), cardHtml: (id, o) => cardHtml(P[id], o || {}), openGardener: () => openGardener(), openMg: id => openMg(id), openMgList: () => openMgList(), openLearn: () => openLearn(), openQuiz: id => openQuiz(id), openAct: id => openAct(id), openAlbum: () => openAlbum(), cookAnim: (r, p) => cookAnim(r, p), ag: () => { const g = agents.g; return { p: g.path.length, act: g.act, aT: +(g.actT||0).toFixed(1), pause: +(g.pause||0).toFixed(1), tq: TQ.length, node: g.node, arr: g.arr }; }, enterVisit: r => enterVisit(r), endVisit: () => endVisit(), tq: () => ({ n: TQ.length, live: charsLive, anim: animOn, g: agents.g && { act: agents.g.act, task: !!agents.g.task, path: agents.g.path.length, pause: agents.g.pause, actT: agents.g.actT, el: !!agents.g.el, conn: !!(agents.g.el && agents.g.el.isConnected), ring: walk.ring && walk.ring.length } }), G, ui, cam, trace, CAM, view: () => view, state: () => S, flush() { G.flushPlantQueue(S); PQ.job = null; save(); render(); } };
+if (!(window.V3D && V3D.mount)) document.querySelectorAll('[data-act="view3d"],[data-act="tool-spade"]').forEach(b => b.remove()); else V3D.mount({ pendI: i => pendI(i), waterSpot: id => waterSpot(id), furnTap: (x, z, b) => furnTap(x, z, b), rotSpot: (id, da, fin) => rotSpot(id, da, fin), openSpot: id => openSpot(id), spadeTap: (x, z, a, b) => spadeTap(x, z, a, b), toast: m => toast(m), S: () => S, P, G, STR, ui: () => ui, agents, walk: () => walk, svg: () => $('garden'), leafColor, dims: () => G.dims(S), rerender: () => render(), openHouse: () => openHouse(), openSerre: () => openSerre(), openGardener: () => openGardener(), openGardener: () => openGardener(), openAtelier: () => openAtelier(), mowAll: () => { const r = []; for (let k = 0; k < G.LAWN_N; k++) if (G.lawnReady(S, k)) r.push(k); if (r.length) fieldJob('mow', r); else toast('L’herbe repousse : rien à tondre pour l’instant.'); }, collect: () => collectAtelier(), spadeCands: () => (ui.tool === 'spade' && ui.spade) ? G.spotCands(S, ui.spade.t, ui.spade.n, V3D.dims()) : [], scare: i => { const w = (S.wilds || [])[i]; if (!w) return; if (w.scared || w.done) { toast('Il est déjà parti.'); return; } if (G.WILD[w.k] && G.WILD[w.k].good) { toast('Ce visiteur est le bienvenu : le hérisson mange les limaces.'); return; } const r = G.scareWild(S, i); if (r.ok) { toast('Tu as fait fuir le ' + G.WILD[r.k].n + '.'); save(); render(); } } });
 catchUp(); claimDaily(); render(); startChars(); calNote(); gardenerMaybeCreate();
 if (LIVE) { const tickDay = () => { if (!VIS && S.day < realDay() && catchUp()) { claimDaily(); $('layer').innerHTML = ''; render(); } }; setInterval(tickDay, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tickDay(); }); }
 cloudHandleReturn();

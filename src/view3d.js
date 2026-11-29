@@ -1824,7 +1824,13 @@ function dogAI(obj, dt, t) {
   let px = obj.position.x, pz = obj.position.z; const dg = Math.hypot(gp.x - px, gp.z - pz);
   if (!u.init) { px = gp.x - 1.2; pz = gp.z - 1.2; u.init = 1; }
   let speed = 0, tx = px, tz = pz;
-  if (d.mode === 'follow') {
+  /* le chien repère un animal sauvage qui abîme le jardin et lui court après */
+  if (d.mode !== 'chase' && t > (d.nextLook || 0) && !(gardener.userData.sc)) { d.nextLook = t + .6; const S = A.S(), G = A.G; for (const wd of wilds) { const w = (S.wilds || [])[wd.i]; if (!w || w.scared || w.done || w.dogTried || wd.st === 'gone' || wd.st === 'flee' || !G.WILD[w.k] || G.WILD[w.k].good || !wd.g.visible) continue; const wx = wd.g.position.x, wz = wd.g.position.z; if (Math.abs(wx) > HW + 2.5 || Math.abs(wz) > HH + 2.5) continue; d.mode = 'chase'; d.wi = wd.i; d.until = t + 18; break; } }
+  if (d.mode === 'chase') {
+    const wd = wilds.find(q => q.i === d.wi), w = (A.S().wilds || [])[d.wi];
+    if (!wd || !w || w.scared || w.done || w.dogTried || wd.st === 'gone' || t > d.until) { d.mode = 'follow'; d.still = 0; }
+    else { tx = wd.g.position.x; tz = wd.g.position.z; const dd = Math.hypot(tx - px, tz - pz); speed = 6.2; if (dd < 1.9) { speed = 0; A.dogScare(d.wi); d.mode = 'follow'; d.still = 0; d.nextLook = t + 3; } }
+  } else if (d.mode === 'follow') {
     const fw = [Math.sin(gu.heading), Math.cos(gu.heading)];
     tx = gp.x - fw[0] * 1.5 - fw[1] * .6; tz = gp.z - fw[1] * 1.5 + fw[0] * .6;
     const dt2 = Math.hypot(tx - px, tz - pz);

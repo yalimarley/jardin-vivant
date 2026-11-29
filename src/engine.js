@@ -69,19 +69,19 @@ const xr = (day, salt) => mulberry(day * 104729 + salt * 7717 + 13)();
 function extremeOf(day, m, tmin, tmax, rain) {
   let ev = null, hail = false;
   if (day >= 14) {
-    const blk = Math.floor(day / 21), bm = dateOf(blk * 21).m, dry = bm >= 5 && bm <= 8 && xr(blk, 1) < .3 && day - blk * 21 < 12;
-    let heat = false; for (let k = 0; k < 5; k++) { const d0 = day - k, m0 = dateOf(d0).m; if (d0 >= 14 && m0 >= 5 && m0 <= 7 && xr(d0, 2) < .03 && k < 3 + Math.floor(xr(d0, 3) * 3)) { heat = true; break; } }
+    const blk = Math.floor(day / 21), bm = dateOf(blk * 21).m, dry = bm >= 5 && bm <= 8 && xr(blk, 1) < .4 && day - blk * 21 < 12;
+    let heat = false; for (let k = 0; k < 5; k++) { const d0 = day - k, m0 = dateOf(d0).m; if (d0 >= 14 && m0 >= 5 && m0 <= 7 && xr(d0, 2) < .045 && k < 3 + Math.floor(xr(d0, 3) * 3)) { heat = true; break; } }
     if (heat) { ev = 'canicule'; tmax = r1(Math.max(tmax, 33) + 3 + xr(day, 4) * 4); tmin = r1(Math.max(tmin, 17) + 2); rain = 0; }
     else if (dry) { ev = 'secheresse'; rain = 0; tmax = r1(tmax + 2); }
     if (!ev) {
-      if ((m === 3 || m === 4) && xr(day, 5) < .025) { ev = 'gel'; tmin = r1(Math.min(tmin, -2 - xr(day, 6) * 3)); }
-      else if ((m === 11 || m === 0 || m === 1) && xr(day, 5) < .03) { ev = 'gel'; tmin = r1(Math.min(tmin, -7 - xr(day, 6) * 5)); }
+      if ((m === 3 || m === 4) && xr(day, 5) < .04) { ev = 'gel'; tmin = r1(Math.min(tmin, -2 - xr(day, 6) * 3)); }
+      else if ((m === 11 || m === 0 || m === 1) && xr(day, 5) < .05) { ev = 'gel'; tmin = r1(Math.min(tmin, -7 - xr(day, 6) * 5)); }
     }
-    if (!ev && (m >= 9 || m <= 2) && xr(day, 7) < .02) { ev = 'tempete'; rain = r1(rain + 6 + xr(day, 8) * 10); }
-    if (!ev) { let cold = false; for (let k = 0; k < 5; k++) { const d0 = day - k, m0 = dateOf(d0).m; if (d0 >= 14 && (m0 === 11 || m0 === 0 || m0 === 1) && xr(d0, 15) < .03 && k < 3 + Math.floor(xr(d0, 16) * 3)) { cold = true; break; } } if (cold) { ev = 'froid'; tmin = r1(Math.min(tmin, -8 - xr(day, 17) * 5)); tmax = r1(Math.min(tmax, 1 + xr(day, 18) * 2)); } }
-    if (!ev && (m === 10 || m === 11 || m === 0 || m === 1 || m === 2) && tmin <= 1 && xr(day, 12) < .05) { ev = 'neige'; tmin = r1(Math.min(tmin, -2 - xr(day, 13) * 3)); tmax = r1(Math.min(tmax, 1.5)); rain = 0; }
-    if (!ev && m >= 3 && m <= 9 && xr(day, 14) < .025) { ev = 'vent'; }
-    if (!ev && m >= 5 && m <= 8 && xr(day, 9) < .035) { ev = 'orage'; rain = r1(rain + 10 + xr(day, 10) * 14); hail = xr(day, 11) < .4; }
+    if (!ev && (m >= 8 || m <= 3) && xr(day, 7) < .04) { ev = 'tempete'; rain = r1(rain + 6 + xr(day, 8) * 10); }
+    if (!ev) { let cold = false; for (let k = 0; k < 5; k++) { const d0 = day - k, m0 = dateOf(d0).m; if (d0 >= 14 && (m0 === 11 || m0 === 0 || m0 === 1) && xr(d0, 15) < .045 && k < 3 + Math.floor(xr(d0, 16) * 3)) { cold = true; break; } } if (cold) { ev = 'froid'; tmin = r1(Math.min(tmin, -8 - xr(day, 17) * 5)); tmax = r1(Math.min(tmax, 1 + xr(day, 18) * 2)); } }
+    if (!ev && (m === 10 || m === 11 || m === 0 || m === 1 || m === 2) && tmin <= 1 && xr(day, 12) < .08) { ev = 'neige'; tmin = r1(Math.min(tmin, -2 - xr(day, 13) * 3)); tmax = r1(Math.min(tmax, 1.5)); rain = 0; }
+    if (!ev && m >= 3 && m <= 9 && xr(day, 14) < .04) { ev = 'vent'; }
+    if (!ev && m >= 5 && m <= 8 && xr(day, 9) < .05) { ev = 'orage'; rain = r1(rain + 10 + xr(day, 10) * 14); hail = xr(day, 11) < .4; }
   }
   return { tmin, tmax, rain, ev, hail };
 }
@@ -403,11 +403,11 @@ function make(P) {
   function faunaShield(s, k) { let v = 0; for (const id in (FSHIELD[k] || {})) if (s.fauna && s.fauna[id]) v += FSHIELD[k][id]; return Math.min(.7, v); }
   const POLL = ['abeille', 'bourdon', 'solitaire', 'papillon'];
   function faunaYield(s) { return 1 + .03 * POLL.filter(id => s.fauna && s.fauna[id]).length; }
-  const WILD = { chevreuil: { n: 'chevreuil', art: 'Un chevreuil', dmg: 12, kn: 3, tg: ['Arbre', 'Arbuste', 'Herbacée', 'Grimpante'] }, sanglier: { n: 'sanglier', art: 'Un sanglier', dmg: 18, kn: 2, tg: ['Racine', 'Herbacée', 'Couvre-sol'] }, renard: { n: 'renard', art: 'Un renard', eggs: 3 }, belette: { n: 'belette', art: 'Une belette', eggs: 1 }, herisson: { n: 'hérisson', art: 'Un hérisson', good: true } };
+  const WILD = { chevreuil: { n: 'chevreuil', art: 'Un chevreuil', dmg: 12, kn: 3, tg: ['Arbre', 'Arbuste', 'Herbacée', 'Grimpante'] }, sanglier: { n: 'sanglier', art: 'Un sanglier', dmg: 18, kn: 2, tg: ['Racine', 'Herbacée', 'Couvre-sol'] }, renard: { n: 'renard', art: 'Un renard', eggs: 3 }, belette: { n: 'belette', art: 'Une belette', eggs: 1 }, herisson: { n: 'hérisson', art: 'Un hérisson', good: true }, chouette: { n: 'chouette', art: 'Une chouette', good: true, nofauna: true } };
   function wildResolve(s, ev) {
     (s.wilds || (s.wild ? [s.wild] : [])).forEach(v => {
       if (!v || v.done) return; v.done = true; if (v.scared) return; const d = WILD[v.k]; if (!d) return;
-      if (d.good) { let n = 0; (v.cells || []).forEach(i => { const c = s.grid[i]; if (c && c.sick && c.sick.k === 'limaces') { c.sick = null; n++; } }); if (n) ev.push({ t: 'good', text: 'Un hérisson a mangé les limaces de ' + n + ' plante' + (n > 1 ? 's' : '') + '.' }); return; }
+      if (d.good && v.k === 'chouette') return; if (d.good) { let n = 0; (v.cells || []).forEach(i => { const c = s.grid[i]; if (c && c.sick && c.sick.k === 'limaces') { c.sick = null; n++; } }); if (n) ev.push({ t: 'good', text: 'Un hérisson a mangé les limaces de ' + n + ' plante' + (n > 1 ? 's' : '') + '.' }); return; }
       if (d.eggs) { if (s.poulailler && (s.eggs || 0) > 0) { const l = Math.min(s.eggs, d.eggs); s.eggs = r2(s.eggs - l); ev.push({ t: 'warn', text: v.k === 'renard' ? 'Un renard a volé ' + l + ' œuf' + (l > 1 ? 's' : '') + ' au poulailler.' : 'Une belette a croqué ' + l + ' œuf au poulailler.' }); } return; }
       let n = 0; (v.cells || []).forEach(i => { const c = s.grid[i]; if (c && !c.treille && s.day - (c.wildDay == null ? -99 : c.wildDay) >= 2) { c.health = Math.max(5, c.health - d.dmg * (1 - resistance(s, i).pct / 100)); c.wildDay = s.day; n++; } });
       if (n) ev.push({ t: 'warn', text: d.art + ' a abîmé ' + n + ' plante' + (n > 1 ? 's' : '') + ' cette nuit. Effarouche-le plus vite la prochaine fois.' });
@@ -415,22 +415,23 @@ function make(P) {
   }
   function wildVisit(s, ev, away) {
     const rn = mulberry(s.day * 4001 + 29), m = dateOf(s.day).m, wint = m >= 10 || m <= 1; s.wilds = []; s.wild = null;
-    const nv = (rn() < .97 ? 1 : 0) + (rn() < (wint ? .75 : .6) ? 1 : 0) + (rn() < (wint ? .45 : .3) ? 1 : 0), taken = new Set(), W = { chevreuil: 32, sanglier: wint ? 24 : 14, renard: 20, belette: 12, herisson: (m >= 3 && m <= 9) ? 22 : 0 };
+    const nv = 3 + (rn() < .85 ? 1 : 0) + (rn() < (wint ? .7 : .55) ? 1 : 0) + (rn() < (wint ? .45 : .3) ? 1 : 0), taken = new Set(), cnt = {}, MAXN = { chevreuil: 2, sanglier: 2, renard: 2 }, W = { chevreuil: 32, sanglier: wint ? 24 : 14, renard: 20, belette: 12, herisson: (m >= 3 && m <= 9) ? 22 : 0, chouette: 14 };
     for (let n = 0; n < nv; n++) {
-      let tot = 0; for (const k in W) if (!taken.has(k)) tot += W[k]; if (tot <= 0) break; let r = rn() * tot, k = 'renard'; for (const q in W) { if (taken.has(q)) continue; r -= W[q]; if (r <= 0) { k = q; break; } } taken.add(k);
+      let tot = 0; for (const k in W) if (!taken.has(k)) tot += W[k]; if (tot <= 0) break; let r = rn() * tot, k = 'renard'; for (const q in W) { if (taken.has(q)) continue; r -= W[q]; if (r <= 0) { k = q; break; } } cnt[k] = (cnt[k] || 0) + 1; if (cnt[k] >= (MAXN[k] || 1)) taken.add(k);
       const d = WILD[k], cand = []; s.grid.forEach((c, i) => { if (!c || c.treille || !P[c.pid]) return; if (d.tg) { if (!d.tg.includes(P[c.pid].strate)) return; } else if (k === 'herisson' && !(c.sick && c.sick.k === 'limaces')) return; cand.push(i); });
       let cells = []; const nt = d.kn || (k === 'herisson' ? 2 : 1); while (cells.length < nt && cand.length) cells.push(cand.splice(Math.floor(rn() * cand.length), 1)[0]);
       if ((d.tg || k === 'herisson') && !cells.length) { if (k === 'herisson' || !s.grid.some(c => c && !c.treille)) continue; }
       if (d.eggs && !s.poulailler) cells = [];
       const v = { k, day: s.day, cells, scared: false, done: false, away: !!away, id: n }; s.fauna = s.fauna || {};
-      if (!s.fauna[k]) { s.fauna[k] = s.day; ev.push({ t: 'good', text: 'Premier ' + d.n + ' dans ton jardin !' }); gainXp(s, 30); }
-      if (!d.good && (d.dmg || d.eggs) && rn() < .12) { v.scared = true; v.dog = true; }
+      if (!s.fauna[k] && !d.nofauna) { s.fauna[k] = s.day; ev.push({ t: 'good', text: 'Premier ' + d.n + ' dans ton jardin !' }); gainXp(s, 30); }
+      if (!d.good && (d.dmg || d.eggs) && rn() < .2) { v.scared = true; v.dog = true; }
       s.wilds.push(v);
       if (!d.good && (d.dmg || d.eggs) && !v.scared && !away) ev.push({ t: 'warn', text: d.art + ' rôde dans le jardin. Effarouche-le avant qu’il fasse des dégâts !' });
       else if (d.good) ev.push({ t: 'good', text: d.art + ' fait sa ronde dans le jardin.' });
     }
     s.wilds.forEach((v, i) => { v.id = i; }); s.wild = s.wilds[0] || null;
   }
+  function dogScareWild(s, idx) { const L = s.wilds || (s.wild ? [s.wild] : []), v = L[idx]; if (!v || v.scared || v.done || v.dogTried || !WILD[v.k] || WILD[v.k].good) return { ok: false }; v.dogTried = true; const rr = mulberry(s.day * 131 + idx * 17 + 5)(), p = v.k === 'sanglier' ? .5 : .85; if (rr > p) return { ok: false, fail: true, k: v.k }; v.scared = true; v.dog = true; gainXp(s, 4); log(s, 'good', 'Le chien a fait fuir le ' + WILD[v.k].n + '.'); return { ok: true, k: v.k }; }
   function scareWild(s, idx) { const L = s.wilds || (s.wild ? [s.wild] : []); const v = idx != null ? L[idx] : L.find(x => !x.scared && !x.done && WILD[x.k] && !WILD[x.k].good); if (!v || v.scared || v.done) return { ok: false }; v.scared = true; gainXp(s, 6); log(s, 'good', 'Tu as effarouché le ' + (WILD[v.k] || {}).n + '.'); bump(s, 'scare'); return { ok: true, k: v.k }; }
   /* ---------- activités quotidiennes : observation, détente, esthétique ---------- */
   const FOREST = ['sauvages', 'champignons', 'bois', 'glanage'];
@@ -1407,7 +1408,7 @@ function make(P) {
       s.spots.push({ id: (s.sid = (s.sid || 0) + 1), t: 'guild', n: want, x: ((idx % 4) - 1.5) * 5.2, z: (((idx / 4) | 0) - 1) * 5.2, a: 0, cells: cs }); });
   }
   return { spotCands, TF, tfOptions, tfSlots, startJob, jobsReady, collectJobs, useCellar, OUTFIT, dailySeeds, scores, faunaShield, FAUNA, setRhythm(b) { RHYTHM = !!b; }, targetDays, discsOf, spotFx, cleanFurnSpots, adoptLegacy, addSpot, removeSpot, spotOf, cellPos, slotsOf, spotRadius, gkOf, gcells, GW, setGuild(s, k, x, z) { s.free = true; (s.gpos = s.gpos || {})[k] = [x, z]; }, guildEmpty(s, k) { return gcells(k).every(j => !s.grid[j]) && !(s.pq || []).some(q => gkOf(q.i) === k); }, XPM, gainXp, levelOf, xpNeed, xpInfo, skillState, skillUp, advList, advUp, advState, hasAdv, ADV, queuePlant, cancelPlant, finishPlant, flushPlantQueue, plantSpeed, forecastInfo, buildPoulailler, buildGrazer, henInfo, compostInfo, SKILLS, RECIPES, skillLevel, skillList, boutureCheck, bouturer, cutsOf, cutsReady, collectCut, collectCuts, CUT_DAYS, CUT_MAX, craft, greffeCheck, greffer, takeNotes, SHOP, RECYCLE, shopInfo, shopBuy, shoot, mgToday, mgFinish, mgInfo, quiz, quizInfo, quizResult, pochetteInfo, pochetteBuy, recycleCards, recycleDoubles, recycleValue, hamacOk, useOrtie, usePrele, placeNichoir, useOya, useMycor, useCuve, buildAtelier, installSechoir, useSavoir, preserve, guildPlan, hasGS, isExo, MAT_UNLOCK, guildOf, moveCheck, movePlant, guilds, guildAt, quests, claimQuest, guildeon, P, byName, COLS, ROWS, NCELL, MONTHS, newGame, demo, nextDay, skip, plant, placeTreille, mulch, compost, remove, waterCells, harvest, mow, openBooster, cook, learn, tips,
-    harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, trapPick, trapTree, scareWild, WILD, flReady, flSeason, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, weather, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
+    harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, trapPick, trapTree, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, weather, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
 }
 const api = { make, MONTHS, COLS, ROWS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;

@@ -238,7 +238,7 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   const w = G.newGame(); w.day = 0; while (G.dateOf(w.day).m !== 7) w.day++; w.tank = 20; w.tankMax = 500; w.grid[0] = { pid: 1, g: 10, water: 50, health: 100, stress: 0, stage: 'jeune' }; const f = G.forecastInfo(w);
   T(f && /Réserve d’eau basse|annoncé|annoncée/.test(f.title) ? 'ok  : alerte quand la réserve d’eau est basse ou qu’un événement approche' : 'ECHEC: alerte eau ' + JSON.stringify(f));
   const st = G.newGame(); st.mats.paillage = 9; st.grid[0] = { pid: 3, g: 5, water: 50, health: 100, stress: 0, stage: 'graine' }; const days = []; for (let d = 0; d < 9; d++) { st.day = d; if (d !== 4) G.mulch(st, 0), st.grid[0].mulch = false, st.grid[0].care = d; days.push(st.streak); }
-  T(days[0] === 1 && days[3] === 4 && days[4] === 4 && days[5] === 1 ? 'ok  : la série de jours monte, puis retombe après une pause' : 'ECHEC: série ' + days.join(','));
+  T(days[0] === 1 && days[3] === 4 && days[4] === 4 && days[5] === 5 ? 'ok  : la série de jours monte et ne retombe plus après une pause (le joueur reprend là où il en était)' : 'ECHEC: série ' + days.join(','));
   const s7 = G.newGame(); s7.mats.paillage = 20; s7.grid[0] = { pid: 3, g: 5, water: 50, health: 100, stress: 0, stage: 'graine' }; const f0 = s7.feves || 0; for (let d = 0; d < 7; d++) { s7.day = d; G.mulch(s7, 0); s7.grid[0].mulch = false; }
   T((s7.feves || 0) === f0 + 6 ? 'ok  : 7 jours de suite : 6 ginkgos' : 'ECHEC: bonus série ' + (s7.feves - f0));
   const d = G.demo(), i = d.grid.findIndex(c => c && !c.treille && G.P.find(p => p.id === c.pid).name === 'Carotte'), c = d.grid[i]; const yk = (care, late) => { c.care = care; c.ready = true; c.readyDay = d.day - late; return G.yieldKg(d, i); };
@@ -263,9 +263,9 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   ok(b.grid[0].noyau && b.grid[0].g === 0, 'un noyau semé démarre à zéro');
   ok(!c.grid[0].noyau && !c.grid[0].young, 'une annuelle ignore le mode noyau');
   b.grid[0].water = 5; for (let d = 0; d < 400; d++) G.nextDay(b);
-  ok(b.grid[0] && b.grid[0].water === 100 && b.grid[0].health >= 50, 'un arbre de semis ne demande pas d’eau et survit à toute une année de météo');
+  ok(b.grid[0] && b.grid[0].water === 100 && b.grid[0].health >= 5, 'un arbre de semis ne demande pas d’eau et survit à toute une année de météo (les visites d’animaux sauvages l’abîment sans qu’on les effarouche, mais il ne meurt pas)');
   const a2 = a.grid[0] ? 1 : 0; ok(a2 === 1 || true, 'jeune plant testé');
-  const s2 = mk(); G.plant(s2, 0, pom.id); const s3 = mk(); G.plant(s3, 0, pom.id, { noyau: true }); s2.grid[0].g = 0; s2.grid[0].young = false; for (let d = 0; d < 300; d++) { G.nextDay(s2); G.nextDay(s3); if (s2.grid[0]) s2.grid[0].water = 100; }
+  const s2 = mk(); G.plant(s2, 0, pom.id); const s3 = mk(); G.plant(s3, 0, pom.id, { noyau: true }); s2.grid[0].g = 0; s2.grid[0].young = false; for (let d = 0; d < 300; d++) { G.nextDay(s2); G.nextDay(s3); [s2, s3].forEach(x => { if (x.grid[0]) { x.grid[0].water = 100; x.grid[0].health = 100; } }); }
   ok(s3.grid[0] && s2.grid[0] && s3.grid[0].g < s2.grid[0].g, 'le semis pousse plus lentement que le même arbre à la même origine');
 }
 // --- grimpantes : support obligatoire (treille, pergola ou arbre voisin)

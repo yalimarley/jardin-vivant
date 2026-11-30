@@ -863,7 +863,7 @@ function syncWork() {
   const S = A.S(), jb = S.jobs || []; if (!S.atelier || !jb.length) { if (abtn) { abtn.remove(); abtn = null; } return; }
   const rd = A.G.jobsReady(S), ready = rd.length > 0;
   if (!abtn) { abtn = document.createElement('button'); abtn.type = 'button'; abtn.className = 'v3b v3drop v3work'; bdiv.appendChild(abtn); abtn.addEventListener('click', ev => { ev.stopPropagation(); if (A.G.jobsReady(A.S()).length) A.collect(); else A.openAtelier(); }); }
-  abtn.innerHTML = '<i>' + (ready ? A.G.TF[rd[0].k].e : '⏳') + '</i>'; abtn.setAttribute('aria-label', ready ? 'Ranger les préparations au cellier' : 'Préparations en cours'); abtn.title = ready ? 'Prêt ! Touche pour ranger au cellier' : 'Prêt demain'; abtn.classList.toggle('ready', ready);
+  abtn.innerHTML = '<i>' + (ready ? A.G.jobInfo(rd[0]).e : '⏳') + '</i>'; abtn.setAttribute('aria-label', ready ? 'Ranger les préparations au cellier' : 'Préparations en cours'); abtn.title = ready ? 'Prêt ! Touche pour récupérer' : 'Prêt dans ' + Math.min.apply(null, jb.map(j => j.ready - S.day)) + ' jour(s)'; abtn.classList.toggle('ready', ready);
 }
 let smokeT = 0;
 function smokeTick(dt) {

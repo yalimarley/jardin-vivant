@@ -450,6 +450,11 @@ function make(P) {
   function albumAdd(s, id, q, rare) { s.album = s.album || {}; const a = s.album[id] || (s.album[id] = { n: 0, best: 0, rare: false, day: s.day }); a.n++; if (a.n === 1 && skillLevel(s, 'observation') >= 1) s.feves = (s.feves || 0) + 1;  a.best = Math.max(a.best, Math.round(q * 100)); if (rare) a.rare = true; s.fauna = s.fauna || {}; if (!s.fauna[id]) s.fauna[id] = s.day; return a; }
   function actStatus(s) { return actState(s).done; }
   function trapTree(s) { const rk = { mature: 3, jeune: 2, pousse: 1 }; let b = null, bs = -1; s.grid.forEach((c, i) => { if (!c || c.treille || !P[c.pid] || !isWoody(P[c.pid])) return; const sc = (rk[c.stage || (phase(c) || {}).stage] || 1) * 10 + (i % 7); if (sc > bs) { bs = sc; b = i; } }); return b; }
+  function trapSpots(s) {
+    const rk = { mature: 3, jeune: 2, pousse: 1 }, out = [];
+    s.grid.forEach((c, i) => { if (!c || c.treille || !P[c.pid] || !isWoody(P[c.pid])) return; const g = P[c.pid].strate === 'Arbre' ? guildAt(s, i) : null; let near = 0; for (const j of neigh(i, s)) { const n = s.grid[j]; if (n && !n.treille) near++; } out.push({ i, name: P[c.pid].name, guild: !!g, species: g ? g.species : 0, near, st: rk[c.stage || (phase(c) || {}).stage] || 1 }); });
+    out.sort((a, b) => (b.guild - a.guild) || (b.near - a.near) || (b.st - a.st)); return out.slice(0, 8);
+  }
   function trapPick(s, rn) {
     const known = FAUNA.filter(f => s.fauna && s.fauna[f.id]).map(f => f.id), pool = ['chevreuil', 'renard', 'sanglier', 'belette', 'herisson', 'chouette', 'chauve'].filter(id => known.includes(id) || id === 'renard' || id === 'herisson' || id === 'chevreuil'), out = [], nb = 1 + Math.floor(rn() * 3) + (skillLevel(s, 'observation') >= 2 ? 1 : 0);
     while (out.length < nb && pool.length) out.push(pool.splice(Math.floor(rn() * pool.length), 1)[0]); return out;
@@ -459,7 +464,7 @@ function make(P) {
     gainXp(s, Math.round(ACT_XP[id] * (.6 + .8 * q)));
     if (id === 'photo') { const v = s.wild; if (v) { albumAdd(s, v.k, q, q > .85); out.k = v.k; } g = q > .8 ? 2 : 1; addCalm(s, 2); }
     else if (id === 'affut') { const night = ['chouette', 'chauve', 'herisson', 'belette', 'renard'], rn = mulberry(s.day * 55 + 3), k = night[Math.floor(rn() * night.length)]; albumAdd(s, k, q, true); out.k = k; if (skillLevel(s, 'observation') >= 3) { const k2 = night[(night.indexOf(k) + 1 + Math.floor(rn() * 3)) % night.length]; albumAdd(s, k2, q, true); out.k2 = k2; } g = q > .7 ? 3 : 1; addCalm(s, 3); }
-    else if (id === 'trapset') { if (!(s.mats.piege > 0)) { a.done[id] = false; return { ok: false }; } s.trap = { day: s.day, i: trapTree(s) }; addCalm(s, 1); }
+    else if (id === 'trapset') { if (!(s.mats.piege > 0)) { a.done[id] = false; return { ok: false }; } const ci = data && data.i != null && s.grid[data.i] && !s.grid[data.i].treille && isWoody(P[s.grid[data.i].pid]) ? data.i : trapTree(s); s.trap = { day: s.day, i: ci }; addCalm(s, 1); }
     else if (id === 'trap') { const rn = mulberry(s.day * 91 + 5), ks = trapPick(s, rn); ks.forEach(k => albumAdd(s, k, .4 + rn() * .5, rn() < .25)); out.ks = ks; s.trap = null; a.done.trapset = false; g = ks.length > 2 ? 3 : ks.length > 1 ? 2 : 1; }
     else if (id === 'feeder') { s.feed = 3; s.fauna = s.fauna || {}; if (!s.fauna.oiseaux) { s.fauna.oiseaux = s.day; log(s, 'good', 'Les oiseaux découvrent ta mangeoire.'); } addCalm(s, 3); }
     else if (id === 'ronde') { let n = 0; for (const c of s.grid) { if (n >= Math.round(1 + q * 2)) break; if (c && c.sick && c.sick.k === 'limaces') { c.sick = null; n++; } } out.n = n; g = q > .7 ? 3 : 1; addCalm(s, 4); }
@@ -1200,43 +1205,48 @@ function make(P) {
     if (kind === 'bocal') { jars = Math.min(s.mats.bocaux || 0, Math.ceil(tot / JK - 1e-9)); if (jars <= 0) return { ok: false, msg: 'Plus de bocaux : joue une carte Bocaux.' }; kg = Math.min(tot, jars * JK); jars = Math.ceil(kg / JK - 1e-9); s.mats.bocaux -= jars; }
     else { if (!s.sechoir) return { ok: false, msg: 'Installe d’abord le séchoir.' }; const used = s.dryDay === s.day ? s.dryKg : 0, left = DC - used; if (left <= 0.004) return { ok: false, msg: 'Le séchoir est plein pour aujourd’hui (' + DC + ' kg par jour).' }; kg = Math.min(tot, left); s.dryDay = s.day; s.dryKg = r2(used + kg); }
     kg = r2(kg); let need = kg; for (const it of fresh.sort((a, b) => a.day - b.day)) { if (need <= 0) break; const t = Math.min(it.kg, need); it.kg = r2(it.kg - t); need = r2(need - t); }
-    s.stock = s.stock.filter(it => it.kg > 0.004); s.stock.push({ pid, kg, day: s.day, keep: kind === 'bocal' ? 'bocal' : 'sec' });
-    log(s, 'good', (kind === 'bocal' ? 'Mise en bocaux : ' : 'Séchage : ') + kg.toFixed(2).replace('.', ',') + ' kg de ' + P[pid].name.toLowerCase() + ' (se garde longtemps).'); gainSkill(s, kind === 'bocal' ? 'transformation' : 'sechage', 2); bump(s, 'preserve'); return { ok: true, kg, jars, name: P[pid].name };
+    s.stock = s.stock.filter(it => it.kg > 0.004); if (!s.jobs) s.jobs = []; const dd = jobDays(s, PJ[kind === 'bocal' ? 'bocal' : 'sec'].days); s.jobs.push({ k: kind === 'bocal' ? 'bocal' : 'sec', pk: 1, pid, name: P[pid].name, kg, jars, day: s.day, ready: s.day + dd, n: 1 });
+    log(s, 'good', (kind === 'bocal' ? 'Mise en bocaux : ' : 'Séchage : ') + kg.toFixed(2).replace('.', ',') + ' kg de ' + P[pid].name.toLowerCase() + ' lancé(e). À récupérer à l’atelier dans ' + dd + ' jours.'); gainSkill(s, kind === 'bocal' ? 'transformation' : 'sechage', 2); bump(s, 'preserve'); return { ok: true, kg, jars, name: P[pid].name, days: dd };
   }
   // ----- transformations différées de l'atelier : on lance aujourd'hui, on récupère demain, le produit va au cellier -----
   const FRUITP = p => p && p.kg > 0 && ['Arbre', 'Arbuste', 'Grimpante'].includes(p.strate), LEGP = p => p && p.kg > 0 && ['Racine', 'Herbacée'].includes(p.strate);
   const TF = {
-    confiture: { n: 'Confiture', e: '🍓', kg: .5, jar: 1, ok: FRUITP, d: 'Fruits cuits en pot', joy: 6, shelf: 400 },
-    sirop: { n: 'Sirop', e: '🍯', kg: .4, jar: 1, ok: p => FRUITP(p) || (p && p.strate === 'Couvre-sol' && p.kg > 0), d: 'Fruits ou herbes en bouteille', joy: 5, shelf: 400 },
-    pickles: { n: 'Pickles', e: '🥒', kg: .4, jar: 1, ok: LEGP, d: 'Légumes au vinaigre', joy: 5, shelf: 400 },
-    dessert: { n: 'Dessert', e: '🥧', kg: .3, jar: 0, ok: FRUITP, d: 'Tarte ou compote (2 œufs ou un peu de miel)', joy: 10, shelf: 5 },
-    tisane: { n: 'Tisane séchée', e: '🍵', kg: .12, jar: 0, ok: p => p && p.strate === 'Couvre-sol' && p.kg > 0, d: 'Herbes séchées au séchoir', joy: 4, shelf: 400, sechoir: true }
+    confiture: { n: 'Confiture', e: '🍓', kg: .5, jar: 1, ok: FRUITP, d: 'Fruits cuits en pot', joy: 6, shelf: 400, days: 3 },
+    sirop: { n: 'Sirop', e: '🍯', kg: .4, jar: 1, ok: p => FRUITP(p) || (p && p.strate === 'Couvre-sol' && p.kg > 0), d: 'Fruits ou herbes en bouteille', joy: 5, shelf: 400, days: 2 },
+    pickles: { n: 'Pickles', e: '🥒', kg: .4, jar: 1, ok: LEGP, d: 'Légumes au vinaigre', joy: 5, shelf: 400, days: 3 },
+    dessert: { n: 'Dessert', e: '🥧', kg: .3, jar: 0, ok: FRUITP, d: 'Tarte ou compote (2 œufs ou un peu de miel)', joy: 10, shelf: 5, days: 1 },
+    tisane: { n: 'Tisane séchée', e: '🍵', kg: .12, jar: 0, ok: p => p && p.strate === 'Couvre-sol' && p.kg > 0, d: 'Herbes séchées au séchoir', joy: 4, shelf: 400, sechoir: true, days: 3 }
   };
+  const PJ = { bocal: { n: 'Mise en bocaux', e: '🫙', days: 3 }, sec: { n: 'Séchage', e: '🌿', days: 3 } };
+  const jobDays = (s, d) => Math.max(1, d - (skillLevel(s, 'transformation') >= 3 ? 1 : 0));
+  const tfUsed = s => (s.jobs || []).filter(j => !j.pk).length;
+  const jobInfo = j => TF[j.k] || PJ[j.k] || { n: j.k, e: '⏳' };
+  const jobLeft = (s, j) => Math.max(0, j.ready - s.day);
   const tfSlots = s => 2 + Math.max(1, skillLevel(s, 'transformation'));
   function tfOptions(s) {
     const fresh = {}; s.stock.forEach(it => { if (!it.keep) fresh[it.pid] = (fresh[it.pid] || 0) + it.kg; });
-    const out = [], free = (s.jobs || []).length < tfSlots(s);
+    const out = [], free = tfUsed(s) < tfSlots(s);
     Object.keys(TF).forEach(k => { const t = TF[k]; Object.keys(fresh).map(Number).filter(id => P[id] && t.ok(P[id]) && fresh[id] >= t.kg - .004).forEach(id => { let why = null; if (!s.atelier) why = 'Pas d’atelier'; else if (!free) why = 'Atelier plein'; else if (t.jar && !(s.mats.bocaux >= t.jar)) why = 'Plus de bocaux'; else if (t.sechoir && !s.sechoir) why = 'Il faut le séchoir'; else if (k === 'dessert' && !((s.eggs || 0) >= 2 || (s.honey || 0) >= .08)) why = 'Il faut 2 œufs ou du miel'; out.push({ k, pid: id, name: P[id].name, kg: t.kg, have: r2(fresh[id]), why }); }); });
-    if (s.sechoir && (s.fleurs || 0) >= .05) out.push({ k: 'tisane', pid: 'fleurs', name: 'Fleurs comestibles', kg: .05, have: r2(s.fleurs), why: (s.jobs || []).length < tfSlots(s) ? null : 'Atelier plein' });
+    if (s.sechoir && (s.fleurs || 0) >= .05) out.push({ k: 'tisane', pid: 'fleurs', name: 'Fleurs comestibles', kg: .05, have: r2(s.fleurs), why: tfUsed(s) < tfSlots(s) ? null : 'Atelier plein' });
     return out;
   }
   function startJob(s, k, pid) {
     const t = TF[k]; if (!t) return { ok: false, msg: 'Recette inconnue.' }; if (!s.atelier) return { ok: false, msg: 'Construis d’abord l’atelier.' }; if (!s.jobs) s.jobs = [];
-    if (s.jobs.length >= tfSlots(s)) return { ok: false, msg: 'L’atelier est plein : récupère d’abord les préparations prêtes.' };
+    if (tfUsed(s) >= tfSlots(s)) return { ok: false, msg: 'L’atelier est plein : récupère d’abord les préparations prêtes.' };
     if (t.sechoir && !s.sechoir) return { ok: false, msg: 'Installe d’abord le séchoir.' }; if (t.jar && !(s.mats.bocaux >= t.jar)) return { ok: false, msg: 'Plus de bocaux : joue une carte Bocaux.' };
     if (k === 'dessert' && !((s.eggs || 0) >= 2 || (s.honey || 0) >= .08)) return { ok: false, msg: 'Il faut 2 œufs ou un peu de miel.' };
     let name;
     if (pid === 'fleurs') { if (!((s.fleurs || 0) >= t.kg - .004)) return { ok: false, msg: 'Pas assez de fleurs.' }; s.fleurs = r2(s.fleurs - t.kg); name = 'Fleurs comestibles'; }
     else { const fresh = s.stock.filter(it => it.pid === pid && !it.keep), tot = fresh.reduce((a, b) => a + b.kg, 0); if (!P[pid] || !t.ok(P[pid]) || tot < t.kg - .004) return { ok: false, msg: 'Pas assez de ' + (P[pid] ? P[pid].name.toLowerCase() : 'récolte') + ' frais.' }; let need = t.kg; for (const it of fresh.sort((a, b) => a.day - b.day)) { if (need <= 0) break; const x = Math.min(it.kg, need); it.kg = r2(it.kg - x); need = r2(need - x); } s.stock = s.stock.filter(it => it.kg > .004); name = P[pid].name; }
     if (t.jar) s.mats.bocaux -= t.jar; if (k === 'dessert') { if ((s.eggs || 0) >= 2) s.eggs -= 2; else s.honey = r2(s.honey - .08); }
-    const job = { k, pid, name, day: s.day, ready: s.day + 1, n: skillLevel(s, 'transformation') >= 3 ? 2 : 1 }; s.jobs.push(job);
-    log(s, 'good', t.n + ' lancé(e) : ' + name.toLowerCase() + '. À récupérer demain à l’atelier.'); gainSkill(s, t.sechoir ? 'sechage' : 'transformation', 2); bump(s, 'preserve'); return { ok: true, job };
+    const job = { k, pid, name, day: s.day, ready: s.day + jobDays(s, t.days || 1), n: skillLevel(s, 'transformation') >= 3 ? 2 : 1 }; s.jobs.push(job);
+    log(s, 'good', t.n + ' lancé(e) : ' + name.toLowerCase() + '. À récupérer à l’atelier dans ' + (job.ready - s.day) + ' jour' + (job.ready - s.day > 1 ? 's' : '') + '.'); gainSkill(s, t.sechoir ? 'sechage' : 'transformation', 2); bump(s, 'preserve'); return { ok: true, job };
   }
   function jobsReady(s) { return (s.jobs || []).filter(j => j.ready <= s.day); }
   function collectJobs(s) {
     const r = jobsReady(s); if (!r.length) return { ok: false, msg: 'Rien n’est encore prêt.' }; if (!s.cellar) s.cellar = [];
-    r.forEach(j => { const ex = s.cellar.find(x => x.k === j.k && x.pid === j.pid && s.day - x.day < 1000 && !(j.k === 'dessert' && x.day !== s.day)); if (ex) ex.n += j.n; else s.cellar.push({ k: j.k, pid: j.pid, name: j.name, n: j.n, day: s.day }); });
-    s.jobs = s.jobs.filter(j => j.ready > s.day); gainXp(s, 4 * r.length); log(s, 'good', r.length + ' préparation' + (r.length > 1 ? 's' : '') + ' rangée' + (r.length > 1 ? 's' : '') + ' au cellier.'); return { ok: true, items: r };
+    r.forEach(j => { if (j.pk) { s.stock.push({ pid: j.pid, kg: j.kg, day: s.day, keep: j.k }); return; } const ex = s.cellar.find(x => x.k === j.k && x.pid === j.pid && s.day - x.day < 1000 && !(j.k === 'dessert' && x.day !== s.day)); if (ex) ex.n += j.n; else s.cellar.push({ k: j.k, pid: j.pid, name: j.name, n: j.n, day: s.day }); });
+    s.jobs = s.jobs.filter(j => j.ready > s.day); gainXp(s, 4 * r.length); log(s, 'good', r.length + ' préparation' + (r.length > 1 ? 's' : '') + ' récupérée' + (r.length > 1 ? 's' : '') + ' (cellier ou garde-manger).'); return { ok: true, items: r };
   }
   function useCellar(s, i) {
     const x = (s.cellar || [])[i]; if (!x) return { ok: false, msg: 'Introuvable.' }; const t = TF[x.k], v = t ? t.joy : 4; s.family.forEach(f => { f.joy = Math.min(100, f.joy + v); });
@@ -1408,7 +1418,7 @@ function make(P) {
       s.spots.push({ id: (s.sid = (s.sid || 0) + 1), t: 'guild', n: want, x: ((idx % 4) - 1.5) * 5.2, z: (((idx / 4) | 0) - 1) * 5.2, a: 0, cells: cs }); });
   }
   return { spotCands, TF, tfOptions, tfSlots, startJob, jobsReady, collectJobs, useCellar, OUTFIT, dailySeeds, scores, faunaShield, FAUNA, setRhythm(b) { RHYTHM = !!b; }, targetDays, discsOf, spotFx, cleanFurnSpots, adoptLegacy, addSpot, removeSpot, spotOf, cellPos, slotsOf, spotRadius, gkOf, gcells, GW, setGuild(s, k, x, z) { s.free = true; (s.gpos = s.gpos || {})[k] = [x, z]; }, guildEmpty(s, k) { return gcells(k).every(j => !s.grid[j]) && !(s.pq || []).some(q => gkOf(q.i) === k); }, XPM, gainXp, levelOf, xpNeed, xpInfo, skillState, skillUp, advList, advUp, advState, hasAdv, ADV, queuePlant, cancelPlant, finishPlant, flushPlantQueue, plantSpeed, forecastInfo, buildPoulailler, buildGrazer, henInfo, compostInfo, SKILLS, RECIPES, skillLevel, skillList, boutureCheck, bouturer, cutsOf, cutsReady, collectCut, collectCuts, CUT_DAYS, CUT_MAX, craft, greffeCheck, greffer, takeNotes, SHOP, RECYCLE, shopInfo, shopBuy, shoot, mgToday, mgFinish, mgInfo, quiz, quizInfo, quizResult, pochetteInfo, pochetteBuy, recycleCards, recycleDoubles, recycleValue, hamacOk, useOrtie, usePrele, placeNichoir, useOya, useMycor, useCuve, buildAtelier, installSechoir, useSavoir, preserve, guildPlan, hasGS, isExo, MAT_UNLOCK, guildOf, moveCheck, movePlant, guilds, guildAt, quests, claimQuest, guildeon, P, byName, COLS, ROWS, NCELL, MONTHS, newGame, demo, nextDay, skip, plant, placeTreille, mulch, compost, remove, waterCells, harvest, mow, openBooster, cook, learn, tips,
-    harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, trapPick, trapTree, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, weather, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
+    harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, weather, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
 }
 const api = { make, MONTHS, COLS, ROWS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;

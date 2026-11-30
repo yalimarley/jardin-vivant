@@ -123,7 +123,11 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   s.mats.prele = 1; s.grid[h].sick = { k: 'fongique', day: s.day }; if (!G.usePrele(s, h).ok || s.grid[h].sick) fail('prêle soigne');
   const tk = s.tankMax; s.mats.cuve = 1; if (!G.useCuve(s).ok || s.tankMax !== tk + 150) fail('cuve');
   s.stock = [{ pid: G.byName['Carotte'].id, kg: 1, day: s.day }]; s.mats.bocaux = 6; const pr = G.preserve(s, G.byName['Carotte'].id, 'bocal');
-  if (!pr.ok || pr.jars !== 2 || s.stock.length !== 1 || s.stock[0].keep !== 'bocal') fail('mise en bocal');
+  if (!pr.ok || pr.jars !== 2 || s.stock.length !== 0 || !s.jobs.some(j => j.pk && j.k === 'bocal')) fail('mise en bocal lancée');
+  if (G.collectJobs(s).ok) fail('bocal pas prêt le jour même'); s.day += pr.days - 1; if (G.collectJobs(s).ok) fail('bocal pas prêt la veille'); s.day += 1;
+  if (!G.collectJobs(s).ok || s.stock.length !== 1 || s.stock[0].keep !== 'bocal') fail('mise en bocal récupérée');
+  { const s3 = G.newGame(); s3.atelier = true; s3.mats.bocaux = 3; const pid3 = G.byName['Carotte'].id; s3.stock = [{ pid: pid3, kg: 2, day: s3.day }]; const j1 = G.startJob(s3, 'pickles', pid3); if (!j1.ok || j1.job.ready - s3.day < 2) fail('pickles au moins 2 jours'); }
+  { const ti = G.trapSpots(s)[0]; if (ti) { s.mats.piege = 1; G.actStatus(s).trapset = false; G.finishAct(s, 'trapset', 1, { i: ti.i }); if (!s.trap || s.trap.i !== ti.i) fail('piège posé sur la guilde choisie'); } }
   for (let k = 0; k < 90; k++) G.nextDay(s, true); if (!s.stock.some(x => x.keep === 'bocal')) fail('le bocal doit se garder');
   s.mats.plan = 1; const gp = G.guildPlan(s); if (!gp.ok) fail('plan de guilde');
   const ex = G.P.find(p => G.isExo(p)), s2 = G.newGame(); let seen = false; for (let k = 0; k < 400; k++) { s2.boosterDay = -1; s2.mats.grandeserre = 0; s2.maxPlantings = 25; s2.boosters = 5; s2.day++; const b = G.openBooster(s2); if (b.some(c => c.t === 'plant' && G.isExo(G.P[c.pid]))) seen = true; } if (seen) fail('exotiques sans grande serre');

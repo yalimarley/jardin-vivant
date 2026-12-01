@@ -248,11 +248,14 @@ function bcenter(bx, by) { const par = ((by % 2) + 2) % 2, j = (bx >= 0 && by >=
   return [(bx + .5 - BCOLS / 2) * GS + (par ? .11 : -.11) * GS + (hj(bx, by) - .5) * .8 * j, (by + .5 - BROWS / 2) * GS + (hj(by + 7, bx + 3) - .5) * .8 * j]; }
 function cr2xz(c, r) { const ci = Math.floor(r) * STRN + Math.floor(c); if (c >= 0 && r >= 0 && cpos[ci]) return [cpos[ci][0] + (c - Math.floor(c) - .5) * .5, cpos[ci][1] + (r - Math.floor(r) - .5) * .5]; const bx = Math.floor(c / 2), by = Math.floor(r / 2), q = bcenter(bx, by); return [q[0] + (c - 2 * bx - 1) * .85, q[1] + (r - 2 * by - 1) * .85]; }
 function cellXZ(i) { if (cpos[i]) return cpos[i]; const c = i % STRN, r = (i / STRN) | 0; return bcenter(c >> 1, r >> 1); }
+const FPW = 13, FPD = 22, FGAP = 0;
+const fieldX0 = () => HW + 8, fieldCx = k => fieldX0() + FPW * (k + .5);
+function fieldMask(x, z) { const x0 = fieldX0() - 5, x1 = fieldX0() + FPW * 3 + 5, zh = FPD / 2 + 14; const ax = smooth(0, 4, Math.min(x - x0, x1 - x)), az = smooth(0, 5, zh - Math.abs(z)); return Math.max(0, Math.min(1, ax * az)); }
 function hAt(x, z) {
   const r = Math.hypot(x / (HW + 4.5), z / (HH + 4.5)), k = smooth(1.05, 2.2, r);
   const n = Math.sin(x * .19 + 1.3) * Math.cos(z * .16) * 1.4 + Math.sin((x + z) * .09) * 2 + Math.sin(x * .4) * Math.sin(z * .35) * .5;
   const d = Math.hypot(x, z), wl = .5 + .5 * Math.sin(Math.atan2(z, x) * 3 + 1.2) + .35 * Math.sin(Math.atan2(z, x) * 7), wall = smooth(24, 88, d) * (2.5 + 4.5 * wl) + smooth(40, 100, d) * Math.sin(x * .09 + 2) * Math.cos(z * .08) * 2.5;
-  return k * (n + k * 5);
+  return k * (n + k * 5) * (1 - fieldMask(x, z));
 }
 const seasonKey = m => (m >= 2 && m <= 4) ? 'spring' : (m >= 5 && m <= 7) ? 'summer' : (m >= 8 && m <= 10) ? 'autumn' : 'winter';
 
@@ -859,6 +862,87 @@ V.setWorker = function (k) {
   if (ic) { o.remove(ic); n.add(ic); n.userData.icon = ic; } gardener = n;
 };
 let abtn = null;
+/* ---------- champs de monoculture, grange, tracteur ---------- */
+const FMC = {}; const fm = (c, o) => { const key = c + (o ? JSON.stringify(o) : ''); return FMC[key] || (FMC[key] = new T.MeshLambertMaterial(Object.assign({ color: c }, o || {}))); };
+function signTex(l1, l2) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const c = cv.getContext('2d'); c.fillStyle = '#c99a5b'; c.fillRect(0, 0, 256, 128); c.strokeStyle = '#7a5226'; c.lineWidth = 8; c.strokeRect(4, 4, 248, 120); c.fillStyle = '#4a2f12'; c.textAlign = 'center'; c.font = 'bold 40px sans-serif'; c.fillText(l1, 128, 54); c.font = 'bold 30px sans-serif'; c.fillText(l2, 128, 100); const tx = new T.CanvasTexture(cv); return tx; }
+function barnM() {
+  const g = new T.Group(), W = 7, D = 5.2, H = 3.2;
+  g.add(mesh(geo.box(W, H, D), fm(0x9b3d2b), 0, H / 2, 0)); g.add(mesh(geo.box(W + .2, .25, D + .2), fm(0x6b5a4a), 0, .12, 0));
+  const sh = new T.Shape(); sh.moveTo(-D / 2 - .5, 0); sh.lineTo(0, 2.3); sh.lineTo(D / 2 + .5, 0); sh.closePath(); const rg = new T.ExtrudeGeometry(sh, { depth: W + .8, bevelEnabled: false }); rg.translate(0, 0, -(W + .8) / 2); const roof = mesh(rg, fm(0x5b3b2c), 0, H, 0); roof.rotation.y = Math.PI / 2; g.add(roof);
+  const gb = new T.Shape(); gb.moveTo(-D / 2, 0); gb.lineTo(0, 2.0); gb.lineTo(D / 2, 0); gb.closePath(); [-1, 1].forEach(s => { const fg = new T.ShapeGeometry(gb); const f = mesh(fg, fm(0x9b3d2b, { side: T.DoubleSide }), 0, H, 0); f.rotation.y = Math.PI / 2; f.position.x = s * (W / 2 + .01); g.add(f); });
+  g.add(mesh(geo.box(.1, 2.3, 2.4), fm(0x4a2f22), W / 2 + .05, 1.25, 0)); const x1 = mesh(geo.box(.08, .16, 2.9), fm(0xe9dcc0), W / 2 + .12, 1.25, 0); x1.rotation.x = .78; g.add(x1); const x2 = x1.clone(); x2.rotation.x = -.78; g.add(x2);
+  const lf = mesh(geo.box(.08, .7, .7), fm(0x2a1c14), W / 2 + .05, H + .95, 0); g.add(lf); [-1, 1].forEach(s => g.add(mesh(geo.box(.1, 2.6, .12), fm(0xe9dcc0), W / 2 + .1, 1.3, s * 1.24)));
+  return g;
+}
+function tractorM() {
+  const g = new T.Group(), red = fm(0xc23b2c), blk = fm(0x22201e), yel = fm(0xe8b83a);
+  g.add(mesh(geo.box(1.7, .7, .9), red, .35, .95, 0)); g.add(mesh(geo.box(.8, 1.0, .85), red, -.45, 1.55, 0)); g.add(mesh(geo.box(.62, .6, .88), fm(0x6fa8c8, { transparent: true, opacity: .75 }), -.45, 1.6, 0)); g.add(mesh(geo.box(.9, .06, .95), fm(0xa82e22), -.45, 2.1, 0));
+  const ex = mesh(geo.cyl(.05, .05, .7, 8), blk, .85, 1.7, .25); g.add(ex);
+  [[-.6, .62, .62], [-.6, .62, -.62]].forEach(q => { const w = mesh(geo.cyl(.62, .62, .34, 14), blk, q[0], q[1], q[2]); w.rotation.x = Math.PI / 2; g.add(w); const h = mesh(geo.cyl(.28, .28, .36, 10), yel, q[0], q[1], q[2]); h.rotation.x = Math.PI / 2; g.add(h); });
+  [[.95, .36, .5], [.95, .36, -.5]].forEach(q => { const w = mesh(geo.cyl(.36, .36, .22, 12), blk, q[0], q[1], q[2]); w.rotation.x = Math.PI / 2; g.add(w); const h = mesh(geo.cyl(.16, .16, .24, 8), yel, q[0], q[1], q[2]); h.rotation.x = Math.PI / 2; g.add(h); });
+  g.add(mesh(geo.box(.3, .28, .5), yel, 1.18, 1.0, 0)); return g;
+}
+function hayM() {
+  const g = new T.Group(), hm = fm(0xe0bc5a), band = fm(0xb98f36); const bale = (x, y, z, ry) => { const b = mesh(geo.cyl(.62, .62, .95, 14), hm, x, y, z); b.rotation.z = Math.PI / 2; b.rotation.y = ry || 0; g.add(b); [-.25, .25].forEach(o => { const r = mesh(new T.TorusGeometry(.62, .035, 5, 16), band, x, y, z); r.rotation.y = Math.PI / 2 + (ry || 0); r.position.x += o * Math.cos(ry || 0); r.position.z -= o * Math.sin(ry || 0); g.add(r); }); };
+  bale(-.5, .62, 0, 0); bale(.55, .62, .1, .1); bale(0, 1.62, .05, .05);
+  const pf = mesh(geo.cyl(.025, .025, 1.7, 6), woodM, 1.2, .85, .8); pf.rotation.z = .25; g.add(pf); [-.1, 0, .1].forEach(o => g.add(mesh(geo.box(.02, .3, .02), fm(0x666666), 1.0 + 0, .1, .8 + o)));
+  return g;
+}
+function scarecrowM() {
+  const g = new T.Group(); g.add(mesh(geo.cyl(.04, .05, 2.1, 6), woodM, 0, 1.05, 0)); g.add(mesh(geo.box(1.5, .07, .07), woodM, 0, 1.55, 0));
+  g.add(mesh(geo.box(.62, .7, .3), fm(0x4f7aa8), 0, 1.4, 0)); g.add(mesh(geo.box(.2, .2, .04), fm(0xd9a521), .15, 1.35, .17));
+  g.add(mesh(geo.ico(.22, 1), fm(0xe8d3a3), 0, 1.95, 0)); const hat = mesh(geo.cone(.24, .32, 10), fm(0xb98f36), 0, 2.3, 0); g.add(hat); g.add(mesh(geo.cyl(.42, .42, .04, 14), fm(0xb98f36), 0, 2.15, 0));
+  [-.78, .78].forEach(x => g.add(mesh(geo.cone(.1, .22, 6), fm(0xe0bc5a), x, 1.55, 0)));
+  g.rotation.z = .05; return g;
+}
+const FCR = {
+  ble: { n: 1.6, parts: [{ g: () => geo.cone(.06, 1, 4), c0: 0x7fae3c, c1: 0xe0b84a, h: .95, w: 1, y: .5 }] },
+  mais: { n: .7, parts: [{ g: () => geo.cyl(.05, .07, 1, 5), c0: 0x6fae3a, c1: 0xb9c24a, h: 2.0, w: 1, y: .5 }, { g: () => geo.ico(.13, 0), c0: 0x6fae3a, c1: 0xf0cf3a, h: .9, w: 1, y: .62, ox: .1, sq: 1 }] },
+  tournesol: { n: .55, parts: [{ g: () => geo.cyl(.04, .05, 1, 5), c0: 0x5f9e3a, c1: 0x6a9a3a, h: 1.7, w: 1, y: .5 }, { g: () => geo.cyl(.26, .26, .06, 12), c0: 0x7fae3c, c1: 0xf2c21a, h: 1, w: 1, y: 1.0, top: 1, tilt: 1 }] },
+  patate: { n: .8, parts: [{ g: () => geo.ico(.32, 1), c0: 0x7fae3c, c1: 0x4f8a34, h: .7, w: 1, y: .4, flat: 1 }] },
+  colza: { n: 1.2, parts: [{ g: () => geo.ico(.3, 1), c0: 0x7fae3c, c1: 0xf0d530, h: 1.05, w: 1, y: .5, flat: 1 }] }
+};
+function cropRows(g, cx, cz, crop, gr, k) {
+  const def = FCR[crop]; if (!def) return; const cc = new T.Color(); const rs = rngMaker(500 + k * 31), rowsX = Math.floor((FPW - 2.2) / .95), perRow = Math.floor((FPD - 2.4) / (.8 / def.n));
+  def.parts.forEach(pt => {
+    const N = rowsX * perRow, im = new T.InstancedMesh(pt.g(), new T.MeshLambertMaterial({ color: 0xffffff }), N), o = new T.Object3D(); let i = 0;
+    for (let a = 0; a < rowsX; a++) for (let b = 0; b < perRow; b++) {
+      const x = cx - (FPW - 2.2) / 2 + a * .95 + (rs() - .5) * .12, z = cz - (FPD - 2.4) / 2 + b * (.8 / def.n) + (rs() - .5) * .18, sc = (.5 + .5 * gr) * (.88 + rs() * .24), hh = Math.max(.08, pt.h * (.12 + .88 * gr)) * (.9 + rs() * .2);
+      o.position.set(x + (pt.ox || 0) * gr, hAt(x, z) + (pt.top ? hh * (pt.y) : hh * pt.y * (pt.flat ? .8 : 1)), z); o.rotation.set(pt.tilt ? -.5 : 0, rs() * 6, 0);
+      if (pt.top) { o.position.y = hAt(x, z) + pt.y * (.12 + .88 * gr) * 1.7 + .05; o.scale.set(.25 + .75 * gr, 1, .25 + .75 * gr); } else if (pt.flat) o.scale.set(sc, hh / pt.h * .9 + .1, sc); else if (pt.sq) o.scale.set(sc * .7, hh / pt.h, sc * .7); else o.scale.set(Math.max(.4, sc * .8), hh / pt.h, Math.max(.4, sc * .8));
+      o.updateMatrix(); im.setMatrixAt(i, o.matrix); const mix = Math.max(0, Math.min(1, (gr - .55) / .45)); cc.setHex(pt.c0).lerp(new T.Color(pt.c1), mix); cc.offsetHSL((rs() - .5) * .02, 0, (rs() - .5) * .05); im.setColorAt(i, cc); i++;
+    }
+    im.castShadow = false; im.receiveShadow = true; im.frustumCulled = false; g.add(im);
+  });
+}
+function syncFields(S) {
+  const F = A.G.fieldsOf(S), m = A.G.dateOf(S.day).m;
+  const sg = F.map((f, k) => f.b + ':' + (f.crop || '-') + ':' + Math.round(A.G.fieldGrowth(S, k) * 12)).join('|') + '|' + HW + '|' + season; if (sg === fldSig) return; fldSig = sg;
+  while (gFld.children.length) { const c = gFld.children[0]; gFld.remove(c); c.traverse(o => { if (o.geometry && !cache[o.geometry.uuid]) o.geometry.dispose && 0; }); }
+  const x0 = fieldX0(), zc = 0, snow = season === 'winter';
+  // chemin de terre devant les champs
+  { const rd = new T.Mesh(new T.PlaneGeometry(FPW * 3 + (x0 - HW - 2), 3), fm(0x8a6a44)); rd.rotation.x = -Math.PI / 2; rd.position.set((HW + 2 + x0 + FPW * 3) / 2, .06, FPD / 2 + 3.2); rd.receiveShadow = true; gFld.add(rd); }
+  F.forEach((f, k) => {
+    const cx = fieldCx(k), gr = A.G.fieldGrowth(S, k), g = new T.Group();
+    const bed = new T.Mesh(new T.PlaneGeometry(FPW - .6, FPD - .6), fm(f.b ? 0x6a4a2e : 0x9bb251)); bed.rotation.x = -Math.PI / 2; bed.position.set(cx, .05, zc); bed.receiveShadow = true; g.add(bed);
+    if (f.b) { const fur = fm(0x553a22); for (let a = 0; a < Math.floor((FPW - 2.2) / .95); a++) { const x = cx - (FPW - 2.2) / 2 + a * .95; const r = new T.Mesh(new T.PlaneGeometry(.22, FPD - 1.6), fur); r.rotation.x = -Math.PI / 2; r.position.set(x, .07, zc); g.add(r); } }
+    // bordure
+    const bm = fm(f.b ? 0x8a7a66 : 0x9a8a6a); [[0, -FPD / 2 + .1, FPW - .5, .35], [0, FPD / 2 - .1, FPW - .5, .35]].forEach(q => g.add(mesh(geo.box(q[2], .3, .26), bm, cx + q[0], .15, zc + q[1], false))); [[-FPW / 2 + .15], [FPW / 2 - .15]].forEach(q => g.add(mesh(geo.box(.26, .3, FPD - .4), bm, cx + q[0], .15, zc, false)));
+    if (f.b && f.crop) cropRows(g, cx, zc, f.crop, Math.max(.06, gr), k);
+    if (!f.b) { // panneau À vendre
+      const mt = new T.MeshLambertMaterial({ map: signTex('À vendre', A.G.FIELD_PRICE[k] + ' ginkgos') }); const sg2 = new T.Mesh(new T.PlaneGeometry(2.6, 1.3), mt); sg2.position.set(cx, 2.2, FPD / 2 - .4); sg2.castShadow = true; g.add(sg2); [-1.15, 1.15].forEach(o => g.add(mesh(geo.cyl(.07, .08, 2.2, 6), woodM, cx + o, 1.1, FPD / 2 - .45)));
+      // herbes folles
+      const tm = fm(0x6ea341); const rs = rngMaker(900 + k); for (let i = 0; i < 70; i++) { const x = cx + (rs() - .5) * (FPW - 1.4), z = zc + (rs() - .5) * (FPD - 1.4), c = mesh(geo.cone(.09, .5 + rs() * .4, 4), tm, x, hAt(x, z) + .28, z, false); g.add(c); }
+    } else if (!f.crop) { const sg2 = new T.Mesh(new T.PlaneGeometry(1.7, .8), new T.MeshLambertMaterial({ map: signTex('Champ ' + (k + 1), 'à semer') })); sg2.position.set(cx - FPW / 2 + 1.2, 1.4, zc + FPD / 2 - .6); g.add(sg2); g.add(mesh(geo.cyl(.05, .06, 1.4, 6), woodM, cx - FPW / 2 + 1.2, .7, zc + FPD / 2 - .62)); }
+    if (f.b) { const sc = scarecrowM(); sc.position.set(cx + FPW / 2 - 1.2, .1, zc - FPD / 2 + 1.4); sc.scale.setScalar(1.05); sc.rotation.y = -.5 + k; g.add(sc); }
+    gFld.add(g); deco['F' + k] = [cx, zc];
+  });
+  // ferme : grange, tracteur, bottes
+  const bx = x0 + 6.5, bz = -FPD / 2 - 6.8; const barn = barnM(); barn.position.set(bx, hAt(bx, bz) + .05, bz); barn.rotation.y = Math.PI * .5 + Math.PI / 2; gFld.add(barn);
+  const tr = tractorM(); tr.position.set(bx + 7.2, hAt(bx + 7.2, bz + 1) + .02, bz + 1.4); tr.rotation.y = -.6; gFld.add(tr); deco.tractor = tr;
+  const hy = hayM(); hy.position.set(bx + 13, hAt(bx + 13, bz) + .02, bz + .4); hy.rotation.y = .4; gFld.add(hy);
+  [-1.2, 1.2].forEach((o, i) => { const lm = mesh(geo.ico(.9, 1), fm(0x5a8a3a), bx - 6 + o * 2, .7, bz + 3 + i); lm.scale.y = .7; gFld.add(lm); });
+}
 function syncWork() {
   const S = A.S(), jb = S.jobs || []; if (!S.atelier || !jb.length) { if (abtn) { abtn.remove(); abtn = null; } return; }
   const rd = A.G.jobsReady(S), ready = rd.length > 0;
@@ -940,7 +1024,7 @@ function dog() {
 
 /* ---------- initialisation ---------- */
 let hemi, sun, terrain, tg, tvar, gTerr, gBeds, gDecor, gPaths, gOver, gChars, gFauna, gAmb, gPlate, gBloom, bloomSig = '';
-let gardener, gW = {}, dogM, fam = {}, cg = {}, deco = {}, pickRoots = [];
+let gFld, fldSig = '', gardener, gW = {}, dogM, fam = {}, cg = {}, deco = {}, pickRoots = [];
 const butter = [], beesA = [], birdsA = [], clouds = [], fx = [], pulse = [], rainL = { m: null };
 let parts, pg, pm, NP = 140, pp, pvel;
 const mistMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false });
@@ -962,7 +1046,7 @@ function setup() {
   const sc = sun.shadow.camera; sc.left = -26; sc.right = 26; sc.top = 26; sc.bottom = -26; sc.near = 1; sc.far = 100; sun.shadow.bias = -.0006; scene.add(sun); scene.add(sun.target);
   const skyCv = document.createElement('canvas'); skyCv.width = 4; skyCv.height = 256; skyCx = skyCv.getContext('2d'); skyTex = new T.CanvasTexture(skyCv); scene.background = skyTex;
   gTerr = new T.Group(); gBeds = new T.Group(); gDecor = new T.Group(); gPaths = new T.Group(); gPaths.visible = false; gOver = new T.Group(); gChars = new T.Group(); gFauna = new T.Group(); gAmb = new T.Group();
-  gBloom = new T.Group(); [gTerr, gPlate = new T.Group(), gPaths, gBloom, gBeds, gDecor, gOver, gChars, gFauna, gAmb].forEach(g => scene.add(g)); gMow = new T.Group(); scene.add(gMow);
+  gBloom = new T.Group(); gFld = new T.Group(); [gTerr, gPlate = new T.Group(), gPaths, gBloom, gBeds, gDecor, gOver, gChars, gFauna, gAmb, gFld].forEach(g => scene.add(g)); gMow = new T.Group(); scene.add(gMow);
   // terrain
   const SIZE = 220, SEG = 150; tg = new T.PlaneGeometry(SIZE, SIZE, SEG, SEG); tg.rotateX(-Math.PI / 2);
   tvar = new Float32Array(tg.attributes.position.count); for (let i = 0; i < tvar.length; i++) tvar[i] = rng();
@@ -1079,7 +1163,7 @@ function buildFarTrees() {
   const rnd = srand(9137), phone = innerWidth <= 560, NT = phone ? 800 : 1700, x0 = HW + 15, z0 = HH + 15, P = [];
   for (let tries = 0; P.length < NT && tries < NT * 14; tries++) {
     const a = rnd() * 6.283, r = 10 + Math.pow(rnd(), 1.15) * 96, x = Math.cos(a) * r * 1.1, z = Math.sin(a) * r * 1.1;
-    if ((Math.abs(x) < x0 && Math.abs(z) < z0) || Math.abs(x) > 106 || Math.abs(z) > 106) continue; if ((z > 0 && Math.hypot(x, z) < 40) || z > 28) continue; /* pas de grands arbres entre la caméra et le jardin, ni autour de la caméra (z ≈ 50) */
+    if ((Math.abs(x) < x0 && Math.abs(z) < z0) || Math.abs(x) > 106 || Math.abs(z) > 106) continue; if ((z > 0 && Math.hypot(x, z) < 40) || z > 28 || fieldMask(x, z) > .003) continue; /* pas de grands arbres entre la caméra et le jardin, ni autour de la caméra (z ≈ 50) */
     const f = gnoise(x * .7 + 11, z * .7 - 5) + gnoise(x * 1.9, z * 1.9) * .5; if (f < -.2 && rnd() < .9) continue;
     const y = hAt(x, z), con = rnd() < (y > 7 ? .75 : .22), q = rnd(), sp = con ? (q < .55 ? 'sapin' : 'cypres') : (q < (phone ? .8 : .65) ? 'bouleau' : 'chene'), hh = TRH[sp];
     P.push({ x, y, z, con, sp, H: (hh[0] + rnd() * hh[1]) * (.4 + Math.hypot(x, z) / 120) * (.85 + rnd() * .35), r1: rnd(), r2: rnd(), r3: rnd(), ry: rnd() * 6.28 });
@@ -1227,7 +1311,7 @@ function scatter() {
   if (tufts) { gTerr.remove(tufts); tufts.geometry.dispose(); } if (meadow) { gTerr.remove(meadow); meadow.geometry.dispose(); }
   const r0 = rng; rng = rngMaker(77);
   const tuftGeo = new T.ConeGeometry(.17, .42, 3); tuftGeo.translate(0, .2, 0); const NT = 1500; tufts = new T.InstancedMesh(tuftGeo, tuftMat, NT); const dm = new T.Object3D();
-  const out = (x, z) => Math.abs(x) < HW + 1.4 && Math.abs(z) < HH + 1.4;
+  const out = (x, z) => (Math.abs(x) < HW + 1.4 && Math.abs(z) < HH + 1.4) || fieldMask(x, z) > .02;
   for (let i = 0; i < NT; i++) { let x, z, n = 0; do { x = (rng() - .5) * 90; z = (rng() - .5) * 90; n++; } while (n < 14 && out(x, z)); dm.position.set(x, hAt(x, z), z); dm.rotation.set((rng() - .5) * .4, rng() * 6, (rng() - .5) * .4); const sc = .45 + rng() * .6; dm.scale.set(sc, sc * (.8 + rng() * .7), sc); dm.updateMatrix(); tufts.setMatrixAt(i, dm.matrix); }
   tufts.receiveShadow = true; gTerr.add(tufts);
   meadow = new T.InstancedMesh(geo.ico(.1, 0), new T.MeshLambertMaterial(), 360); const pal = [0xf4f0e0, 0xf2c14e, 0xe58aa8, 0x8fb7f0, 0xb48be0, 0xf08a5a].map(c => new T.Color(c));
@@ -1250,7 +1334,7 @@ function bindCamera() {
   canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
   canvas.addEventListener('wheel', e => { e.preventDefault(); cam.auto = false; cam.dist = Math.min(80, Math.max(8, cam.dist * Math.exp(e.deltaY * .001))); }, { passive: false });
 }
-function pan(dx, dy) { const k = cam.dist * .0017, rx = Math.cos(cam.az), rz = -Math.sin(cam.az), fx = -Math.sin(cam.az), fz = -Math.cos(cam.az); cam.tx += -dx * k * rx + dy * k * fx; cam.tz += -dx * k * rz + dy * k * fz; const lim = Math.max(HW, HH) + 10; cam.tx = Math.max(-lim, Math.min(lim, cam.tx)); cam.tz = Math.max(-lim, Math.min(lim, cam.tz)); }
+function pan(dx, dy) { const k = cam.dist * .0017, rx = Math.cos(cam.az), rz = -Math.sin(cam.az), fx = -Math.sin(cam.az), fz = -Math.cos(cam.az); cam.tx += -dx * k * rx + dy * k * fx; cam.tz += -dx * k * rz + dy * k * fz; const lim = Math.max(HW, HH) + 10; cam.tx = Math.max(-lim, Math.min(fieldX0() + FPW * 3 + 6, cam.tx)); cam.tz = Math.max(-lim, Math.min(lim, cam.tz)); }
 function placeCamera() { const sp = Math.sin(cam.pol), x = cam.tx + cam.dist * sp * Math.sin(cam.az), y = cam.ty + cam.dist * Math.cos(cam.pol), z = cam.tz + cam.dist * sp * Math.cos(cam.az); camera.position.set(x, Math.max(1.2, y, hAt(x, z) + 1.6), z); camera.lookAt(cam.tx, cam.ty, cam.tz); }
 
 /* ---------- toucher : on retrouve l'élément 2D correspondant et on clique dessus ---------- */
@@ -1609,8 +1693,8 @@ function syncDecor(S, sk) {
     deco.FS = [-HW * .5, -HH - 12.6]; deco.FC = [HW * .55, -HH - 13.4]; add(forageDecor('sauv'), deco.FS[0], deco.FS[1], 0); add(forageDecor('champ'), deco.FC[0], deco.FC[1], 0);
   }
   const SEA = { winter: 0xb9a58c, autumn: 0xffb870, spring: 0xdcffc4 }, tmat = new T.MeshLambertMaterial({ vertexColors: true, color: SEA[season] || 0xffffff });
-  for (let i = 0; i < 14; i++) { const a = rng() * 6.28, rr = Math.max(HW, HH) + 12 + rng() * 16, x = Math.cos(a) * rr * 1.2, z = Math.sin(a) * rr, g = new T.Group(), s = .8 + rng() * .8; const m = dcMesh('chene', tmat); g.add(m); g.scale.setScalar(s); g.rotation.y = rng() * 6.28; add(g, x, z, g.rotation.y); }
-  for (let i = 0; i < 10; i++) { const a = rng() * 6.28, rr = Math.max(HW, HH) + 6 + rng() * 22, x = Math.cos(a) * rr * 1.2, z = Math.sin(a) * rr, rk = mesh(rockGeo(.4 + rng() * .7), mat.rock, 0, .2, 0); rk.scale.y = .7; add(rk, x, z, 0); }
+  for (let i = 0; i < 14; i++) { const a = rng() * 6.28, rr = Math.max(HW, HH) + 12 + rng() * 16, x = Math.cos(a) * rr * 1.2, z = Math.sin(a) * rr, g = new T.Group(), s = .8 + rng() * .8; if (fieldMask(x, z) > .004) continue; const m = dcMesh('chene', tmat); g.add(m); g.scale.setScalar(s); g.rotation.y = rng() * 6.28; add(g, x, z, g.rotation.y); }
+  for (let i = 0; i < 10; i++) { const a = rng() * 6.28, rr = Math.max(HW, HH) + 6 + rng() * 22, x = Math.cos(a) * rr * 1.2, z = Math.sin(a) * rr, rk = mesh(rockGeo(.4 + rng() * .7), mat.rock, 0, .2, 0); rk.scale.y = .7; if (fieldMask(x, z) > .004) continue; add(rk, x, z, 0); }
 }
 
 /* ---------- parcelles : mise à jour ---------- */
@@ -1721,6 +1805,7 @@ function placeBadges() {
     else if (b._kind === 'mfleurs') { const q = deco['L' + b._k]; if (!q) { b.style.display = 'none'; continue; } x = q[0]; z = q[1]; y = 1.7; }
     else if (b._kind === 'tform') { const q = deco['T' + b._k]; if (!q) { b.style.display = 'none'; continue; } x = q[0]; z = q[1]; y = 4.4; }
     else if (b._kind === 'cutok') { const q = deco.serre; if (!q) { b.style.display = 'none'; continue; } x = q[0]; z = q[1]; y = 3.9; }
+    else if (b._kind === 'fbuy' || b._kind === 'fsow' || b._kind === 'fready') { const q = deco['F' + b._k]; if (!q) { b.style.display = 'none'; continue; } x = q[0]; z = q[1]; y = 3.2; }
     else if (b._kind === 'fsauv' || b._kind === 'fchamp') { const q = b._kind === 'fsauv' ? deco.FS : deco.FC; if (!q) { b.style.display = 'none'; continue; } x = q[0]; z = q[1]; y = 1.5; }
     else if (b._kind === 'trogne') { const q = deco['T' + b._k]; if (!q) { b.style.display = 'none'; continue; } x = q[0]; z = q[1]; y = 4.4; }
     else { const i = +b._i, c = S.grid[i]; if (!c) { b.style.display = 'none'; continue; } [x, z] = cellXZ(i); const pl = A.P[c.pid]; y = c.treille ? 2.3 : (topH[pl.strate] || 1.6) * (.45 + .55 * smooth(0, 1, 0.5 + .5 * 1)); const n = b._slot; ox = n % 2 ? 15 : -15; oy = -Math.floor(n / 2) * 26; if (b._kind === 'honey') { y = 1.9; ox = 0; } }
@@ -1744,7 +1829,7 @@ function sync() {
   if (rn !== rainOn) { rainOn = rn; sk2 = true; } if (fr !== frostPrev) { frostPrev = fr; frost = fr; paintTerrain(); }
   const h = new Date(); hour = Math.min(20, Math.max(6.2, h.getHours() + h.getMinutes() / 60)); const hq = Math.round(hour * 4) + (rainOn ? 100 : 0); if (hq !== lastHour || sk2) { lastHour = hq; gradientSky(); }
   { const hn = document.getElementById('hint'); if (hn && hn.innerHTML) hn.innerHTML = hn.innerHTML.replace('Choisis une parcelle libre', 'Touche un emplacement libre').replace('Touche une parcelle libre pour poser', 'Touche le sol pour poser'); }
-  syncCells(S, m, sk); syncTrap(S); syncTracks(S); syncPrairie(S); syncSlugs(S); syncWild(S); syncDecor(S, sk); dressSync(); syncWork(); syncOver(S); syncBadges(); syncPlus();
+  syncCells(S, m, sk); syncTrap(S); syncTracks(S); syncPrairie(S); syncFields(S); syncSlugs(S); syncWild(S); syncDecor(S, sk); dressSync(); syncWork(); syncOver(S); syncBadges(); syncPlus();
   { const fl = []; S.grid.forEach((c, i) => { if (c && c.furn && ['mare', 'boismort', 'pierres', 'hotel', 'mangeoire'].indexOf(c.furn) >= 0) fl.push({ k: c.furn, i }); }); deco.furn = fl; deco.seen = S.fauna || {}; deco.feed = S.feed || 0; }
   const st = A.G.stats(S); deco.biodiv = st.biodiv || 0; deco.ruches = 0; S.grid.forEach(c => { if (c && c.furn === 'ruche') deco.ruches++; });
   first = false;

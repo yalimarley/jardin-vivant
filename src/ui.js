@@ -137,6 +137,7 @@ const IC = {
   prune: '<path d="M4 16l7-9M9 16l6-11"/><circle cx="4" cy="16" r="1.8"/><circle cx="9" cy="16.4" r="1.8"/><path d="M13 3l3 1"/>',
   straw: '<path d="M3 16h14M4 12h12M7 3l1.5 5M10 3v5M13 3l-1.5 5"/>',
   drop: '<path d="M10 2.5c3 4 5 6.4 5 9a5 5 0 0 1-10 0c0-2.6 2-5 5-9z"/>',
+  coin: '<circle cx="10" cy="10" r="7"/><path d="M10 6.5v7M8 8.2c0-.8.9-1.3 2-1.3s2 .5 2 1.3-.9 1.1-2 1.3-2 .5-2 1.3.9 1.3 2 1.3 2-.5 2-1.3"/>',
   basket: '<path d="M3 8h14l-1.5 8h-11z"/><path d="M6.5 8 9 3M13.5 8 11 3"/>',
   pack: '<rect x="4" y="3" width="12" height="15" rx="2"/><path d="M4 7h12M8 3v4"/>',
   pot: '<path d="M3.5 9h13v3a5 5 0 0 1-5 5h-3a5 5 0 0 1-5-5z"/><path d="M7 5c0-1.5 1.5-1.5 1.5-3M11.5 5c0-1.5 1.5-1.5 1.5-3"/>',
@@ -758,7 +759,7 @@ function tick(ts) {
 }
 function startChars() { if (animOn) return; animOn = true; try { if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {} charsLive = !window.__JV_INSTANT; requestAnimationFrame(tick); }
 
-const BD = { limaces: ['#7a8a3a', 'snail', 'Soigner : limaces'], fongique: ['#a0527a', 'fungus', 'Soigner : maladie'], honey: ['#e0a21a', 'jar', 'Récolter le miel'], fleurs: ['#d9529e', 'basket', 'Cueillir les fleurs'], compost: ['#6a4e39', 'compost', 'Compost'], lawn: ['#6aa84f', 'mower', 'Tondre'], mfleurs: ['#d9529e', 'basket', 'Cueillir les fleurs de la prairie'], tform: ['#8a5a34', 'saw', 'Former une trogne'], cutok: ['#4f9a4a', 'prune', 'Bouture prête : à récupérer dans la serre'], fsauv: ['#6a9a3a', 'basket', 'Cueillir des plantes sauvages'], fchamp: ['#a0623a', 'basket', 'Cueillir des champignons'], trogne: ['#8a5a34', 'saw', 'Couper la trogne'], water: ['var(--water)', 'drop', 'Arroser'], harvest: ['var(--sun)', 'basket', 'Récolter'], prune: ['#7a5aa6', 'prune', 'Tailler'], mulch: ['#b08a4a', 'straw', 'Pailler'] };
+const BD = { fbuy: ['#c9a13a', 'coin', 'Racheter ce champ'], fsow: ['#8a6a3a', 'straw', 'Semer ce champ'], fready: ['#d9a521', 'basket', 'Récolter ce champ'], limaces: ['#7a8a3a', 'snail', 'Soigner : limaces'], fongique: ['#a0527a', 'fungus', 'Soigner : maladie'], honey: ['#e0a21a', 'jar', 'Récolter le miel'], fleurs: ['#d9529e', 'basket', 'Cueillir les fleurs'], compost: ['#6a4e39', 'compost', 'Compost'], lawn: ['#6aa84f', 'mower', 'Tondre'], mfleurs: ['#d9529e', 'basket', 'Cueillir les fleurs de la prairie'], tform: ['#8a5a34', 'saw', 'Former une trogne'], cutok: ['#4f9a4a', 'prune', 'Bouture prête : à récupérer dans la serre'], fsauv: ['#6a9a3a', 'basket', 'Cueillir des plantes sauvages'], fchamp: ['#a0623a', 'basket', 'Cueillir des champignons'], trogne: ['#8a5a34', 'saw', 'Couper la trogne'], water: ['var(--water)', 'drop', 'Arroser'], harvest: ['var(--sun)', 'basket', 'Récolter'], prune: ['#7a5aa6', 'prune', 'Tailler'], mulch: ['#b08a4a', 'straw', 'Pailler'] };
 const TREES = [[470, 120, .62, 1], [530, 142, .78, 2], [600, 172, .9, 3], [676, 214, 1, 4], [716, 262, .8, 5], [420, 104, .5, 6], [740, 310, .7, 7], [650, 150, .66, 8]];
 const LAWNS = [[80, 384], [152, 428], [232, 466], [326, 492], [524, 500], [612, 472], [690, 432], [728, 398]];
 function fieldJob(kind, ks) {
@@ -919,6 +920,7 @@ function renderGarden() {
   TREES.forEach(([x, y, sc], k) => { if (G.treeReady(S, k)) { const q = wpos(x, y - 92 * sc); h += worldBadge('trogne', q[0].toFixed(1), q[1].toFixed(1), k); } else if (S.trees[k] && !S.trees[k].formed && (S.mats.trogne > 0 || G.skillLevel(S, 'trogne') >= 1)) { const q = wpos(x, y - 92 * sc); h += worldBadge('tform', q[0].toFixed(1), q[1].toFixed(1), k); } });
   LAWNS.forEach(([x, y], k) => { if (G.mReady(S, k)) { const q = wpos(x, y - 50); h += worldBadge('mfleurs', q[0].toFixed(1), q[1].toFixed(1), k); } });
   if (G.cutsReady(S)) { const q = wpos(40, 300); h += worldBadge('cutok', q[0].toFixed(1), q[1].toFixed(1), 0); }
+  G.fieldsOf(S).forEach((f, k) => { const q = wpos(40 + k * 30, 300); if (!f.b) { if (k === 0 || G.fieldsOf(S)[k - 1].b) h += worldBadge('fbuy', q[0].toFixed(1), q[1].toFixed(1), k); } else if (!f.crop) h += worldBadge('fsow', q[0].toFixed(1), q[1].toFixed(1), k); else if (G.fieldReady(S, k)) h += worldBadge('fready', q[0].toFixed(1), q[1].toFixed(1), k); });
   { const tk = G.buildTasks(S).all; if (tk.some(x => x.id === 'act-sauvages')) { const q = wpos(300, 40); h += worldBadge('fsauv', q[0].toFixed(1), q[1].toFixed(1), 0); } if (tk.some(x => x.id === 'act-champignons')) { const q = wpos(560, 40); h += worldBadge('fchamp', q[0].toFixed(1), q[1].toFixed(1), 0); } }
   h += butterflies(Math.floor(st.biodiv / 22), m);
   if (w.rain >= 1) { h += '<g class="rain" style="pointer-events:none">'; for (let k = 0; k < 90; k++) { const r = rnd(k + 99), x = r() * 780, y = r() * 550; h += '<line x1="' + x.toFixed(0) + '" y1="' + y.toFixed(0) + '" x2="' + (x - 5).toFixed(0) + '" y2="' + (y + 13).toFixed(0) + '"/>'; } h += '</g><rect x="-400" y="-300" width="1560" height="1140" fill="#35506b" opacity=".12" style="pointer-events:none"/>'; }
@@ -1742,6 +1744,32 @@ const GJ_SEASON = {
   autumn: ['Automne', 'La meilleure saison pour planter les arbres et arbustes : les racines s’installent avant l’hiver. Le bois mort commence à tomber.'],
   winter: ['Hiver', 'Taille des arbres, coupe des trognes et bois mort : c’est la saison du bois de chauffage pour la cheminée.']
 };
+/* ---------- champs de monoculture ---------- */
+function fieldClick(kind, k) {
+  const F = G.fieldsOf(S)[k]; if (!F) return;
+  if (kind === 'fbuy') {
+    const pr = G.FIELD_PRICE[k], ok = (S.feves || 0) >= pr;
+    modal('Racheter le champ ' + (k + 1), '<p class="note-p">Une grande parcelle à cultiver en monoculture : une seule espèce sur tout le champ, semée et récoltée d’un coup. Ça rapporte beaucoup de nourriture, mais attention : la monoculture attire les ravageurs et fatigue le sol si tu replantes la même chose. Alterne les cultures.</p><p class="note-p"><b>Prix : ' + pr + ' ginkgos</b> · tu en as ' + (S.feves || 0) + '.</p><div class="acts" style="justify-content:flex-start"><button type="button" class="btn primary" data-act="field-buy" data-k="' + k + '"' + (ok ? '' : ' disabled') + '>Racheter · ' + pr + ' ginkgos</button><button type="button" class="btn" data-act="close">Plus tard</button></div>');
+    return;
+  }
+  if (kind === 'fsow') {
+    const m = G.dateOf(S.day).m, MN = ['', 'jan.', 'fév.', 'mars', 'avril', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+    let h = '<p class="note-p">Quelle culture veux-tu semer sur tout le champ ' + (k + 1) + ' ? ' + (F.last ? 'La dernière récolte était du ' + G.FCROPS[F.last].n.toLowerCase() + ' : change de culture pour ne pas épuiser le sol.' : '') + '</p><div class="kit">';
+    h += Object.keys(G.FCROPS).map(c => { const cr = G.FCROPS[c], now = cr.m.includes(m); return '<div class="ing"><span><b>' + cr.e + ' ' + cr.n + '</b> <span class="k">· semis ' + cr.m.map(x => MN[x]).join('-') + ' · ' + cr.days + ' jours · ~' + cr.kg + ' kg</span><br><small>' + cr.d + (F.last === c ? ' <b>(sol fatigué)</b>' : '') + '</small></span><button type="button" class="btn sm' + (now ? ' primary' : '') + '" data-act="field-sow" data-k="' + k + '" data-c="' + c + '"' + (now ? '' : ' disabled') + '>' + (now ? 'Semer' : 'Hors saison') + '</button></div>'; }).join('');
+    modal('Semer le champ ' + (k + 1), h + '</div>'); return;
+  }
+  if (kind === 'fready') { fieldDo('harvest', k); }
+}
+function fieldDo(what, k, c) {
+  const run = () => {
+    if (what === 'sow') { const r = G.fieldSow(S, k, c); toast(r.ok ? G.FCROPS[c].n + ' semé sur le champ.' : r.msg); }
+    else { const r = G.fieldHarvest(S, k); toast(r.ok ? 'Récolte : ' + fmt(r.kg, 1) + ' kg de ' + r.name.toLowerCase() + ' au garde-manger.' + (r.notes.length ? ' ' + r.notes.join(' ') : '') : r.msg); }
+    save(); render();
+  };
+  if (!charsLive || !walk.N || !$('garden')) { run(); return; }
+  if (queueTrip('field-' + what + '-' + k, run, true)) toast('Le jardinier part au champ.');
+}
+
 function gjHg() { return '<svg class="gj-hg" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9" fill="none" stroke="#7a4a1e" stroke-width="1.8" stroke-linecap="round"/><path d="M8.6 5.2h6.8L12 10zM9.4 19.4L12 15.6l2.6 3.8z" fill="#e8c15a"/></g></svg>'; }
 function gjClock() { const left = Math.ceil(gjRemain()), el = GJ.cur ? (Date.now() - GJ.cur.t0) / 1000 : 0, pc = Math.max(5, Math.min(96, Math.round(el / (el + left) * 100))); return '<div class="bar gj-bar"><i data-gjbar style="width:' + pc + '%"></i></div><span class="gj-clock">⏱ encore environ <b data-gjt>' + left + '</b> s · vitesse ×' + String(gSpeed().toFixed(1)).replace('.', ',') + '</span>'; }
 function gjHelpers() {
@@ -2117,6 +2145,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-badge]');
   if (b && (b.dataset.badge === 'lawn' || b.dataset.badge === 'trogne' || b.dataset.badge === 'mfleurs' || b.dataset.badge === 'tform')) { const bd = b.dataset.badge; if (bd === 'lawn' || bd === 'mfleurs') lawnClick(+b.dataset.k, b); else { if (bd === 'tform') { const k = +b.dataset.k; if (G.formTrogne(S, k)) { toast('Trogne formée : +' + (4 + 2 * Math.max(0, G.skillLevel(S, 'trogne') - 1)) + ' paillage, la forêt pousse plus vite.'); render(); flyIcon('trogne', badgePos(b)); } else toast('Il faut la compétence Trognes ou une carte Trogne.'); } else treeClick(+b.dataset.k, b); } return; }
   if (b && b.dataset.badge === 'cutok') { openSerre('bouture'); return; }
+  if (b && (b.dataset.badge === 'fbuy' || b.dataset.badge === 'fsow' || b.dataset.badge === 'fready')) { fieldClick(b.dataset.badge, +b.dataset.k); return; }
   if (b && (b.dataset.badge === 'fsauv' || b.dataset.badge === 'fchamp')) { openAct(b.dataset.badge === 'fsauv' ? 'sauvages' : 'champignons'); return; }
   const trEl = e.target.closest('[data-tree]'); if (trEl && !b) { treeClick(+trEl.dataset.tree, trEl); return; }
   const lwEl = e.target.closest('.lawn'); if (lwEl && !b) { lawnClick(+lwEl.dataset.k, lwEl); return; }
@@ -2259,6 +2288,8 @@ document.addEventListener('click', e => {
     case 'gj-spade': closeModal(); ui.tool = 'spade'; ui.mode = null; ui.spade = null; ui.mvFrom = -1; ui.delPending = -1; render(); openSpade(); break;
     case 'gj-plant': { const pid = +a.dataset.pid, ps = planSlots(pid); if (!ps.n) { toast(ps.why); break; } closeModal(); ui.tool = 'select'; ui.mode = { type: 'plant', pid }; render(); toast('Choisis un emplacement : ' + ps.n + ' possible' + (ps.n > 1 ? 's' : '') + '.'); break; }
     case 'gj-task': { const tk = G.buildTasks(S).all.find(x => x.id === a.dataset.id); if (!tk) { closeModal(); break; } if (gBusyNow()) { toast('Le jardinier est occupé : attends qu’il ait fini.'); break; } GJ.pending = { id: tk.id, label: tk.label }; const phys = ['water', 'harvest', 'heal', 'prune', 'mulch', 'mow', 'lawn', 'fleurs', 'honey', 'trogne', 'scare'].includes(tk.act.type); if (!phys) closeModal(); doTask(a.dataset.id); if (phys) { closeModal(); setTimeout(() => { if (gBusyNow() && !layerAlive('.gj')) openGardener(); }, 120); } break; }
+    case 'field-buy': { const r = G.fieldBuy(S, +a.dataset.k); toast(r.ok ? 'Champ racheté ! Tu peux le semer.' : r.msg); closeModal(); save(); render(); break; }
+    case 'field-sow': { closeModal(); fieldDo('sow', +a.dataset.k, a.dataset.c); break; }
     case 'gj-help': { const k = a.dataset.k; if (!gBusyNow() || GJ.helpers[k]) break; GJ.helpers[k] = 1; S.help = (S.help && S.help.day === S.day) ? S.help : { day: S.day, by: [] }; S.help.by.push(k); toast('Un coup de main : le jardinier va ' + Math.round(gSpeed() * 10) / 10 + ' fois plus vite.'); closeModal(); openGardener(); break; }
     case 'outfit': S.outfit = Object.assign({}, S.outfit, { [a.dataset.slot]: a.dataset.id }); save(); render(); if (ui.viewer && (ui.teamSel || 'm') !== 'f' && ui.teamSel !== 'guil') { ui.viewer.outfit(a.dataset.id); a.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('primary', b === a)); } else openSerre('jardinier'); break;
     case 'team-sel': ui.teamSel = a.dataset.k; ui.teamEdit = null; openSerre('jardinier'); break;

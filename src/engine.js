@@ -355,6 +355,43 @@ function make(P) {
     if (gl.length) { reward = 'Palier de plantations : tu reçois ' + gl.join(', ') + '.'; log(s, 'good', reward); }
     s.skills.species[pid] = 1; gainSkill(s, 'plantation', 1); gainXp(s, p.strate === 'Arbre' ? 35 : p.strate === 'Arbuste' || p.strate === 'Grimpante' ? 10 : 0); checkSkills(s); bump(s); return { ok: true, reward };
   }
+
+  /* ---------- champs de monoculture à racheter ---------- */
+  const FIELD_PRICE = [20, 35, 55];
+  const FCROPS = {
+    ble: { pid: 539, n: 'Blé', e: '🌾', m: [10, 11], days: 90, kg: 34, col: 0xe0b84a, d: 'Céréale d’automne : on sème en octobre-novembre.' },
+    mais: { pid: 376, n: 'Maïs', e: '🌽', m: [4, 5], days: 70, kg: 48, col: 0x9cbc3c, d: 'Grande céréale d’été : semis d’avril à mai.' },
+    tournesol: { pid: 418, n: 'Tournesol', e: '🌻', m: [4, 5], days: 65, kg: 26, col: 0xf2c21a, d: 'Fleurit en été et nourrit les pollinisateurs.' },
+    patate: { pid: 478, n: 'Pomme de terre', e: '🥔', m: [3, 4], days: 60, kg: 62, col: 0x6a9a3a, d: 'Plantation de mars à avril, récolte généreuse.' },
+    colza: { pid: 521, n: 'Colza', e: '🌼', m: [8, 9], days: 80, kg: 22, col: 0xe8d23a, d: 'Semis d’août à septembre, floraison jaune au printemps.' }
+  };
+  function fieldsOf(s) { if (!Array.isArray(s.fields)) s.fields = []; while (s.fields.length < FIELD_PRICE.length) s.fields.push({ b: 0, crop: null, day: 0, last: null }); return s.fields; }
+  function fieldBuy(s, k) {
+    const f = fieldsOf(s)[k]; if (!f) return { ok: false, msg: 'Champ inconnu.' }; if (f.b) return { ok: false, msg: 'Ce champ est déjà à toi.' };
+    if (k > 0 && !fieldsOf(s)[k - 1].b) return { ok: false, msg: 'Rachète d’abord le champ précédent.' };
+    if ((s.feves || 0) < FIELD_PRICE[k]) return { ok: false, msg: 'Il te manque ' + (FIELD_PRICE[k] - (s.feves || 0)) + ' ginkgos.' };
+    s.feves -= FIELD_PRICE[k]; f.b = 1; log(s, 'good', 'Tu as racheté le champ ' + (k + 1) + ' : une parcelle à cultiver en monoculture.'); gainXp(s, 20); bump(s); return { ok: true };
+  }
+  function fieldSowCheck(s, k, c) {
+    const f = fieldsOf(s)[k], cr = FCROPS[c]; if (!f || !f.b) return { ok: false, msg: 'Ce champ n’est pas encore à toi.' }; if (!cr) return { ok: false, msg: 'Culture inconnue.' };
+    if (f.crop) return { ok: false, msg: 'Ce champ est déjà semé.' };
+    if (!cr.m.includes(dateOf(s.day).m)) return { ok: false, msg: cr.n + ' : semis en ' + cr.m.map(mo => ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'][mo]).join(' ou ') + ' seulement.' };
+    return { ok: true };
+  }
+  function fieldSow(s, k, c) {
+    const r = fieldSowCheck(s, k, c); if (!r.ok) return r; const f = fieldsOf(s)[k]; f.crop = c; f.day = s.day; log(s, 'good', FCROPS[c].n + ' semé sur tout le champ ' + (k + 1) + '.'); gainXp(s, 6); bump(s); return { ok: true };
+  }
+  function fieldGrowth(s, k) { const f = fieldsOf(s)[k]; if (!f || !f.crop) return 0; return Math.max(0, Math.min(1, (s.day - f.day) / FCROPS[f.crop].days)); }
+  function fieldReady(s, k) { const f = fieldsOf(s)[k]; return !!(f && f.crop && fieldGrowth(s, k) >= 1); }
+  function fieldHarvest(s, k) {
+    const f = fieldsOf(s)[k]; if (!f || !f.crop) return { ok: false, msg: 'Rien à récolter ici.' }; if (!fieldReady(s, k)) return { ok: false, msg: 'La culture n’est pas encore mûre.' };
+    const cr = FCROPS[f.crop]; let kg = cr.kg, notes = [];
+    if (f.last === f.crop) { kg *= .72; notes.push('Même culture que la dernière fois : le sol s’appauvrit (−28 %). Pense à la rotation.'); }
+    if (xr(s.day, 300 + k) < .22) { kg *= .6; notes.push('Les ravageurs ont profité de la monoculture : −40 % de récolte.'); }
+    kg = Math.round(kg * 10) / 10; s.stock.push({ pid: cr.pid, kg, day: s.day }); (s.prod = s.prod || []).push({ day: s.day, kcal: Math.round(kg * ((P[cr.pid] || {}).kcal || 300) / 10) });
+    f.last = f.crop; f.crop = null; f.day = 0; s.harvested = (s.harvested || 0) + kg; log(s, 'good', 'Récolte du champ ' + (k + 1) + ' : ' + kg.toFixed(1).replace('.', ',') + ' kg de ' + cr.n.toLowerCase() + '.'); gainXp(s, 12); bump(s);
+    return { ok: true, kg, name: cr.n, notes };
+  }
   function canExpand(s) {
     return { ok: false, done: true };
     const n = (s.size || 0) + 1; if (n >= SIZES.length) return { ok: false, done: true };
@@ -365,7 +402,7 @@ function make(P) {
   function placeFurn(s, i, k) { if (k === 'prairie' || !FURN.includes(k) || !isActive(s, i) || s.grid[i] || !(s.mats[k] > 0) || (s.spots && !spotOf(s, i))) return false; s.mats[k]--; s.grid[i] = { treille: true, furn: k }; if (k === 'ruche') s.grid[i].honeyDay = s.day; bump(s); return true; }
   function placeTreille(s, i) { return placeFurn(s, i, 'treille'); }
   function migrateGrid(s) { if (!s.grid || s.grid.length === NCELL) return s; const oc = s.grid.length === 120 ? OLD_COLS : s.grid.length === 48 ? 8 : 0; if (!oc) return s; const mv = i => ((i / oc) | 0) * COLS + (i % oc), g = Array(NCELL).fill(null); s.grid.forEach((c, i) => { if (c) g[mv(i)] = c; }); s.grid = g; if (Array.isArray(s.pq)) s.pq.forEach(q => { q.i = mv(q.i); }); return s; }
-  function fixSave(s) { migrateGrid(s); if (s.mats && s.grid) moveOldMeadows(s); gqInit(s); if (!s.skillNotes) s.skillNotes = []; if (!Array.isArray(s.paths)) s.paths = []; if (!s.disc) s.disc = { plant: {}, harvest: {} };
+  function fixSave(s) { migrateGrid(s); fieldsOf(s); if (s.mats && s.grid) moveOldMeadows(s); gqInit(s); if (!s.skillNotes) s.skillNotes = []; if (!Array.isArray(s.paths)) s.paths = []; if (!s.disc) s.disc = { plant: {}, harvest: {} };
     s.grid.forEach((c, i) => { if (c && c.treille && c.furn === 'chemin') { s.grid[i] = null; s.mats.chemin = (s.mats.chemin || 0) + 2; s.pathMigrated = (s.pathMigrated || 0) + 1; } });
     if (!s.skills || !s.skills.lv) { const o = s.skills || { pts: {}, seen: {} }, op = o.pts || {}, lv = {}, use = {}; let tot = 0;
       const OLD = { tonte: [0, 15, 45], trogne: [4, 12, 30], bouture: [6, 12, 36], fabrication: [8, 14, 40], sechage: [10, 10, 30], transformation: [8, 10, 30], cuisine: [0, 12, 36], greffe: [14, 12, 32] };
@@ -1420,7 +1457,7 @@ function make(P) {
       s.spots.push({ id: (s.sid = (s.sid || 0) + 1), t: 'guild', n: want, x: ((idx % 4) - 1.5) * 5.2, z: (((idx / 4) | 0) - 1) * 5.2, a: 0, cells: cs }); });
   }
   return { spotCands, TF, tfOptions, tfSlots, startJob, jobsReady, collectJobs, useCellar, OUTFIT, dailySeeds, scores, faunaShield, FAUNA, setRhythm(b) { RHYTHM = !!b; }, targetDays, discsOf, spotFx, cleanFurnSpots, adoptLegacy, addSpot, removeSpot, spotOf, cellPos, slotsOf, spotRadius, gkOf, gcells, GW, setGuild(s, k, x, z) { s.free = true; (s.gpos = s.gpos || {})[k] = [x, z]; }, guildEmpty(s, k) { return gcells(k).every(j => !s.grid[j]) && !(s.pq || []).some(q => gkOf(q.i) === k); }, XPM, gainXp, levelOf, xpNeed, xpInfo, skillState, skillUp, advList, advUp, advState, hasAdv, ADV, queuePlant, cancelPlant, finishPlant, flushPlantQueue, plantSpeed, forecastInfo, buildPoulailler, buildGrazer, henInfo, compostInfo, SKILLS, RECIPES, skillLevel, skillList, boutureCheck, bouturer, cutsOf, cutsReady, collectCut, collectCuts, CUT_DAYS, CUT_MAX, craft, greffeCheck, greffer, takeNotes, SHOP, RECYCLE, shopInfo, shopBuy, shoot, mgToday, mgFinish, mgInfo, quiz, quizInfo, quizResult, pochetteInfo, pochetteBuy, recycleCards, recycleDoubles, recycleValue, hamacOk, useOrtie, usePrele, placeNichoir, useOya, useMycor, useCuve, buildAtelier, installSechoir, useSavoir, preserve, guildPlan, hasGS, isExo, MAT_UNLOCK, guildOf, moveCheck, movePlant, guilds, guildAt, quests, claimQuest, guildeon, P, byName, COLS, ROWS, NCELL, MONTHS, newGame, demo, nextDay, skip, plant, placeTreille, mulch, compost, remove, waterCells, harvest, mow, openBooster, cook, learn, tips,
-    harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, weather, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
+    harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, weather, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
 }
 const api = { make, MONTHS, COLS, ROWS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;

@@ -80,11 +80,14 @@ ok(cr.ok && cr.kcal > 0, 'repas démo : ' + cr.name + ', ' + cr.kcal + ' kcal, �
 // savoir du jour
 const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].name);
 // terrain et paliers
-{ const sf = G.newGame(); sf.feves = 100; sf.day = 0; const m0 = G.dateOf(sf.day).m; ok(!G.fieldBuy(sf, 1).ok, 'champ 2 refusé avant le champ 1'); ok(G.fieldBuy(sf, 0).ok && sf.feves === 80, 'achat du champ 1');
+{ const sf = G.newGame(); sf.feves = 100; sf.day = 0; const m0 = G.dateOf(sf.day).m + 1; ok(!G.fieldBuy(sf, 1).ok, 'champ 2 refusé avant le champ 1'); ok(G.fieldBuy(sf, 0).ok && sf.feves === 80, 'achat du champ 1');
   const cr0 = Object.keys(G.FCROPS).find(c => G.FCROPS[c].m.includes(m0)), crX = Object.keys(G.FCROPS).find(c => !G.FCROPS[c].m.includes(m0));
   if (crX) ok(!G.fieldSow(sf, 0, crX).ok, 'semis hors saison refusé');
   if (cr0) { ok(G.fieldSow(sf, 0, cr0).ok, 'semis en saison'); ok(!G.fieldHarvest(sf, 0).ok, 'pas mûr tout de suite'); sf.day += G.FCROPS[cr0].days; const nst = sf.stock.length; const hv = G.fieldHarvest(sf, 0); ok(hv.ok && hv.kg > 0 && sf.stock.length === nst + 1 && sf.fields[0].crop === null, 'récolte du champ'); }
 }
+{ const sg = G.newGame(); sg.feves = 20; sg.cards[18] = 1; const fh0 = G.forestHealth(sg); ok(fh0.score > 40 && fh0.grand === 9, 'forêt de départ en bonne santé'); const k0 = 0; const w0 = sg.wood || 0; const ct = G.forestCut(sg, k0); ok(ct.ok && (sg.wood || 0) > w0 && G.slotState(sg, k0).st === 'souche', 'abattage : bois + souche'); ok(!G.forestCut(sg, k0).ok, 'souche non coupable');
+  ok(G.forestPlant(sg, k0, 'chene').ok && sg.feves === 16 && G.slotState(sg, k0).st === 'jeune', 'replantation'); sg.day += 171; ok(G.slotState(sg, k0).st === 'grand', 'jeune plant devenu grand');
+  ok(G.forestLiane(sg, 1, 18).ok && sg.forest.slots[1].liane === 18 && !sg.cards[18], 'liane plantée sur un grand arbre'); ok(G.forestHealth(sg).lianes === 1, 'santé : lianes comptées'); }
 { const s0 = G.newGame(); ok(G.dims(s0)[0] === 16 && G.dims(s0)[1] === 14, 'toute la carte est plantable dès le départ (16×14)'); ok(!G.canExpand(s0).ok, 'plus d’agrandissement nécessaire');
   ok(!G.plant(s0, 9, 1).ok || true, 'plantation hors terrain testée');
   const d0 = G.demo(); d0.size = 1; ok(G.dims(d0)[0] === 16, 'terrain complet en démo');

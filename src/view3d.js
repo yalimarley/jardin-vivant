@@ -251,7 +251,10 @@ function cellXZ(i) { if (cpos[i]) return cpos[i]; const c = i % STRN, r = (i / S
 const FPW = 13, FPD = 22, FGAP = 0;
 const fieldX0 = () => HW + 8, fieldCx = k => fieldX0() + FPW * (k + .5);
 function fieldMask(x, z) { const x0 = fieldX0() - 5, x1 = fieldX0() + FPW * 3 + 5, zh = FPD / 2 + 14; const ax = smooth(0, 4, Math.min(x - x0, x1 - x)), az = smooth(0, 5, zh - Math.abs(z)); return Math.max(0, Math.min(1, ax * az)); }
-function hAt(x, z) {
+const FCX = -64, FCZ = -60, FRR = 27, FGATE = () => [-HW - 13, 3];
+function forestMask(x, z) { return 1 - smooth(FRR - 7, FRR + 5, Math.hypot(x - FCX, z - FCZ)); }
+function hAt(x, z) { const r = hRaw(x, z), fm = forestMask(x, z); if (fm <= 0) return r; return r * (1 - fm) + (.25 + Math.sin(x * .3) * Math.cos(z * .27) * .22) * fm; }
+function hRaw(x, z) {
   const r = Math.hypot(x / (HW + 4.5), z / (HH + 4.5)), k = smooth(1.05, 2.2, r);
   const n = Math.sin(x * .19 + 1.3) * Math.cos(z * .16) * 1.4 + Math.sin((x + z) * .09) * 2 + Math.sin(x * .4) * Math.sin(z * .35) * .5;
   const d = Math.hypot(x, z), wl = .5 + .5 * Math.sin(Math.atan2(z, x) * 3 + 1.2) + .35 * Math.sin(Math.atan2(z, x) * 7), wall = smooth(24, 88, d) * (2.5 + 4.5 * wl) + smooth(40, 100, d) * Math.sin(x * .09 + 2) * Math.cos(z * .08) * 2.5;
@@ -943,6 +946,79 @@ function syncFields(S) {
   const hy = hayM(); hy.position.set(bx + 13, hAt(bx + 13, bz) + .02, bz + .4); hy.rotation.y = .4; gFld.add(hy);
   [-1.2, 1.2].forEach((o, i) => { const lm = mesh(geo.ico(.9, 1), fm(0x5a8a3a), bx - 6 + o * 2, .7, bz + 3 + i); lm.scale.y = .7; gFld.add(lm); });
 }
+/* ---------- la forêt : portail, clairière, arbres, lianes, faune ---------- */
+const FSEA = { winter: 0xb9a58c, autumn: 0xffb870, spring: 0xdcffc4, summer: 0xffffff }, FTINT = { chene: 0xffffff, hetre: 0xe4ffc0, charme: 0xf2ffa8, chataignier: 0xc6f09a, bouleau: 0xfffdc8 };
+const FLC = { 18: [0x7a9a3a, 0x5b2a6a, 'raisin'], 113: [0x6f9a3a, 0x3a2a5a, 'raisin'], 302: [0x6f9a46, 0xb9a0e0, 'fleur'], 604: [0x4f8a4a, 0x7a4a8a, 'fruit'], 168: [0x5f9a4a, 0xe0a0d0, 'fleur'] };
+function syncGate() {
+  const S = A.S(); if (!gFor) { gFor = new T.Group(); gFor.visible = false; scene.add(gFor); }
+  if (!gateBtn) { gateBtn = document.createElement('button'); gateBtn.type = 'button'; gateBtn.className = 'v3b v3g'; gateBtn.title = 'Aller en forêt'; gateBtn.setAttribute('aria-label', 'Aller en forêt'); gateBtn.innerHTML = '<i>🌲</i>'; bdiv.appendChild(gateBtn); gateBtn.addEventListener('click', ev => { ev.stopPropagation(); V.enterForest(); }); }
+  const sg = 'g' + HW; if (gGate && gGate.userData.sig === sg) return; if (gGate) gFld.remove(gGate);
+  const g = new T.Group(), gt = FGATE(), wm = fm(0x8a5a30), dk = fm(0x5a3a20); g.userData.sig = sg;
+  [-1.7, 1.7].forEach(o => g.add(mesh(geo.cyl(.2, .26, 3.6, 8), wm, o, 1.8, 0))); g.add(mesh(geo.box(4.4, .34, .4), wm, 0, 3.55, 0)); g.add(mesh(geo.box(3.6, .22, .3), dk, 0, 3.15, 0));
+  [-1, 1].forEach(s => { const b = mesh(geo.cyl(.07, .09, 1.5, 5), wm, s * 1.2, 3.1, 0); b.rotation.z = s * .75; g.add(b); });
+  const sgn = new T.Mesh(new T.PlaneGeometry(2.2, .7), new T.MeshLambertMaterial({ map: signTex('Forêt', 'sentier') })); sgn.position.set(0, 2.55, .22); g.add(sgn); const sg2 = sgn.clone(); sg2.rotation.y = Math.PI; sg2.position.z = -.22; g.add(sg2);
+  const pm = fm(0x8a6a44); for (let i = 0; i < 6; i++) { const st = new T.Mesh(new T.CircleGeometry(.55 + (i % 2) * .1, 8), pm); st.rotation.x = -Math.PI / 2; st.position.set((i % 2 - .5) * .9, .06, 1.2 + i * 1.3); g.add(st); }
+  g.position.set(gt[0], hAt(gt[0], gt[1]), gt[1]); g.rotation.y = Math.PI / 2; gFld.add(g); gGate = g;
+  [[-1.2, -2], [1.4, 2], [0, 3]].forEach(q => { const f = mesh(geo.ico(.8, 1), fm(0x4f8a3a), gt[0] + q[1], hAt(gt[0], gt[1]) + .5, gt[1] + q[0] * 2); f.scale.y = .8; gFld.add(f); gGate.userData.bush = (gGate.userData.bush || []).concat(f); });
+}
+let gGate = null;
+function fBadge(emoji, title, p, fn, ox) { const el = document.createElement('button'); el.type = 'button'; el.className = 'v3b v3f'; el.title = title; el.setAttribute('aria-label', title); el.innerHTML = '<i>' + emoji + '</i>'; el.addEventListener('click', ev => { ev.stopPropagation(); fn(); }); bdiv.appendChild(el); fBtns.push({ el, p, ox }); }
+function fStumpM() { const g = new T.Group(); g.add(mesh(geo.cyl(.62, .74, .5, 10), fm(0x6b4a2e), 0, .25, 0)); const top = mesh(geo.cyl(.56, .56, .05, 10), fm(0xd9bb82), 0, .51, 0); g.add(top); [.2, .38].forEach(r => { const rg = mesh(new T.TorusGeometry(r, .012, 3, 14), fm(0x8a6a3c), 0, .545, 0, false); rg.rotation.x = Math.PI / 2; g.add(rg); }); [[.3, .1], [-.25, .2], [.05, -.32]].forEach(q => { const s = mesh(geo.cone(.07, .55, 5), fm(0x6fae3a), q[0], .78, q[1]); s.rotation.z = q[0] * .6; g.add(s); const l = mesh(geo.ico(.16, 0), fm(0x7fbe44), q[0] * 1.1, 1.05, q[1]); l.scale.y = .6; g.add(l); }); [[1.2, .5, .4], [-1.0, -.7, -.5]].forEach(q => { const lg = mesh(geo.cyl(.17, .19, 1.2, 7), fm(0x7a5230), q[0], .19, q[1]); lg.rotation.z = Math.PI / 2; lg.rotation.y = q[2]; g.add(lg); }); return g; }
+function fEmptyM() { const g = new T.Group(); const mo = mesh(geo.ico(.7, 1), fm(0x4a3220), 0, .1, 0); mo.scale.y = .28; g.add(mo); g.add(mesh(geo.cyl(.03, .03, 1.3, 5), woodM, .35, .65, .1)); const tg = mesh(geo.box(.3, .2, .02), fm(0xe0c690), .35, 1.2, .12); g.add(tg); return g; }
+function fMushM(cap, dots) { const g = new T.Group(); [[0, 0, 1], [.28, .12, .7], [-.22, .2, .8], [.1, -.28, .6], [-.3, -.15, .55]].forEach(q => { const s = q[2]; g.add(mesh(geo.cyl(.045 * s, .06 * s, .28 * s, 6), fm(0xf0e4c8), q[0], .14 * s, q[1], false)); const c = mesh(new T.SphereGeometry(.17 * s, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), fm(cap), q[0], .27 * s, q[1], false); g.add(c); if (dots) for (let i = 0; i < 3; i++) g.add(mesh(geo.ico(.026 * s, 0), fm(0xffffff), q[0] + Math.cos(i * 2.1) * .08 * s, .27 * s + .14 * s, q[1] + Math.sin(i * 2.1) * .08 * s, false)); }); return g; }
+function fTuftM(kind) { const g = new T.Group(), col = kind === 'ail' ? 0x58a83a : kind === 'ortie' ? 0x3f8a3a : 0x4f9a46; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28, l = mesh(geo.cone(.1, .75 + (i % 3) * .2, 4), fm(col), Math.cos(a) * .22, .38, Math.sin(a) * .22, false); l.rotation.set(Math.sin(a) * .5, 0, -Math.cos(a) * .5); g.add(l); } if (kind === 'ail') for (let i = 0; i < 5; i++) g.add(mesh(geo.ico(.05, 0), fm(0xffffff), (i - 2) * .12, .85, ((i * 7) % 3 - 1) * .1, false)); return g; }
+function fLianeM(pid, H, sk) {
+  const g = new T.Group(), def = FLC[pid] || [0x5a8a3a, 0xcf8080, 'fleur'], pts = []; for (let i = 0; i <= 14; i++) { const u = i / 14, a = u * 11, r = .55 - u * .1; pts.push(new T.Vector3(Math.cos(a) * r, u * H, Math.sin(a) * r)); }
+  const cv = new T.CatmullRomCurve3(pts); g.add(mesh(new T.TubeGeometry(cv, 50, .035, 5, false), fm(0x6a5a34), 0, 0, 0, false)); const rs = rngMaker(pid * 7 + 3);
+  for (let i = 0; i < 46; i++) { const u = .05 + i / 46 * .93, p = cv.getPoint(u), l = mesh(geo.ico(.15 + rs() * .06, 0), fm(def[0]).clone(), p.x + (rs() - .5) * .25, p.y, p.z + (rs() - .5) * .25, false); l.material = fm(def[0] + Math.round((rs() - .5) * 0x080808)); l.scale.set(1, .55, 1.1); g.add(l); }
+  const show = def[2] === 'fleur' ? sk === 'spring' || sk === 'summer' : sk === 'autumn'; if (show) for (let i = 0; i < 12; i++) { const u = .25 + rs() * .7, p = cv.getPoint(u), f = mesh(geo.ico(def[2] === 'fleur' ? .1 : .075, 0), fm(def[1]), p.x + (rs() - .5) * .3, p.y - .1, p.z + (rs() - .5) * .3, false); g.add(f); }
+  return g;
+}
+function syncForest(S) {
+  const F = A.G.forestOf(S), m = A.G.dateOf(S.day).m, avail = id => A.G.buildTasks(S).all.some(x => x.id === id);
+  const sg = F.slots.map((o, k) => { const st = A.G.slotState(S, k); return st.st + ':' + o.sp + ':' + Math.round((st.g || 0) * 8) + ':' + (o.liane || 0) + ':' + (A.G.lianeReady(S, k) ? 1 : 0); }).join('|') + '|' + season + '|' + S.day + '|' + (avail('act-sauvages') ? 1 : 0) + (avail('act-champignons') ? 1 : 0) + '|' + (A.G.forestHealth(S).score);
+  if (sg === fSig && gFor.children.length) return; fSig = sg;
+  while (gFor.children.length) gFor.remove(gFor.children[0]); fBtns.forEach(o => o.el.remove()); fBtns = []; fAn = [];
+  const sk = seasonKey(m), tc = sp => new T.Color(FSEA[season] || 0xffffff).multiply(new T.Color(FTINT[sp] || 0xffffff));
+  // sol : tapis de mousse et de feuilles
+  { const mo = new T.Mesh(new T.CircleGeometry(FRR - 6, 40), fm(season === 'winter' ? 0x8a7d5a : season === 'autumn' ? 0x9a7a3a : 0x4f8a3a)); mo.rotation.x = -Math.PI / 2; mo.position.set(FCX, .32, FCZ); mo.material = mo.material.clone(); mo.material.transparent = true; mo.material.opacity = .55; mo.receiveShadow = true; mo.renderOrder = 1; gFor.add(mo); }
+  const rs = rngMaker(404); for (let i = 0; i < 90; i++) { const a = rs() * 6.28, r = rs() * (FRR - 8), x = FCX + Math.cos(a) * r, z = FCZ + Math.sin(a) * r, f = mesh(geo.cone(.1, .5 + rs() * .5, 4), fm(sk === 'winter' ? 0x6f7a4a : 0x4f9a3a), x, hAt(x, z) + .25, z, false); f.rotation.z = (rs() - .5) * .4; gFor.add(f); }
+  // arbres
+  F.slots.forEach((o, k) => {
+    const st = A.G.slotState(S, k), x = FCX + o.dx, z = FCZ + o.dz, y = hAt(x, z), g = new T.Group(); g.position.set(x, y, z);
+    if (st.st === 'grand' || st.st === 'jeune') { const sc = st.st === 'grand' ? 1.25 + (k % 3) * .16 : .22 + .75 * st.g; const mm = dcMesh('chene', new T.MeshLambertMaterial({ vertexColors: true, color: tc(o.sp) })); mm.scale.setScalar(sc * 1.0); mm.rotation.y = k * 1.7; g.add(mm); if (st.liane) g.add((() => { const l = fLianeM(st.liane, 4.2 * sc, sk); l.position.set(.1, 0, .1); return l; })()); }
+    else if (st.st === 'souche') g.add(fStumpM()); else g.add(fEmptyM());
+    gFor.add(g);
+    const top = st.st === 'grand' ? 6.2 : st.st === 'jeune' ? 2.6 : 1.7; fBadge(st.st === 'grand' ? (A.G.lianeReady(S, k) ? '🍇' : '🌳') : st.st === 'jeune' ? '🌱' : st.st === 'souche' ? '🪵' : '➕', st.st === 'grand' ? A.G.TSP[o.sp].n : st.st === 'jeune' ? 'Jeune plant' : st.st === 'souche' ? 'Souche à replanter' : 'Replanter un arbre', [x, y + top, z], () => A.forestAct('tree', k));
+  });
+  // champignons et plantes sauvages
+  const MU = [[-3, -2], [5, 3], [-6, 7], [8, -6], [0, 8]], WL = [[3, -5], [-10, -2], [6, 9], [-4, -12], [10, 2]], showM = (m >= 7 && m <= 10) || m <= 0, ail = m >= 2 && m <= 4;
+  MU.forEach((q, i) => { if (!showM) return; const mm = fMushM(i % 2 ? 0xc83a2a : 0x8a5a34, i % 2 === 0 ? false : true); const x = FCX + q[0], z = FCZ + q[1]; mm.position.set(x, hAt(x, z), z); mm.scale.setScalar(1.4); gFor.add(mm); });
+  WL.forEach((q, i) => { const w = fTuftM(['ail', 'ortie', 'fougere'][i % 3]); const x = FCX + q[0], z = FCZ + q[1]; w.position.set(x, hAt(x, z), z); w.scale.setScalar(1.3); gFor.add(w); });
+  if (showM && avail('act-champignons')) fBadge('🍄', 'Cueillir des champignons', [FCX + 1, hAt(FCX + 1, FCZ + 2) + 2.2, FCZ + 2], () => A.forestAct('champ'), -22);
+  if (avail('act-sauvages')) fBadge('🌿', 'Cueillir des plantes sauvages', [FCX - 1, hAt(FCX - 1, FCZ + 2) + 2.2, FCZ + 2], () => A.forestAct('sauv'), 22);
+  fBadge('🔭', 'Observer la faune', [FCX, hAt(FCX, FCZ) + 3.4, FCZ - 2], () => A.forestAct('obs'));
+  // faune du jour : les modèles Tripo, tirés au sort chaque jour
+  const kinds = ['chevreuil', 'renard', 'sanglier', 'herisson', 'belette'], rr = rngMaker(S.day * 17 + 5), pool = kinds.slice().sort(() => rr() - .5).slice(0, 3 + (rr() < .5 ? 1 : 0));
+  pool.forEach((kd, i) => { const g = mkWild(kd); g.scale.setScalar(DC['an_' + kd] ? 1 : ({ chevreuil: 1.25, sanglier: 1.3, renard: 1.5, belette: 1.8, herisson: 1.6 }[kd] || 1.3)); const a = rr() * 6.28, r = 4 + rr() * 7, x = FCX + Math.cos(a) * r, z = FCZ + Math.sin(a) * r; g.position.set(x, hAt(x, z), z); gFor.add(g); fAn.push({ g, tx: x, tz: z, w: rr() * 4, sp: kd === 'herisson' ? .35 : kd === 'belette' ? 1.6 : .9 }); });
+  { const ow = mkWild('chouette'); ow.scale.setScalar(DC.an_chouette ? 1.1 : 1.4); const q = F.slots[1], x = FCX + q.dx + .4, z = FCZ + q.dz; ow.position.set(x, hAt(x, z) + 5.2, z); gFor.add(ow); }
+  // barre du bas : santé de la forêt et retour au jardin
+  if (!fbar) { fbar = document.createElement('div'); fbar.className = 'v3fbar'; fbar.innerHTML = '<span class="v3fchip"></span><button type="button" class="v3back">← Retour au jardin</button><button type="button" class="v3finfo" aria-label="Aide sur la forêt">?</button>'; wrap.appendChild(fbar); fbar.querySelector('.v3back').addEventListener('click', ev => { ev.stopPropagation(); V.exitForest(); }); fbar.querySelector('.v3finfo').addEventListener('click', ev => { ev.stopPropagation(); A.forestAct('info'); }); }
+  const h = A.G.forestHealth(S); fbar.querySelector('.v3fchip').textContent = '🌲 Santé de la forêt : ' + h.score + ' %';
+}
+function updForest(dt, t) {
+  fAn.forEach(a => { const g = a.g; if (a.w > 0) { a.w -= dt; return; } const dx = a.tx - g.position.x, dz = a.tz - g.position.z, d = Math.hypot(dx, dz); if (d < .4) { const ang = Math.random() * 6.28, r = 3 + Math.random() * 9; a.tx = FCX + Math.cos(ang) * r; a.tz = FCZ + Math.sin(ang) * r; a.w = 2 + Math.random() * 5; return; } const s = a.sp * dt; g.position.x += dx / d * s; g.position.z += dz / d * s; g.position.y = hAt(g.position.x, g.position.z) + Math.abs(Math.sin(t * 5 * a.sp)) * .04; g.rotation.y = Math.atan2(dx, dz); });
+}
+function fHide() { return [gBeds, gDecor, gOver, gChars, gFauna, gMow, gFld, gPaths, gBloom, gPlate, gAmb, typeof gSlug !== 'undefined' ? gSlug : null, typeof gTrap !== 'undefined' ? gTrap : null, window.gSpl]; }
+V.enterForest = function () {
+  if (V.inForest) return; V.inForest = true; fSave = { tx: cam.tx, tz: cam.tz, dist: cam.dist, pol: cam.pol, az: cam.az, ty: cam.ty, auto: cam.auto }; cam.auto = false; cam.tx = FCX; cam.tz = FCZ; cam.ty = 0; cam.dist = 40; cam.pol = 1.0;
+  fHide().forEach(g => g && (g.visible = false)); if (typeof gWild !== 'undefined' && gWild) gWild.visible = false; gFor.visible = true; bdiv.classList.add('inforest'); document.body.classList.add('in-forest'); fSig = ''; syncForest(A.S()); A.toast('Tu es en forêt. Touche les icônes pour agir.');
+};
+V.exitForest = function () {
+  if (!V.inForest) return; V.inForest = false; fHide().forEach(g => g && (g.visible = true)); if (typeof gWild !== 'undefined' && gWild) gWild.visible = true; gFor.visible = false; bdiv.classList.remove('inforest'); document.body.classList.remove('in-forest');
+  fBtns.forEach(o => o.el.remove()); fBtns = []; if (fbar) { fbar.remove(); fbar = null; } if (fSave) { Object.assign(cam, fSave); } fSig = '';
+};
+V.forestRefresh = function () { fSig = ''; if (V.inForest) syncForest(A.S()); };
 function syncWork() {
   const S = A.S(), jb = S.jobs || []; if (!S.atelier || !jb.length) { if (abtn) { abtn.remove(); abtn = null; } return; }
   const rd = A.G.jobsReady(S), ready = rd.length > 0;
@@ -1024,7 +1100,7 @@ function dog() {
 
 /* ---------- initialisation ---------- */
 let hemi, sun, terrain, tg, tvar, gTerr, gBeds, gDecor, gPaths, gOver, gChars, gFauna, gAmb, gPlate, gBloom, bloomSig = '';
-let gFld, fldSig = '', gardener, gW = {}, dogM, fam = {}, cg = {}, deco = {}, pickRoots = [];
+let gFld, fldSig = '', gFor = null, fSig = '', fBtns = [], fAn = [], gateBtn = null, fbar = null, fSave = null, gardener, gW = {}, dogM, fam = {}, cg = {}, deco = {}, pickRoots = [];
 const butter = [], beesA = [], birdsA = [], clouds = [], fx = [], pulse = [], rainL = { m: null };
 let parts, pg, pm, NP = 140, pp, pvel;
 const mistMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false });
@@ -1163,7 +1239,7 @@ function buildFarTrees() {
   const rnd = srand(9137), phone = innerWidth <= 560, NT = phone ? 800 : 1700, x0 = HW + 15, z0 = HH + 15, P = [];
   for (let tries = 0; P.length < NT && tries < NT * 14; tries++) {
     const a = rnd() * 6.283, r = 10 + Math.pow(rnd(), 1.15) * 96, x = Math.cos(a) * r * 1.1, z = Math.sin(a) * r * 1.1;
-    if ((Math.abs(x) < x0 && Math.abs(z) < z0) || Math.abs(x) > 106 || Math.abs(z) > 106) continue; if ((z > 0 && Math.hypot(x, z) < 40) || z > 28 || fieldMask(x, z) > .003) continue; /* pas de grands arbres entre la caméra et le jardin, ni autour de la caméra (z ≈ 50) */
+    if ((Math.abs(x) < x0 && Math.abs(z) < z0) || Math.abs(x) > 106 || Math.abs(z) > 106) continue; if ((z > 0 && Math.hypot(x, z) < 40) || z > 28 || fieldMask(x, z) > .003 || forestMask(x, z) > .003) continue; /* pas de grands arbres entre la caméra et le jardin, ni autour de la caméra (z ≈ 50) */
     const f = gnoise(x * .7 + 11, z * .7 - 5) + gnoise(x * 1.9, z * 1.9) * .5; if (f < -.2 && rnd() < .9) continue;
     const y = hAt(x, z), con = rnd() < (y > 7 ? .75 : .22), q = rnd(), sp = con ? (q < .55 ? 'sapin' : 'cypres') : (q < (phone ? .8 : .65) ? 'bouleau' : 'chene'), hh = TRH[sp];
     P.push({ x, y, z, con, sp, H: (hh[0] + rnd() * hh[1]) * (.4 + Math.hypot(x, z) / 120) * (.85 + rnd() * .35), r1: rnd(), r2: rnd(), r3: rnd(), ry: rnd() * 6.28 });
@@ -1181,6 +1257,7 @@ function buildFarTrees() {
   for (let i = 0; i < 16; i++) {
     const nm = names[i % names.length], a = hr() * 6.283, r = 52 + hr() * 30; let x = Math.cos(a) * r * 1.2, z = Math.sin(a) * r;
     if (Math.abs(x) < x0 && Math.abs(z) < z0) { x *= 1.8; z *= 1.5; }
+    if (forestMask(x, z) > .003) continue;
     if (z > 28) z = -z; /* la caméra est côté z > 0 : un grand arbre à côté d'elle masquerait l'écran */
     const A2 = triGeo(nm, 'hi'), g = new T.Group(), sz = 6.5 + hr() * 3.5, con = nm === 'sapin' || nm === 'cypres'; g.position.set(x, hAt(x, z) - .05, z); g.rotation.y = hr() * 6.28; g.scale.setScalar(sz);
     if (A2.trunk) g.add(new T.Mesh(A2.trunk, new T.MeshLambertMaterial({ vertexColors: true })));
@@ -1334,7 +1411,7 @@ function bindCamera() {
   canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
   canvas.addEventListener('wheel', e => { e.preventDefault(); cam.auto = false; cam.dist = Math.min(80, Math.max(8, cam.dist * Math.exp(e.deltaY * .001))); }, { passive: false });
 }
-function pan(dx, dy) { const k = cam.dist * .0017, rx = Math.cos(cam.az), rz = -Math.sin(cam.az), fx = -Math.sin(cam.az), fz = -Math.cos(cam.az); cam.tx += -dx * k * rx + dy * k * fx; cam.tz += -dx * k * rz + dy * k * fz; const lim = Math.max(HW, HH) + 10; cam.tx = Math.max(-lim, Math.min(fieldX0() + FPW * 3 + 6, cam.tx)); cam.tz = Math.max(-lim, Math.min(lim, cam.tz)); }
+function pan(dx, dy) { const k = cam.dist * .0017, rx = Math.cos(cam.az), rz = -Math.sin(cam.az), fx = -Math.sin(cam.az), fz = -Math.cos(cam.az); cam.tx += -dx * k * rx + dy * k * fx; cam.tz += -dx * k * rz + dy * k * fz; if (V.inForest) { cam.tx = Math.max(FCX - 18, Math.min(FCX + 18, cam.tx)); cam.tz = Math.max(FCZ - 18, Math.min(FCZ + 18, cam.tz)); return; } const lim = Math.max(HW, HH) + 10; cam.tx = Math.max(-lim, Math.min(fieldX0() + FPW * 3 + 6, cam.tx)); cam.tz = Math.max(-lim, Math.min(lim, cam.tz)); }
 function placeCamera() { const sp = Math.sin(cam.pol), x = cam.tx + cam.dist * sp * Math.sin(cam.az), y = cam.ty + cam.dist * Math.cos(cam.pol), z = cam.tz + cam.dist * sp * Math.cos(cam.az); camera.position.set(x, Math.max(1.2, y, hAt(x, z) + 1.6), z); camera.lookAt(cam.tx, cam.ty, cam.tz); }
 
 /* ---------- toucher : on retrouve l'élément 2D correspondant et on clique dessus ---------- */
@@ -1799,6 +1876,8 @@ function placeBadges() {
   for (const k in wbtn) { const b = wbtn[k], sp = b._sp, R = A.G.spotRadius(sp), hx = sp.t === 'hedge' ? sp.x + Math.cos(sp.a || 0) * (R + .5) : sp.x + R * .72, hz = sp.t === 'hedge' ? sp.z + Math.sin(sp.a || 0) * (R + .5) : sp.z + R * .72; vtmp.set(hx, .6, hz).project(camera); if (vtmp.z > 1 || vtmp.z < -1) { b.style.display = 'none'; continue; } b.style.display = ''; b.style.transform = 'translate(' + ((vtmp.x * .5 + .5) * w - 28).toFixed(1) + 'px,' + ((-vtmp.y * .5 + .5) * h - 28).toFixed(1) + 'px) scale(' + bs.toFixed(2) + ')'; }
   if (abtn) { const at = V.atelierXZ(); vtmp.set(at[0], hAt(at[0], at[1]) + 3.1, at[1]).project(camera); if (vtmp.z > 1 || vtmp.z < -1) abtn.style.display = 'none'; else { abtn.style.display = ''; abtn.style.transform = 'translate(' + ((vtmp.x * .5 + .5) * w - 28).toFixed(1) + 'px,' + ((-vtmp.y * .5 + .5) * h - 28).toFixed(1) + 'px) scale(' + bs.toFixed(2) + ')'; } }
   for (const k in gbtn) { const b = gbtn[k], sp = b._sp, R = A.G.spotRadius(sp), hx = sp.t === 'hedge' ? sp.x + Math.cos(sp.a || 0) * (R + .5) : sp.x + R * .72, hz = sp.t === 'hedge' ? sp.z + Math.sin(sp.a || 0) * (R + .5) : sp.z + R * .72; vtmp.set(hx, .6, hz).project(camera); if (vtmp.z > 1 || vtmp.z < -1) { b.style.display = 'none'; continue; } b.style.display = ''; b.style.transform = 'translate(' + ((vtmp.x * .5 + .5) * w - 28).toFixed(1) + 'px,' + ((-vtmp.y * .5 + .5) * h - 28).toFixed(1) + 'px) scale(' + bs.toFixed(2) + ')'; }
+  if (gateBtn) { if (V.inForest) gateBtn.style.display = 'none'; else { const gt = FGATE(); vtmp.set(gt[0], hAt(gt[0], gt[1]) + 3.6, gt[1]).project(camera); if (vtmp.z > 1 || vtmp.z < -1) gateBtn.style.display = 'none'; else { gateBtn.style.display = ''; gateBtn.style.transform = 'translate(' + ((vtmp.x * .5 + .5) * w - 28).toFixed(1) + 'px,' + ((-vtmp.y * .5 + .5) * h - 28).toFixed(1) + 'px) scale(' + bs.toFixed(2) + ')'; } } }
+  if (V.inForest) fBtns.forEach(o => { vtmp.set(o.p[0], o.p[1], o.p[2]).project(camera); if (vtmp.z > 1 || vtmp.z < -1) o.el.style.display = 'none'; else { o.el.style.display = ''; o.el.style.transform = 'translate(' + ((vtmp.x * .5 + .5) * w - 28 + (o.ox || 0)).toFixed(1) + 'px,' + ((-vtmp.y * .5 + .5) * h - 28).toFixed(1) + 'px) scale(' + bs.toFixed(2) + ')'; } });
   for (const id in btns) {
     const b = btns[id]; let x, y, z, ox = 0, oy = 0;
     if (b._kind === 'lawn') { const q = deco['L' + b._k]; if (!q) { b.style.display = 'none'; continue; } x = q[0]; z = q[1]; y = 1.3; }
@@ -1829,7 +1908,7 @@ function sync() {
   if (rn !== rainOn) { rainOn = rn; sk2 = true; } if (fr !== frostPrev) { frostPrev = fr; frost = fr; paintTerrain(); }
   const h = new Date(); hour = Math.min(20, Math.max(6.2, h.getHours() + h.getMinutes() / 60)); const hq = Math.round(hour * 4) + (rainOn ? 100 : 0); if (hq !== lastHour || sk2) { lastHour = hq; gradientSky(); }
   { const hn = document.getElementById('hint'); if (hn && hn.innerHTML) hn.innerHTML = hn.innerHTML.replace('Choisis une parcelle libre', 'Touche un emplacement libre').replace('Touche une parcelle libre pour poser', 'Touche le sol pour poser'); }
-  syncCells(S, m, sk); syncTrap(S); syncTracks(S); syncPrairie(S); syncFields(S); syncSlugs(S); syncWild(S); syncDecor(S, sk); dressSync(); syncWork(); syncOver(S); syncBadges(); syncPlus();
+  syncCells(S, m, sk); syncTrap(S); syncTracks(S); syncPrairie(S); syncFields(S); syncGate(); if (V.inForest) syncForest(S); syncSlugs(S); syncWild(S); syncDecor(S, sk); dressSync(); syncWork(); syncOver(S); syncBadges(); syncPlus();
   { const fl = []; S.grid.forEach((c, i) => { if (c && c.furn && ['mare', 'boismort', 'pierres', 'hotel', 'mangeoire'].indexOf(c.furn) >= 0) fl.push({ k: c.furn, i }); }); deco.furn = fl; deco.seen = S.fauna || {}; deco.feed = S.feed || 0; }
   const st = A.G.stats(S); deco.biodiv = st.biodiv || 0; deco.ruches = 0; S.grid.forEach(c => { if (c && c.furn === 'ruche') deco.ruches++; });
   first = false;
@@ -2096,7 +2175,7 @@ function frame() {
   if (deco.chim) { }
   if (trans) { const k = Math.min(1, (now - trans.t0) / 1.5), e = k * k * (3 - 2 * k); curS = lerpSeason(trans.a, trans.b, e); setColors(curS); paintTerrain(); gradientSky(); if (k >= 1) { curS = trans.b; trans = null; } }
   mists.forEach(m => { m.position.x += dt * m.userData.sp; if (m.position.x > 40) m.position.x = -40; });
-  const ag = A.agents; moveChar(gardener, ag.g, dt, t, 'g'); { const ic = gardener.userData.icon; if (ic) { const gu = gardener.userData, busy = window.__gBusy && window.__gBusy(); ic.visible = gardener.visible && !busy && !(A.ui().mode) && !(A.ui().tool && A.ui().tool !== 'select');
+  if (V.inForest) updForest(dt, t); const ag = A.agents; moveChar(gardener, ag.g, dt, t, 'g'); { const ic = gardener.userData.icon; if (ic) { const gu = gardener.userData, busy = window.__gBusy && window.__gBusy(); ic.visible = gardener.visible && !busy && !(A.ui().mode) && !(A.ui().tool && A.ui().tool !== 'select');
     ic.position.set(0, (gardener.userData.ball ? 2.8 : 3.0) + Math.sin(t * 2.6) * .12, 0); const ws = gardener.getWorldScale(new T.Vector3()).x || 1; ic.scale.set(2.3 / ws, 2.3 / ws, 1); } } moveChar(dogM, ag.d, dt, t, 'd'); updSheep(dt, t); [['f0', 'f0'], ['f1', 'f2']].forEach(([k, ak]) => { const q = ag[ak] || ag[k]; if (q) moveChar(fam[k], q, dt, t, 'f'); });
   for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; if (f.life <= 0) { gAmb.remove(f.m); fx.splice(i, 1); continue; } f.v.y -= 9 * (f.g == null ? 1 : f.g) * dt; f.m.position.addScaledVector(f.v, dt); if (f.s) { f.m.rotation.x += f.s * dt; f.m.rotation.z += f.s * .7 * dt; } if (f.life < .25) f.m.scale.multiplyScalar(Math.max(.2, 1 - dt * 5)); }
   fauna(t); critters(t, dt); slugTick(t); wildTick(t, dt); smokeTick(dt);

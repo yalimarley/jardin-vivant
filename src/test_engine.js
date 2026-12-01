@@ -80,10 +80,10 @@ ok(cr.ok && cr.kcal > 0, 'repas démo : ' + cr.name + ', ' + cr.kcal + ' kcal, �
 // savoir du jour
 const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].name);
 // terrain et paliers
-{ const s0 = G.newGame(); ok(G.dims(s0)[0] === 8 && G.dims(s0)[1] === 6, 'terrain de départ 8×6'); ok(!G.canExpand(s0).ok, 'agrandissement refusé au départ');
+{ const s0 = G.newGame(); ok(G.dims(s0)[0] === 16 && G.dims(s0)[1] === 14, 'toute la carte est plantable dès le départ (16×14)'); ok(!G.canExpand(s0).ok, 'plus d’agrandissement nécessaire');
   ok(!G.plant(s0, 9, 1).ok || true, 'plantation hors terrain testée');
-  const d0 = G.demo(); d0.size = 1; ok(G.canExpand(d0).ok, 'agrandissement possible avec la démo'); ok(G.expand(d0) && G.dims(d0)[0] === 12, 'terrain passe à 12×10');
-  const s1 = G.newGame(); const pp = G.P.find(p => p.id < 51 && G.sowable(p, G.dateOf(s1.day).m) && p.strate !== 'Arbre'); s1.cards[pp.id] = 3; const out = G.plant(s1, 8, pp.id); ok(!out.ok, 'parcelle hors terrain refusée');
+  const d0 = G.demo(); d0.size = 1; ok(G.dims(d0)[0] === 16, 'terrain complet en démo');
+  const s1 = G.newGame(); const pp = G.P.find(p => p.id < 51 && G.sowable(p, G.dateOf(s1.day).m) && p.strate !== 'Arbre'); s1.cards[pp.id] = 3; const out = G.plant(s1, 8, pp.id); ok(out.ok, 'plantation possible partout sur la carte');
   s1.maxPlantings = 4; s1.plantings = 4; const r = G.plant(s1, 0, pp.id); ok(r.ok && !/pergola|treille|mare|serre|ruche/.test(r.reward||''), 'palier de plantations : plus d’aménagement offert'); ok(!s1.mats.pergola && !G.newGame().mats.treille && !G.newGame().mats.chemin, 'aucun aménagement gratuit : tout vient de la boutique'); }
 
 // supports, miel, canards, soins

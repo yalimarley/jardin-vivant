@@ -188,7 +188,8 @@ function make(P) {
       cookedDay: -1, learnedDay: -1, knowledge: [], log: [], doneToday: { day: -1, n: 0 }, demo: false, w: weather(0), soil: 45, meals: 0 };
   }
   function cell(pid, day, g) { return { pid, g: g || 0, water: 85, health: 100, stress: 0, mulch: false, compostUntil: -1, lastPick: -9999, born: day, ready: false, stage: 'graine' }; }
-  function dims(s) { return SIZES[s.size || 0]; }
+  function dims(s) { return SIZES[SIZES.length - 1]; }
+  function ownDims(s) { return SIZES[s.size || 0]; }
   function isActive(s, i) { const d = dims(s); return (i % COLS) < d[0] && ((i / COLS) | 0) < d[1]; }
   function newGame() {
     const s = fixSave(blank());
@@ -355,6 +356,7 @@ function make(P) {
     s.skills.species[pid] = 1; gainSkill(s, 'plantation', 1); gainXp(s, p.strate === 'Arbre' ? 35 : p.strate === 'Arbuste' || p.strate === 'Grimpante' ? 10 : 0); checkSkills(s); bump(s); return { ok: true, reward };
   }
   function canExpand(s) {
+    return { ok: false, done: true };
     const n = (s.size || 0) + 1; if (n >= SIZES.length) return { ok: false, done: true };
     const rq = SIZE_REQ[n], sp = stats(s).species; const pl = s.maxPlantings;
     return { ok: pl >= rq.plant && sp >= rq.species, plant: [Math.min(pl, rq.plant), rq.plant], species: [Math.min(sp, rq.species), rq.species], to: SIZES[n] };
@@ -911,7 +913,7 @@ function make(P) {
   const HARM_T = { guildes: [1, 2, 2, 3, 4], mare: [1, 1, 1, 1, 2], canards: [0, 0, 1, 1, 2], ruche: [0, 1, 1, 1, 2] };
   const HARM_W = { comestible: 30, guildes: 20, mare: 12, ruche: 12, canards: 11, esthetique: 15 };
   function harmony(s) {
-    const z = s.size || 0, cells = s.grid.filter(Boolean), d = dims(s);
+    const z = s.size || 0, cells = s.grid.filter(Boolean), d = ownDims(s);
     let occ = 0; for (let i = 0; i < s.grid.length; i++) if (s.grid[i] && isActive(s, i)) occ++;
     const started = occ / (d[0] * d[1]) >= .01;
     const nMare = cells.filter(c => c.furn === 'mare').length, nRuche = cells.filter(c => c.furn === 'ruche').length, nDuck = cells.filter(c => c.ducks).length, nGuild = (s.spots || []).filter(o => o.t === 'guild' && o.cells.some(j => s.grid[j])).length;

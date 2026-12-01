@@ -674,12 +674,23 @@ function waterSpot(id) {
 }
 /* ---- file de tâches du jardinier : une à la fois, avec délai ---- */
 const TQ = []; let charsLive = false;
+/* ordres du jardinier : un seul à la fois, chrono, vitesse par compétences, coups de main */
+const GJ = { cur: null, pending: null, until: 0, helpers: {} };
+function gSpeed() { let sp = 1; try { const L = G.skillList(S); const pl = L.find(x => x.k === 'plantation'); sp += .12 * Math.max(0, (pl ? pl.lv : 1) - 1); sp += Math.min(.5, .05 * L.filter(x => x.k !== 'plantation').reduce((n, x) => n + Math.max(0, x.lv - 1), 0)); } catch (e) {} const nh = Object.keys(GJ.helpers).length; return Math.min(3, sp * (1 + .45 * nh)); }
+function gBusyNow() { return !!(window.__gBusy && window.__gBusy()); }
+function orderOk() {
+  const n = performance.now(); if (n < GJ.until) return true;
+  if (gBusyNow()) { toast('Le jardinier est occupé : attends qu’il ait fini, ou demande un coup de main.'); return false; }
+  GJ.until = n + 700; GJ.helpers = {}; const pd = GJ.pending; GJ.pending = null; GJ.cur = Object.assign({ t0: Date.now(), id: null, label: 'Tâche du jardinier' }, pd || {}); GJ.cur.t0 = Date.now(); return true;
+}
+function gjRemain() { const g = agents.g; let n = TQ.length + (g && g.task ? 1 : 0), r = n * 5.2 + (g && g.away > 0 ? g.away : 0); if (window.V3D && V3D.fieldBusy && V3D.fieldBusy()) r = Math.max(r, 10); return Math.max(1, r / gSpeed()); }
 const TLAB = { water: 'arroser', harvest: 'récolter', prune: 'tailler', heal: 'soigner', compost: 'composter', mulch: 'pailler' };
 function pendI(i) { return TQ.some(t => t.i === i) || (agents.g && agents.g.task && agents.g.task.i === i); }
 function queueTask(i, kind, fn) {
   { const f0 = fn; fn = () => { f0(); try { if (window.V3D && V3D.burst) V3D.burst(kind, i); } catch (e) {} }; }
   if (!charsLive || !walk.N || !$('garden')) { fn(); return true; }
   if (pendI(i)) return false;
+  if (!orderOk()) return false;
   TQ.push({ i, kind, fn }); const g = agents.g; if (g && !g.task) { g.act = null; g.path = []; g.pause = 0; } return true;
 }
 const TRIP = { sauvages: { dur: 7, msg: 'part cueillir des plantes sauvages en forêt' }, champignons: { dur: 8, msg: 'part chercher des champignons en forêt' }, bois: { dur: 6, msg: 'part ramasser du bois mort en forêt' }, glanage: { dur: 6, msg: 'part glaner dans le verger' } };
@@ -687,6 +698,7 @@ function pendTrip(id) { return TQ.some(t => t.trip === id) || !!(agents.g && age
 function queueTrip(id, fn, local) {
   if (!charsLive || !walk.N || !$('garden') || !walk.N.y0) { fn(); return true; }
   if (pendTrip(id)) { toast('C’est déjà prévu : le jardinier s’en occupe.'); return false; }
+  if (!orderOk()) return false;
   TQ.push({ i: -1, kind: local ? 'local' : 'trip', trip: id, fn }); const g = agents.g; if (g && !g.task) { g.act = null; g.path = []; g.pause = 0; } return true;
 }
 window.__gBusy = () => !!(agents.g && (agents.g.task || agents.g.away > 0 || TQ.length)) || !!(window.V3D && V3D.fieldBusy && V3D.fieldBusy());
@@ -740,8 +752,8 @@ function stepAgent(a, dt) {
 }
 let lastT = 0, animOn = false;
 function tick(ts) {
-  if (!lastT) lastT = ts; const dt = Math.min(.06, (ts - lastT) / 1000); lastT = ts;
-  if (!document.hidden && $('garden') && walk.ring.length) { for (const k in agents) { const a = agents[k]; if (!a.el || !a.el.isConnected) continue; if (a.who === 'f') famStep(a); if (a.who === 'g' && a.away > 0) { a.away -= dt; if (a.away <= 0 && walk.N.y0) { a.away = 0; a.inside = false; a.node = 'y0'; a.c = walk.N.y0.c; a.r = walk.N.y0.r; a.path = []; a.pause = .6; const tk = a.task; a.task = null; if (tk) { try { tk.fn(); } catch (e) {} } } } if (!a.inside) stepAgent(a, dt); placeAgent(a); drawAgent(a); } }
+  if (!lastT) lastT = ts; const dt = Math.min(.06, (ts - lastT) / 1000); lastT = ts; window.__gspd = gSpeed();
+  if (!document.hidden && $('garden') && walk.ring.length) { for (const k in agents) { const a = agents[k]; if (!a.el || !a.el.isConnected) continue; if (a.who === 'f') famStep(a); if (a.who === 'g' && a.away > 0) { a.away -= dt; if (a.away <= 0 && walk.N.y0) { a.away = 0; a.inside = false; a.node = 'y0'; a.c = walk.N.y0.c; a.r = walk.N.y0.r; a.path = []; a.pause = .6; const tk = a.task; a.task = null; if (tk) { try { tk.fn(); } catch (e) {} } } } if (!a.inside) stepAgent(a, a.who === 'g' ? dt * gSpeed() : dt); placeAgent(a); drawAgent(a); } }
   requestAnimationFrame(tick);
 }
 function startChars() { if (animOn) return; animOn = true; try { if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {} charsLive = !window.__JV_INSTANT; requestAnimationFrame(tick); }
@@ -750,7 +762,7 @@ const BD = { limaces: ['#7a8a3a', 'snail', 'Soigner : limaces'], fongique: ['#a0
 const TREES = [[470, 120, .62, 1], [530, 142, .78, 2], [600, 172, .9, 3], [676, 214, 1, 4], [716, 262, .8, 5], [420, 104, .5, 6], [740, 310, .7, 7], [650, 150, .66, 8]];
 const LAWNS = [[80, 384], [152, 428], [232, 466], [326, 492], [524, 500], [612, 472], [690, 432], [728, 398]];
 function fieldJob(kind, ks) {
-  if (!ks.length) return; let n = 0, kg = 0;
+  if (!ks.length) return; if (!orderOk()) return; let n = 0, kg = 0;
   const step = k => { if (kind === 'mow') { if (G.mowLawn(S, k)) n++; } else { const h = G.harvestMeadow(S, k); if (h.ok) { n++; kg += h.kg; } } render(); };
   const done = () => { if (kind === 'mow') toast(n ? 'Herbe tondue : +' + 2 * n + ' paillage.' : 'L’herbe n’est pas encore prête.'); else toast(n ? '+' + Math.round(kg * 1000) + ' g de fleurs comestibles au garde-manger.' : 'Les fleurs repoussent.'); render(); save(); };
   if (window.V3D && V3D.on && V3D.fieldRun) { if (window.__gBusy && window.__gBusy()) { toast('Le jardinier est occupé : réessaie dans un instant.'); return; } toast(kind === 'mow' ? 'Le jardinier prend la tondeuse.' : 'Le jardinier va cueillir les fleurs.'); V3D.fieldRun(kind, ks, step, done); }
@@ -1730,6 +1742,26 @@ const GJ_SEASON = {
   autumn: ['Automne', 'La meilleure saison pour planter les arbres et arbustes : les racines s’installent avant l’hiver. Le bois mort commence à tomber.'],
   winter: ['Hiver', 'Taille des arbres, coupe des trognes et bois mort : c’est la saison du bois de chauffage pour la cheminée.']
 };
+function gjHg() { return '<svg class="gj-hg" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9" fill="none" stroke="#7a4a1e" stroke-width="1.8" stroke-linecap="round"/><path d="M8.6 5.2h6.8L12 10zM9.4 19.4L12 15.6l2.6 3.8z" fill="#e8c15a"/></g></svg>'; }
+function gjClock() { const left = Math.ceil(gjRemain()), el = GJ.cur ? (Date.now() - GJ.cur.t0) / 1000 : 0, pc = Math.max(5, Math.min(96, Math.round(el / (el + left) * 100))); return '<div class="bar gj-bar"><i data-gjbar style="width:' + pc + '%"></i></div><span class="gj-clock">⏱ encore environ <b data-gjt>' + left + '</b> s · vitesse ×' + String(gSpeed().toFixed(1)).replace('.', ',') + '</span>'; }
+function gjHelpers() {
+  const main = wAct ? wAct() : 'm', names = ['m', 'f', 'guil'].filter(k => k !== main), all = names.map(k => ({ k, n: wName(k) })).concat([{ k: 'fam', n: 'La famille' }]);
+  const dayKey = S.day, used = (S.help && S.help.day === dayKey) ? S.help.by : [];
+  return '<div class="gj-help"><b>Demander un coup de main</b><div>' + all.map(o => { const on = GJ.helpers[o.k], us = used.includes(o.k) && !on; return '<button type="button" class="btn sm' + (on ? ' primary' : '') + '" data-act="gj-help" data-k="' + o.k + '"' + (on || us ? ' disabled' : '') + '>' + esc(o.n) + (on ? ' aide déjà' : us ? ' · déjà sollicité aujourd’hui' : ' · +45 %') + '</button>'; }).join('') + '</div></div>';
+}
+function gjRunBox(busy) {
+  if (!busy) return ''; const lb = GJ.cur ? GJ.cur.label : 'Tâche en cours';
+  const inList = GJ.cur && GJ.cur.id && G.buildTasks(S).all.some(x => x.id === GJ.cur.id);
+  return '<div class="gj-run">' + (inList ? '' : '<div class="gj-row gj-pend gj-cur">' + gjHg() + '<b>' + esc(lb) + '</b>' + gjClock() + '</div>') + gjHelpers() + '<p class="note-p">Tant qu’il n’a pas fini, tu ne peux pas lui confier autre chose. Améliore tes compétences pour qu’il aille plus vite.</p></div>';
+}
+function gjTick() {
+  const tk = setInterval(() => {
+    if (!layerAlive('.gj')) { clearInterval(tk); return; }
+    const b = gBusyNow(), shown = !!document.querySelector('#layer .gj-run');
+    if (b !== shown) { clearInterval(tk); openGardener(); return; }
+    if (b) { const e = document.querySelector('#layer [data-gjt]'), br = document.querySelector('#layer [data-gjbar]'); if (e) { const left = Math.ceil(gjRemain()), el = (Date.now() - GJ.cur.t0) / 1000; e.textContent = left; if (br) br.style.width = Math.max(5, Math.min(96, Math.round(el / (el + left) * 100))) + '%'; } }
+  }, 700);
+}
 function openGardener() {
   const X = G.xpInfo(S), se = season4(), m = G.dateOf(S.day).m, MC = G.missionCatalog(S), allT = G.buildTasks(S).all;
   const sow = Object.keys(S.cards).map(Number).filter(pid => P[pid] && G.sowable(P[pid], m) && G.unlocked(S).has(P[pid].strate)).slice(0, 8);
@@ -1737,7 +1769,7 @@ function openGardener() {
   const formed = S.trees.filter(t => t.formed).length, wood = S.wood || 0, days = Math.floor(wood / .5), busy = window.__gBusy && window.__gBusy();
   let h = '<div class="gj"><div class="sk-head">' + (portraitImg('gardener', 72) || gardenerPortrait()) + '<div class="sk-id"><b>Ton jardinier</b><span>' + GJ_SEASON[se][0] + ' · niveau ' + X.lvl + '</span></div></div>';
   h += '<p class="note-p">' + GJ_SEASON[se][1] + '</p>';
-  h += '<p class="note-p gj-state">' + (busy ? 'Il est à l’ouvrage. Donne-lui déjà la suite : ses ordres s’enchaînent.' : 'Il attend tes ordres : touche une action, il y va, la fait et revient.') + '</p>';
+  h += '<p class="note-p gj-state">' + (busy ? 'Il est à l’ouvrage. Il finit sa tâche avant de passer à la suivante.' : 'Il attend tes ordres : touche une action, il y va, la fait et revient.') + '</p>';
   h += '<h3 class="gj-h"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;fill:none;stroke:#1f1a0e;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M14 3l7 7-3 1-5-5zM13 7l4 4-6 6-3-1-1-3zM5 21l4-4"/></svg>Aménager</h3>';
   h += '<button type="button" class="gj-row gj-spade" data-act="gj-spade"><b>Prendre la pelle</b><span>Poser une guilde, une haie ou une plante isolée, puis choisir ses plantes tout de suite.</span></button>';
   h += '<button type="button" class="gj-row gj-spade" data-act="gj-amen"><b>Mobilier, mares et terrain</b><span>Banc, nichoir, mangeoire, hôtel à insectes…' + (G.canExpand(S).ok ? ' · <b>Tu peux agrandir le terrain.</b>' : '') + '</span></button>';
@@ -1745,11 +1777,12 @@ function openGardener() {
   else h += '<p class="note-p">Aucune carte de saison à planter. Ouvre un booster (missions de Guildéon) pour trouver des graines et des plants.</p>';
   const GK = /^(water|harv|mulch|heal|prune|trogne|mow|lawn|fleurs|honey|scare|cook|act-(sauvages|champignons|bois|glanage|feeder|bouquet))$/, GL = MC.list.filter(x => GK.test(x.key)), okL = GL.filter(x => x.ok), koL = GL.filter(x => !x.ok);
   h += '<h3 class="gj-h">Actions du jardinier : ' + okL.length + ' possible' + (okL.length > 1 ? 's' : '') + '</h3>';
-  h += okL.length ? okL.map(x => allT.filter(t => x.ids.includes(t.id)).map(t => { const pd = pendTrip(t.id); return '<button type="button" class="gj-row' + (pd ? ' gj-pend' : '') + '" data-act="gj-task" data-id="' + t.id + '"><i class="gj-cat">' + x.cat + (pd ? ' · en route' : '') + '</i><b>' + t.label + '</b><span>' + t.sub + '</span><span class="gj-rew">Résultat : ' + taskRew(t.id) + '</span></button>'; }).join('')).join('') : '<p class="note-p">Tout est en ordre : le jardinier se repose.</p>';
+  h += gjRunBox(busy);
+  h += okL.length ? okL.map(x => allT.filter(t => x.ids.includes(t.id)).map(t => { const pd = pendTrip(t.id), cur = busy && GJ.cur && GJ.cur.id === t.id; if (busy && !cur) return '<div class="gj-row gj-off"><i class="gj-cat">' + x.cat + '</i><b>' + t.label + '</b><span>Le jardinier est occupé.</span></div>'; return (cur ? '<div class="gj-row gj-pend gj-cur">' : '<button type="button" class="gj-row' + (pd ? ' gj-pend' : '') + '" data-act="gj-task" data-id="' + t.id + '">') + '<i class="gj-cat">' + x.cat + (pd ? ' · en route' : '') + '</i>' + (cur ? gjHg() : '') + '<b>' + t.label + '</b><span>' + t.sub + '</span><span class="gj-rew">Résultat : ' + taskRew(t.id) + '</span>' + (cur ? gjClock() : '') + (cur ? '</div>' : '</button>'); }).join('')).join('') : '<p class="note-p">Tout est en ordre : le jardinier se repose.</p>';
   if (koL.length) h += '<h3 class="gj-h">Pas pour le moment</h3>' + koL.map(x => '<div class="gj-row gj-off"><i class="gj-cat">' + x.cat + '</i><b>' + x.label + (x.done ? ' · fait aujourd’hui' : '') + '</b><span>' + x.cond + '</span></div>').join('');
   h += '<p class="note-p">Mini-jeux, plante du jour et booster : ce sont les missions de Guildéon, en bas à droite.</p>';
   h += '<h3 class="gj-h">Trognes et cheminée</h3><p class="note-p">' + formed + ' trogne' + (formed > 1 ? 's' : '') + ' formée' + (formed > 1 ? 's' : '') + ' sur ' + G.TREE_N + ' arbres' + (tr.length ? ', dont ' + tr.length + ' prête' + (tr.length > 1 ? 's' : '') + ' à couper' : '') + '. Réserve de bois : ' + String(Math.round(wood * 10) / 10).replace('.', ',') + ' bûches' + (wood >= .5 ? ' (environ ' + days + ' jour' + (days > 1 ? 's' : '') + ' de chauffage)' : '') + '.</p></div>';
-  modal('Ton jardinier', h);
+  modal('Ton jardinier', h); gjTick();
 }
 function openSkills() {
   const L = G.skillList(S), X = G.xpInfo(S), tab = ui.skTab || 'all';
@@ -2225,7 +2258,8 @@ document.addEventListener('click', e => {
     case 'gj-amen': closeModal(); openAmenager(); break;
     case 'gj-spade': closeModal(); ui.tool = 'spade'; ui.mode = null; ui.spade = null; ui.mvFrom = -1; ui.delPending = -1; render(); openSpade(); break;
     case 'gj-plant': { const pid = +a.dataset.pid, ps = planSlots(pid); if (!ps.n) { toast(ps.why); break; } closeModal(); ui.tool = 'select'; ui.mode = { type: 'plant', pid }; render(); toast('Choisis un emplacement : ' + ps.n + ' possible' + (ps.n > 1 ? 's' : '') + '.'); break; }
-    case 'gj-task': closeModal(); doTask(a.dataset.id); break;
+    case 'gj-task': { const tk = G.buildTasks(S).all.find(x => x.id === a.dataset.id); if (!tk) { closeModal(); break; } if (gBusyNow()) { toast('Le jardinier est occupé : attends qu’il ait fini.'); break; } GJ.pending = { id: tk.id, label: tk.label }; const phys = ['water', 'harvest', 'heal', 'prune', 'mulch', 'mow', 'lawn', 'fleurs', 'honey', 'trogne', 'scare'].includes(tk.act.type); if (!phys) closeModal(); doTask(a.dataset.id); if (phys) { closeModal(); setTimeout(() => { if (gBusyNow() && !layerAlive('.gj')) openGardener(); }, 120); } break; }
+    case 'gj-help': { const k = a.dataset.k; if (!gBusyNow() || GJ.helpers[k]) break; GJ.helpers[k] = 1; S.help = (S.help && S.help.day === S.day) ? S.help : { day: S.day, by: [] }; S.help.by.push(k); toast('Un coup de main : le jardinier va ' + Math.round(gSpeed() * 10) / 10 + ' fois plus vite.'); closeModal(); openGardener(); break; }
     case 'outfit': S.outfit = Object.assign({}, S.outfit, { [a.dataset.slot]: a.dataset.id }); save(); render(); if (ui.viewer && (ui.teamSel || 'm') !== 'f' && ui.teamSel !== 'guil') { ui.viewer.outfit(a.dataset.id); a.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('primary', b === a)); } else openSerre('jardinier'); break;
     case 'team-sel': ui.teamSel = a.dataset.k; ui.teamEdit = null; openSerre('jardinier'); break;
     case 'team-edit': ui.teamEdit = a.dataset.k; openSerre('jardinier'); break;

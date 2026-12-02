@@ -1852,6 +1852,12 @@ function syncPlus() {
 }
 const topH = { 'Arbre': 3.7, 'Grimpante': 2.6, 'Arbuste': 2.2, 'Racine': 1.3, 'Herbacée': 1.6, 'Couvre-sol': .9 };
 const vtmp = new T.Vector3();
+const pchips = {}, HG_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9" fill="none" stroke="#7a4a1e" stroke-width="2" stroke-linecap="round"/><path d="M8.6 5.2h6.8L12 10zM9.4 19.4L12 15.6l2.6 3.8z" fill="#e8c15a"/></svg>';
+function setChip(b, eta) {
+  if (eta === undefined) { if (b._chip) { b._chip.remove(); b._chip = null; b._ctx = null; } return; }
+  if (!b._chip) { b._chip = document.createElement('span'); b._chip.className = 'v3t'; b.appendChild(b._chip); }
+  const tx = HG_SVG + Math.ceil(eta) + ' s'; if (b._ctx !== tx) { b._chip.innerHTML = tx; b._ctx = tx; }
+}
 function placeBadges() {
   const S = A.S(), w = canvas.clientWidth, h = canvas.clientHeight, bs = Math.min(1, Math.max(.66, 34 / cam.dist));
   for (const k in wbtn) { const b = wbtn[k], sp = b._sp, R = A.G.spotRadius(sp), hx = sp.t === 'hedge' ? sp.x + Math.cos(sp.a || 0) * (R + .5) : sp.x + R * .72, hz = sp.t === 'hedge' ? sp.z + Math.sin(sp.a || 0) * (R + .5) : sp.z + R * .72; vtmp.set(hx, .6, hz).project(camera); if (vtmp.z > 1 || vtmp.z < -1) { b.style.display = 'none'; continue; } b.style.display = ''; b.style.transform = 'translate(' + ((vtmp.x * .5 + .5) * w - 28).toFixed(1) + 'px,' + ((-vtmp.y * .5 + .5) * h - 28).toFixed(1) + 'px) scale(' + bs.toFixed(2) + ')'; }
@@ -1873,6 +1879,17 @@ function placeBadges() {
     if (vtmp.z > 1 || vtmp.z < -1) { b.style.display = 'none'; continue; }
     b.style.display = ''; b.style.transform = 'translate(' + ((vtmp.x * .5 + .5) * w + ox * bs - 28).toFixed(1) + 'px,' + ((-vtmp.y * .5 + .5) * h + oy * bs - 28).toFixed(1) + 'px) scale(' + bs.toFixed(2) + ')';
   }
+  { const Q = window.__tq ? window.__tq() : null, list = [];
+    if (Q && !V.inForest) {
+      for (const i in Q.cells) { const c = cellXZ(+i); list.push(['c' + i, c[0], hAt(c[0], c[1]) + 2.3, c[1], Q.cells[i]]); }
+      for (const i in Q.plant) { const c = cellXZ(+i); list.push(['p' + i, c[0], hAt(c[0], c[1]) + 2.4, c[1], Q.plant[i]]); }
+      for (const k in Q.lawn) { const q = deco['L' + k]; if (q) list.push(['l' + k, q[0], 2, q[1], Q.lawn[k]]); }
+      for (const k in Q.mfleurs) { const q = deco['L' + k]; if (q) list.push(['m' + k, q[0], 2.2, q[1], Q.mfleurs[k]]); }
+      for (const k in Q.tree) { const q = deco['T' + k]; if (q) list.push(['t' + k, q[0], 4.6, q[1], Q.tree[k]]); }
+    }
+    const used = {};
+    list.forEach(o => { used[o[0]] = 1; let el = pchips[o[0]]; if (!el) { el = pchips[o[0]] = document.createElement('div'); el.className = 'v3t v3pl'; bdiv.appendChild(el); } vtmp.set(o[1], o[2], o[3]).project(camera); if (vtmp.z > 1 || vtmp.z < -1) el.style.display = 'none'; else { el.style.display = ''; el.style.transform = 'translate(' + ((vtmp.x * .5 + .5) * w - 26).toFixed(1) + 'px,' + ((-vtmp.y * .5 + .5) * h - 10).toFixed(1) + 'px) scale(' + bs.toFixed(2) + ')'; } const tx = HG_SVG + Math.ceil(o[4]) + ' s'; if (el._tx !== tx) { el.innerHTML = tx; el._tx = tx; } });
+    for (const i in pchips) if (!used[i]) { pchips[i].remove(); delete pchips[i]; } }
 }
 
 /* ---------- synchronisation globale ---------- */

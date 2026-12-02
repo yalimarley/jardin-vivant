@@ -566,7 +566,9 @@ body:not(.v3d-on) [data-act="view3d"]{opacity:.7}
 .gform input,.hs-head input,.modal input[type=text]{background:#fffdf5;color:#1a2a21}
 .gform input::placeholder{color:#6a7a6c}
 :root:not([data-theme="dark"]){color-scheme:light}
-.gj-cur{position:relative;border-color:#c9a13a!important;background:#fff6dc!important;padding-left:46px!important}.gj-cur .gj-hg{position:absolute;left:10px;top:12px;animation:gjflip 3s ease-in-out infinite}@keyframes gjflip{0%,70%{transform:rotate(0)}85%,100%{transform:rotate(180deg)}}.gj-bar{width:100%;height:8px;margin:6px 0 2px;background:#eadfc0;border-radius:4px;overflow:hidden}.gj-bar i{display:block;height:100%;background:#d9a521;transition:width .6s}.gj-clock{font-size:12px;color:#5a4a1e}.gj-help{margin:8px 0}.gj-help>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.gj-run{margin:6px 0 10px}.gj-cat{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#5a4a1e}.gj-off{opacity:1;background:#efe9d8!important;border-style:dashed!important;color:#2b2415}.gj-off span{color:#4a4128}.gj-row b{color:#1f1a0e}.gj-row span{color:#3d3520}
+.gj-cur{position:relative;border-color:#c9a13a!important;background:#fff6dc!important;padding-left:46px!important}.gj-cur .gj-hg{position:absolute;left:10px;top:12px;animation:gjflip 3s ease-in-out infinite}@keyframes gjflip{0%,70%{transform:rotate(0)}85%,100%{transform:rotate(180deg)}}.gj-bar{width:100%;height:8px;margin:6px 0 2px;background:#eadfc0;border-radius:4px;overflow:hidden}.gj-bar i{display:block;height:100%;background:#d9a521;transition:width .6s}.gj-clock{font-size:12px;color:#5a4a1e}.gj-help{margin:8px 0}.gj-help>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.gj-q{margin:6px 0;display:flex;flex-direction:column;gap:4px}.gj-qi{display:flex;align-items:center;gap:8px;background:#fff8e6;border:1px solid #e8d6a0;border-radius:10px;padding:5px 9px;font-size:13px}.gj-qi .gj-hg{width:18px;height:18px}.gj-qi .gj-clock{margin-left:auto}
+.v3t{position:absolute;left:50%;top:92%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;background:rgba(255,248,230,.96);border:1.5px solid #c79a3a;color:#6a4a14;border-radius:12px;padding:1px 7px 1px 3px;font:700 12px system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.25)}.v3t svg{width:16px;height:16px;animation:gjflip 2.4s ease-in-out infinite}.v3pl{position:absolute;left:0;top:0;pointer-events:none}
+.gj-run{margin:6px 0 10px}.gj-cat{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#5a4a1e}.gj-off{opacity:1;background:#efe9d8!important;border-style:dashed!important;color:#2b2415}.gj-off span{color:#4a4128}.gj-row b{color:#1f1a0e}.gj-row span{color:#3d3520}
 .btn:disabled,.btn[disabled],.btn.primary:disabled{opacity:1!important;background:#ddd6c1!important;color:#3a331f!important;border-color:#b9ae8c!important;cursor:not-allowed}
 .task .rew,.gj-rew{color:#245c2e!important;font-weight:600}.task .sub{color:var(--ink-2)}
 .gj-row .gj-rew,.task .sub.rew{color:#1b5428!important;font-weight:600}
@@ -2513,6 +2515,12 @@ function syncPlus() {
 }
 const topH = { 'Arbre': 3.7, 'Grimpante': 2.6, 'Arbuste': 2.2, 'Racine': 1.3, 'Herbacée': 1.6, 'Couvre-sol': .9 };
 const vtmp = new T.Vector3();
+const pchips = {}, HG_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9" fill="none" stroke="#7a4a1e" stroke-width="2" stroke-linecap="round"/><path d="M8.6 5.2h6.8L12 10zM9.4 19.4L12 15.6l2.6 3.8z" fill="#e8c15a"/></svg>';
+function setChip(b, eta) {
+  if (eta === undefined) { if (b._chip) { b._chip.remove(); b._chip = null; b._ctx = null; } return; }
+  if (!b._chip) { b._chip = document.createElement('span'); b._chip.className = 'v3t'; b.appendChild(b._chip); }
+  const tx = HG_SVG + Math.ceil(eta) + ' s'; if (b._ctx !== tx) { b._chip.innerHTML = tx; b._ctx = tx; }
+}
 function placeBadges() {
   const S = A.S(), w = canvas.clientWidth, h = canvas.clientHeight, bs = Math.min(1, Math.max(.66, 34 / cam.dist));
   for (const k in wbtn) { const b = wbtn[k], sp = b._sp, R = A.G.spotRadius(sp), hx = sp.t === 'hedge' ? sp.x + Math.cos(sp.a || 0) * (R + .5) : sp.x + R * .72, hz = sp.t === 'hedge' ? sp.z + Math.sin(sp.a || 0) * (R + .5) : sp.z + R * .72; vtmp.set(hx, .6, hz).project(camera); if (vtmp.z > 1 || vtmp.z < -1) { b.style.display = 'none'; continue; } b.style.display = ''; b.style.transform = 'translate(' + ((vtmp.x * .5 + .5) * w - 28).toFixed(1) + 'px,' + ((-vtmp.y * .5 + .5) * h - 28).toFixed(1) + 'px) scale(' + bs.toFixed(2) + ')'; }
@@ -2534,6 +2542,17 @@ function placeBadges() {
     if (vtmp.z > 1 || vtmp.z < -1) { b.style.display = 'none'; continue; }
     b.style.display = ''; b.style.transform = 'translate(' + ((vtmp.x * .5 + .5) * w + ox * bs - 28).toFixed(1) + 'px,' + ((-vtmp.y * .5 + .5) * h + oy * bs - 28).toFixed(1) + 'px) scale(' + bs.toFixed(2) + ')';
   }
+  { const Q = window.__tq ? window.__tq() : null, list = [];
+    if (Q && !V.inForest) {
+      for (const i in Q.cells) { const c = cellXZ(+i); list.push(['c' + i, c[0], hAt(c[0], c[1]) + 2.3, c[1], Q.cells[i]]); }
+      for (const i in Q.plant) { const c = cellXZ(+i); list.push(['p' + i, c[0], hAt(c[0], c[1]) + 2.4, c[1], Q.plant[i]]); }
+      for (const k in Q.lawn) { const q = deco['L' + k]; if (q) list.push(['l' + k, q[0], 2, q[1], Q.lawn[k]]); }
+      for (const k in Q.mfleurs) { const q = deco['L' + k]; if (q) list.push(['m' + k, q[0], 2.2, q[1], Q.mfleurs[k]]); }
+      for (const k in Q.tree) { const q = deco['T' + k]; if (q) list.push(['t' + k, q[0], 4.6, q[1], Q.tree[k]]); }
+    }
+    const used = {};
+    list.forEach(o => { used[o[0]] = 1; let el = pchips[o[0]]; if (!el) { el = pchips[o[0]] = document.createElement('div'); el.className = 'v3t v3pl'; bdiv.appendChild(el); } vtmp.set(o[1], o[2], o[3]).project(camera); if (vtmp.z > 1 || vtmp.z < -1) el.style.display = 'none'; else { el.style.display = ''; el.style.transform = 'translate(' + ((vtmp.x * .5 + .5) * w - 26).toFixed(1) + 'px,' + ((-vtmp.y * .5 + .5) * h - 10).toFixed(1) + 'px) scale(' + bs.toFixed(2) + ')'; } const tx = HG_SVG + Math.ceil(o[4]) + ' s'; if (el._tx !== tx) { el.innerHTML = tx; el._tx = tx; } });
+    for (const i in pchips) if (!used[i]) { pchips[i].remove(); delete pchips[i]; } }
 }
 
 /* ---------- synchronisation globale ---------- */
@@ -5042,7 +5061,7 @@ function gSpeed() { let sp = 1; try { const L = G.skillList(S); const pl = L.fin
 function gBusyNow() { return !!(window.__gBusy && window.__gBusy()); }
 function orderOk() {
   const n = performance.now(); if (n < GJ.until) return true;
-  if (gBusyNow()) { toast('Le jardinier est occupé : attends qu’il ait fini, ou demande un coup de main.'); return false; }
+  if (gBusyNow()) return true;
   GJ.until = n + 700; GJ.helpers = {}; const pd = GJ.pending; GJ.pending = null; GJ.cur = Object.assign({ t0: Date.now(), id: null, label: 'Tâche du jardinier' }, pd || {}); GJ.cur.t0 = Date.now(); return true;
 }
 function gjRemain() { const g = agents.g; let n = TQ.length + (g && g.task ? 1 : 0), r = n * 5.2 + (g && g.away > 0 ? g.away : 0); if (window.V3D && V3D.fieldBusy && V3D.fieldBusy()) r = Math.max(r, 10); return Math.max(1, r / gSpeed()); }
@@ -5053,22 +5072,25 @@ function queueTask(i, kind, fn) {
   if (!charsLive || !walk.N || !$('garden')) { fn(); return true; }
   if (pendI(i)) return false;
   if (!orderOk()) return false;
-  TQ.push({ i, kind, fn }); const g = agents.g; if (g && !g.task) { g.act = null; g.path = []; g.pause = 0; } return true;
+  TQ.push({ i, kind, fn, label: (GJ.pending && GJ.pending.label) || TLAB[kind] || kind, id: GJ.pending && GJ.pending.id }); GJ.pending = null; const g = agents.g; if (g && !g.task && !g.act) { g.path = []; g.pause = 0; } return true;
 }
 const TRIP = { sauvages: { dur: 7, msg: 'part cueillir des plantes sauvages en forêt' }, champignons: { dur: 8, msg: 'part chercher des champignons en forêt' }, bois: { dur: 6, msg: 'part ramasser du bois mort en forêt' }, glanage: { dur: 6, msg: 'part glaner dans le verger' } };
 function pendTrip(id) { return TQ.some(t => t.trip === id) || !!(agents.g && agents.g.task && agents.g.task.trip === id); }
-function queueTrip(id, fn, local) {
+function queueTrip(id, fn, local, dur) {
   if (!charsLive || !walk.N || !$('garden') || !walk.N.y0) { fn(); return true; }
   if (pendTrip(id)) { toast('C’est déjà prévu : le jardinier s’en occupe.'); return false; }
   if (!orderOk()) return false;
-  TQ.push({ i: -1, kind: local ? 'local' : 'trip', trip: id, fn }); const g = agents.g; if (g && !g.task) { g.act = null; g.path = []; g.pause = 0; } return true;
+  TQ.push({ i: -1, kind: local ? 'local' : 'trip', trip: id, fn, dur, label: (GJ.pending && GJ.pending.label) || id, id: GJ.pending && GJ.pending.id }); GJ.pending = null; const g = agents.g; if (g && !g.task && !g.act) { g.path = []; g.pause = 0; } return true;
 }
-window.__gBusy = () => !!(agents.g && (agents.g.task || agents.g.away > 0 || TQ.length)) || !!(window.V3D && V3D.fieldBusy && V3D.fieldBusy());
+const FQ = [];
+const gBusyCore = () => !!(agents.g && (agents.g.task || agents.g.away > 0 || TQ.length)) || !!(window.V3D && V3D.fieldBusy && V3D.fieldBusy());
+window.__gBusy = () => gBusyCore() || FQ.length > 0;
 function flushTasks() { const g = agents.g; if (g && g.task) { const t = g.task; g.task = null; g.act = null; try { t.fn(); } catch (e) {} } while (TQ.length) { try { TQ.shift().fn(); } catch (e) {} } }
-const TDUR = { water: 1.9, harvest: 1.6, prune: 2.2, heal: 2, compost: 2.2, mulch: 2.2 };
+const TDUR = { water: 1.5, harvest: 1.4, prune: 3.2, heal: 2.2, compost: .8, mulch: .8 };
+function taskDur(t) { return t.kind === 'trip' ? ((TRIP[t.trip] || { dur: 6 }).dur + 1.5) : t.kind === 'local' ? (t.dur || 2.4) : (TDUR[t.kind] || 2); }
 function startTask(a) {
   const t = TQ.shift(); if (!t) return false;
-  if (t.trip) { const goal = t.kind === 'trip' ? 'y0' : walk.ring[Math.floor(Math.random() * walk.ring.length)]; a.task = t; a.actK = null; a.path = goal && goal !== a.node ? bfs(a.node, goal) : []; a.act = t.kind === 'trip' ? 'harvest' : 'water'; a.actT = t.kind === 'trip' ? .7 : 2.4; a.pause = .2; setPop(a, t.kind === 'trip' ? 'harvest' : 'plant'); return true; } const goal = nearestNode(t.i % STR + .5, ((t.i / STR) | 0) + .5);
+  if (t.trip) { const goal = t.kind === 'trip' ? 'y0' : walk.ring[Math.floor(Math.random() * walk.ring.length)]; a.task = t; a.actK = null; a.path = goal && goal !== a.node ? bfs(a.node, goal) : []; a.act = t.kind === 'trip' ? 'harvest' : 'water'; a.actT = t.kind === 'trip' ? .7 : (t.dur || 2.4); a.pause = .2; setPop(a, t.kind === 'trip' ? 'harvest' : 'plant'); return true; } const goal = nearestNode(t.i % STR + .5, ((t.i / STR) | 0) + .5);
   a.task = t; a.path = goal && goal !== a.node ? bfs(a.node, goal) : []; a.act = t.kind === 'heal' ? 'heal' : t.kind === 'prune' ? 'mulch' : t.kind; a.actK = (S.grid[t.i] && S.grid[t.i].sick && S.grid[t.i].sick.k) || null; a.actT = TDUR[t.kind] || 2; a.pause = .25; setPop(a, a.act === 'heal' && a.actK === 'limaces' ? 'slug' : a.act); return true;
 }
 function cellAct(kind, i, msg) {
@@ -5103,7 +5125,7 @@ function stepAgent(a, dt) {
   if (drive && a.who === 'd') return;
   if (a.pause > 0) { a.pause -= dt; return; }
   if (a.act && !a.path.length && a.actT > 0) { a.actT -= dt; if (a.actT <= 0) { if (a.task && a.task.kind === 'trip' && !a.task.gone) { a.task.gone = true; a.act = null; a.inside = true; a.away = (TRIP[a.task.trip] || { dur: 6 }).dur; return; } a.act = null; a.pause = .3; if (a.task) { const t = a.task; a.task = null; try { t.fn(); } catch (e) {} } } return; }
-  if (a.who === 'g' && !a.path.length && !a.act && TQ.length && startTask(a)) return;
+  if (a.who === 'g' && !a.path.length && !a.act && !PQ.job && TQ.length && startTask(a)) return;
   if (!a.path.length) { const goal = pickRoam(a); a.path = goal && goal !== a.node ? bfs(a.node, goal) : []; if (!a.path.length) { a.pause = a.who === 'd' ? .4 + Math.random() * 1.2 : a.who === 'f' ? 1.5 + Math.random() * 3.5 : 1 + Math.random() * 2.2; return; } }
   if (drive) { const last = a.path[a.path.length - 1], tn = walk.N[last]; if (!tn) { a.path = []; return; } if (a.arr === last) { a.arr = null; a.c = tn.c; a.r = tn.r; a.node = last; a.path = []; a.pause = a.act ? 0 : a.who === 'f' ? 3 + Math.random() * 5 : 9 + Math.random() * 14; } return; }
   const t = walk.N[a.path[0]]; if (!t) { a.path = []; return; }
@@ -5115,7 +5137,8 @@ function stepAgent(a, dt) {
 let lastT = 0, animOn = false;
 function tick(ts) {
   if (!lastT) lastT = ts; const dt = Math.min(.06, (ts - lastT) / 1000); lastT = ts; window.__gspd = gSpeed();
-  if (!document.hidden && $('garden') && walk.ring.length) { for (const k in agents) { const a = agents[k]; if (!a.el || !a.el.isConnected) continue; if (a.who === 'f') famStep(a); if (a.who === 'g' && a.away > 0) { a.away -= dt; if (a.away <= 0 && walk.N.y0) { a.away = 0; a.inside = false; a.node = 'y0'; a.c = walk.N.y0.c; a.r = walk.N.y0.r; a.path = []; a.pause = .6; const tk = a.task; a.task = null; if (tk) { try { tk.fn(); } catch (e) {} } } } if (!a.inside) stepAgent(a, a.who === 'g' ? dt * gSpeed() : dt); placeAgent(a); drawAgent(a); } }
+  if (FQ.length && !gBusyCore() && !(PQ && PQ.job)) { const j = FQ.shift(); GJ.pending = { id: j.id, label: j.label }; if (orderOk()) runField(j); }
+  if (!document.hidden && $('garden') && walk.ring.length) { for (const k in agents) { const a = agents[k]; if (!a.el || !a.el.isConnected) continue; if (a.who === 'f') famStep(a); if (a.who === 'g' && a.away > 0) { a.away -= dt * gSpeed(); if (a.away <= 0 && walk.N.y0) { a.away = 0; a.inside = false; a.node = 'y0'; a.c = walk.N.y0.c; a.r = walk.N.y0.r; a.path = []; a.pause = .6; const tk = a.task; a.task = null; if (tk) { try { tk.fn(); } catch (e) {} } } } if (!a.inside) stepAgent(a, a.who === 'g' ? dt * gSpeed() : dt); placeAgent(a); drawAgent(a); } }
   requestAnimationFrame(tick);
 }
 function startChars() { if (animOn) return; animOn = true; try { if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {} charsLive = !window.__JV_INSTANT; requestAnimationFrame(tick); }
@@ -5124,22 +5147,55 @@ const BD = { fbuy: ['#c9a13a', 'coin', 'Racheter ce champ'], fsow: ['#8a6a3a', '
 const TREES = [[470, 120, .62, 1], [530, 142, .78, 2], [600, 172, .9, 3], [676, 214, 1, 4], [716, 262, .8, 5], [420, 104, .5, 6], [740, 310, .7, 7], [650, 150, .66, 8]];
 const LAWNS = [[80, 384], [152, 428], [232, 466], [326, 492], [524, 500], [612, 472], [690, 432], [728, 398]];
 function fieldJob(kind, ks) {
-  if (!ks.length) return; if (!orderOk()) return; let n = 0, kg = 0;
+  if (!ks.length) return;
+  const job = { kind, ks, label: (GJ.pending && GJ.pending.label) || (kind === 'mow' ? 'Tondre l’herbe' : 'Cueillir les fleurs'), id: GJ.pending && GJ.pending.id };
+  if (FQ.some(f => f.kind === kind && f.ks[0] === ks[0])) return;
+  if (gBusyNow() && window.V3D && V3D.on && V3D.fieldRun) { GJ.pending = null; FQ.push(job); toast('Ajouté à la file du jardinier.'); return; }
+  if (!orderOk()) return; runField(job);
+}
+function runField(job) {
+  const { kind, ks } = job; let n = 0, kg = 0;
   const step = k => { if (kind === 'mow') { if (G.mowLawn(S, k)) n++; } else { const h = G.harvestMeadow(S, k); if (h.ok) { n++; kg += h.kg; } } render(); };
   const done = () => { if (kind === 'mow') toast(n ? 'Herbe tondue : +' + 2 * n + ' paillage.' : 'L’herbe n’est pas encore prête.'); else toast(n ? '+' + Math.round(kg * 1000) + ' g de fleurs comestibles au garde-manger.' : 'Les fleurs repoussent.'); render(); save(); };
-  if (window.V3D && V3D.on && V3D.fieldRun) { if (window.__gBusy && window.__gBusy()) { toast('Le jardinier est occupé : réessaie dans un instant.'); return; } toast(kind === 'mow' ? 'Le jardinier prend la tondeuse.' : 'Le jardinier va cueillir les fleurs.'); V3D.fieldRun(kind, ks, step, done); }
+  if (window.V3D && V3D.on && V3D.fieldRun) { toast(kind === 'mow' ? 'Le jardinier prend la tondeuse.' : 'Le jardinier va cueillir les fleurs.'); V3D.fieldRun(kind, ks, step, done); }
   else { ks.forEach(step); done(); }
 }
+/* délais estimés (en secondes) de tout ce qui est en file : sert aux sabliers des icônes */
+function gEtas() {
+  const sp = gSpeed(), g = agents.g, out = []; let acc = 0;
+  if (g && g.task) { const r = g.away > 0 ? g.away : ((g.path ? g.path.length * .35 : 0) + (g.act ? Math.max(0, g.actT) : 0) + .3); acc += r / sp; out.push(Object.assign({ cur: 1 }, g.task, { eta: acc })); }
+  else if (g && g.away > 0) acc += g.away / sp;
+  if (PQ && PQ.job) acc += Math.max(0, PQ.job.left);
+  if (window.V3D && V3D.fieldBusy && V3D.fieldBusy()) acc += 6 / sp;
+  TQ.forEach(q => { acc += (2.2 + taskDur(q)) / sp; out.push(Object.assign({}, q, { eta: acc })); });
+  FQ.forEach(f => { acc += (3 + 2.2 * Math.min(4, f.ks.length)) / sp; out.push({ field: f, label: f.label, id: f.id, eta: acc }); });
+  return out;
+}
+window.__tq = () => {
+  const o = { cells: {}, lawn: {}, mfleurs: {}, tree: {}, plant: {} }, E = gEtas();
+  E.forEach(e => { if (e.field) e.field.ks.forEach(k => { (e.field.kind === 'mow' ? o.lawn : o.mfleurs)[k] = e.eta; }); else if (e.kind !== 'trip' && e.kind !== 'local' && e.i >= 0) o.cells[e.i] = e.eta; else if (e.trip && String(e.trip).startsWith('trogne-')) o.tree[String(e.trip).slice(7)] = e.eta; });
+  if (S.pq && S.pq.length) { let acc = E.length ? E[E.length - 1].eta : 0; const jobSet = PQ.job ? PQ.job.items : []; let left = PQ.job ? PQ.job.left : 0; if (PQ.job) acc = Math.max(acc, left); S.pq.forEach((q, n) => { if (jobSet.includes(q.i)) { o.plant[q.i] = left; return; } const sp2 = G.plantSpeed(S, q.pid); acc += sp2.sec / sp2.batch; o.plant[q.i] = acc; }); }
+  return o;
+};
 function lawnClick(k, el) {
   const pos = el && badgePos(el), mm = S.meadow && S.meadow[k];
   if (ui.mode && ui.mode.type === 'mat' && ui.mode.k === 'prairie') { const r = G.sowMeadow(S, k); if (!r.ok) { toast(r.msg); return; } toast('Prairie fleurie semée sur cette zone : les fleurs arrivent dans quelques semaines.'); if (!(S.mats.prairie > 0)) ui.mode = null; save(); render(); return; }
   if (mm) { if (G.mReady(S, k)) fieldJob('pick', [k]); else toast(mm.flDay === S.day ? 'Tu as déjà cueilli ici aujourd’hui.' : 'La prairie fleurie reprend des forces : reviens dans quelques jours.'); return; }
   if (G.lawnReady(S, k)) fieldJob('mow', [k]); else toast('L’herbe repousse : prête dans ' + Math.max(1, 14 - (S.day - S.lawn[k])) + ' jours. Pour une prairie fleurie, sème-la ici avec une carte Prairie.');
 }
+function trogneJob(k, form, pos) {
+  const t = S.trees[k], lv = G.skillLevel(S, 'trogne'), run = () => {
+    if (form) { if (G.formTrogne(S, k)) { toast('Trogne formée : +' + (4 + 2 * Math.max(0, lv - 1)) + ' paillage, la forêt pousse plus vite.'); if (!(S.mats.trogne > 0) && ui.mode && ui.mode.k === 'trogne') ui.mode = null; render(); flyIcon('trogne', pos); } else toast('Il faut la compétence Trognes ou une carte Trogne.'); }
+    else if (G.cutTrogne(S, k)) { toast('Trogne coupée : +' + (4 + 2 * Math.max(0, lv - 1)) + ' paillage et ' + (8 + 3 * Math.max(0, lv - 1)) + ' bûches pour la cheminée.'); render(); flyIcon('trogne', pos); }
+  };
+  if (!form) { const wait = G.TREE_DAYS - (lv >= 3 ? 6 : 0) - (S.day - t.last); if (wait > 0) { toast('La trogne repousse : prête dans ' + Math.max(1, wait) + ' jours.'); return; } }
+  if (!charsLive || !walk.N || !$('garden') || !walk.N.y0) { run(); return; }
+  if (queueTrip('trogne-' + k, run, true, form ? Math.max(2.5, 4.5 - .5 * lv) : Math.max(3, 6 - .6 * lv))) toast('Le jardinier s’en occupe.');
+}
 function treeClick(k, el) {
   const t = S.trees[k], pos = el && badgePos(el);
-  if (ui.mode && ui.mode.k === 'trogne' && !t.formed) { if (G.formTrogne(S, k)) { toast('Trogne formée : +' + (4 + 2 * Math.max(0, G.skillLevel(S, 'trogne') - 1)) + ' paillage, la forêt pousse plus vite.'); if (!(S.mats.trogne > 0)) ui.mode = null; render(); flyIcon('trogne', pos); } return; }
-  if (t.formed) { if (G.cutTrogne(S, k)) { toast('Trogne coupée : +' + (4 + 2 * Math.max(0, G.skillLevel(S, 'trogne') - 1)) + ' paillage et ' + (8 + 3 * Math.max(0, G.skillLevel(S, 'trogne') - 1)) + ' bûches pour la cheminée.'); render(); flyIcon('trogne', pos); } else toast('La trogne repousse : prête dans ' + Math.max(1, G.TREE_DAYS - (G.skillLevel(S, 'trogne') >= 3 ? 6 : 0) - (S.day - t.last)) + ' jours.'); return; }
+  if (ui.mode && ui.mode.k === 'trogne' && !t.formed) { trogneJob(k, true, pos); return; }
+  if (t.formed) { trogneJob(k, false, pos); return; }
   toast('Un arbre ordinaire. Ouvre les Compétences et choisis Trognes pour le tailler en têtard.');
 }
 function lawnPatch(k, x, y, ready, gc) {
@@ -6166,17 +6222,21 @@ function gjHelpers() {
   const dayKey = S.day, used = (S.help && S.help.day === dayKey) ? S.help.by : [];
   return '<div class="gj-help"><b>Demander un coup de main</b><div>' + all.map(o => { const on = GJ.helpers[o.k], us = used.includes(o.k) && !on; return '<button type="button" class="btn sm' + (on ? ' primary' : '') + '" data-act="gj-help" data-k="' + o.k + '"' + (on || us ? ' disabled' : '') + '>' + esc(o.n) + (on ? ' aide déjà' : us ? ' · déjà sollicité aujourd’hui' : ' · +45 %') + '</button>'; }).join('') + '</div></div>';
 }
+function gjQueue() {
+  const E = gEtas().filter(e => !e.cur); if (!E.length) return '';
+  return '<div class="gj-q">' + E.slice(0, 8).map((e, n) => '<div class="gj-qi">' + gjHg() + '<b>' + esc(e.label || 'Tâche') + '</b><span class="gj-clock">⏱ <b data-gjeta="q' + n + '">' + Math.ceil(e.eta) + '</b> s</span></div>').join('') + (E.length > 8 ? '<div class="note-p">… et ' + (E.length - 8) + ' autres</div>' : '') + '</div>';
+}
 function gjRunBox(busy) {
   if (!busy) return ''; const lb = GJ.cur ? GJ.cur.label : 'Tâche en cours';
   const inList = GJ.cur && GJ.cur.id && G.buildTasks(S).all.some(x => x.id === GJ.cur.id);
-  return '<div class="gj-run">' + (inList ? '' : '<div class="gj-row gj-pend gj-cur">' + gjHg() + '<b>' + esc(lb) + '</b>' + gjClock() + '</div>') + gjHelpers() + '<p class="note-p">Tant qu’il n’a pas fini, tu ne peux pas lui confier autre chose. Améliore tes compétences pour qu’il aille plus vite.</p></div>';
+  return '<div class="gj-run">' + (inList ? '' : '<div class="gj-row gj-pend gj-cur">' + gjHg() + '<b>' + esc(lb) + '</b>' + gjClock() + '</div>') + gjHelpers() + '' + gjQueue() + '<p class="note-p">Touche d’autres icônes ou tâches : le jardinier les enchaîne dans l’ordre. Plus de compétences, plus vite.</p></div>';
 }
 function gjTick() {
   const tk = setInterval(() => {
     if (!layerAlive('.gj')) { clearInterval(tk); return; }
     const b = gBusyNow(), shown = !!document.querySelector('#layer .gj-run');
     if (b !== shown) { clearInterval(tk); openGardener(); return; }
-    if (b) { const e = document.querySelector('#layer [data-gjt]'), br = document.querySelector('#layer [data-gjbar]'); if (e) { const left = Math.ceil(gjRemain()), el = (Date.now() - GJ.cur.t0) / 1000; e.textContent = left; if (br) br.style.width = Math.max(5, Math.min(96, Math.round(el / (el + left) * 100))) + '%'; } }
+    if (b) { const E = gEtas(); E.forEach(q => { const el = q.id && document.querySelector('#layer [data-gjeta="' + q.id + '"]'); if (el) el.textContent = Math.ceil(q.eta); }); E.filter(q => !q.cur).forEach((q, n) => { const el = document.querySelector('#layer [data-gjeta="q' + n + '"]'); if (el) el.textContent = Math.ceil(q.eta); }); const e = GJ.cur && document.querySelector('#layer [data-gjt]'), br = document.querySelector('#layer [data-gjbar]'); if (e) { const left = Math.ceil(gjRemain()), el = (Date.now() - GJ.cur.t0) / 1000; e.textContent = left; if (br) br.style.width = Math.max(5, Math.min(96, Math.round(el / (el + left) * 100))) + '%'; } }
   }, 700);
 }
 function openGardener() {
@@ -6195,7 +6255,7 @@ function openGardener() {
   const GK = /^(water|harv|mulch|heal|prune|trogne|mow|lawn|fleurs|honey|scare|cook|act-(sauvages|champignons|bois|glanage|feeder|bouquet))$/, GL = MC.list.filter(x => GK.test(x.key)), okL = GL.filter(x => x.ok), koL = GL.filter(x => !x.ok);
   h += '<h3 class="gj-h">Actions du jardinier : ' + okL.length + ' possible' + (okL.length > 1 ? 's' : '') + '</h3>';
   h += gjRunBox(busy);
-  h += okL.length ? okL.map(x => allT.filter(t => x.ids.includes(t.id)).map(t => { const pd = pendTrip(t.id), cur = busy && GJ.cur && GJ.cur.id === t.id; if (busy && !cur) return '<div class="gj-row gj-off"><i class="gj-cat">' + x.cat + '</i><b>' + t.label + '</b><span>Le jardinier est occupé.</span></div>'; return (cur ? '<div class="gj-row gj-pend gj-cur">' : '<button type="button" class="gj-row' + (pd ? ' gj-pend' : '') + '" data-act="gj-task" data-id="' + t.id + '">') + '<i class="gj-cat">' + x.cat + (pd ? ' · en route' : '') + '</i>' + (cur ? gjHg() : '') + '<b>' + t.label + '</b><span>' + t.sub + '</span><span class="gj-rew">Résultat : ' + taskRew(t.id) + '</span>' + (cur ? gjClock() : '') + (cur ? '</div>' : '</button>'); }).join('')).join('') : '<p class="note-p">Tout est en ordre : le jardinier se repose.</p>';
+  h += okL.length ? okL.map(x => allT.filter(t => x.ids.includes(t.id)).map(t => { const pd = pendTrip(t.id), qi = busy && gEtas().find(e => e.id === t.id), cur = !!(qi && qi.cur) || (busy && GJ.cur && GJ.cur.id === t.id && !qi && !pd); if (qi && !cur) return '<div class="gj-row gj-pend"><i class="gj-cat">' + x.cat + ' · dans la file</i>' + gjHg() + '<b>' + t.label + '</b><span class="gj-clock">⏱ prêt dans <b data-gjeta="' + t.id + '">' + Math.ceil(qi.eta) + '</b> s</span></div>'; return (cur ? '<div class="gj-row gj-pend gj-cur">' : '<button type="button" class="gj-row' + (pd ? ' gj-pend' : '') + '" data-act="gj-task" data-id="' + t.id + '">') + '<i class="gj-cat">' + x.cat + (pd ? ' · en route' : '') + '</i>' + (cur ? gjHg() : '') + '<b>' + t.label + '</b><span>' + t.sub + '</span><span class="gj-rew">Résultat : ' + taskRew(t.id) + '</span>' + (cur ? gjClock() : '') + (cur ? '</div>' : '</button>'); }).join('')).join('') : '<p class="note-p">Tout est en ordre : le jardinier se repose.</p>';
   if (koL.length) h += '<h3 class="gj-h">Pas pour le moment</h3>' + koL.map(x => '<div class="gj-row gj-off"><i class="gj-cat">' + x.cat + '</i><b>' + x.label + (x.done ? ' · fait aujourd’hui' : '') + '</b><span>' + x.cond + '</span></div>').join('');
   h += '<p class="note-p">Mini-jeux, plante du jour et booster : ce sont les missions de Guildéon, en bas à droite.</p>';
   h += '<h3 class="gj-h">Trognes et cheminée</h3><p class="note-p">' + formed + ' trogne' + (formed > 1 ? 's' : '') + ' formée' + (formed > 1 ? 's' : '') + ' sur ' + G.TREE_N + ' arbres' + (tr.length ? ', dont ' + tr.length + ' prête' + (tr.length > 1 ? 's' : '') + ' à couper' : '') + '. Réserve de bois : ' + String(Math.round(wood * 10) / 10).replace('.', ',') + ' bûches' + (wood >= .5 ? ' (environ ' + days + ' jour' + (days > 1 ? 's' : '') + ' de chauffage)' : '') + '.</p></div>';
@@ -6532,7 +6592,7 @@ document.addEventListener('click', e => {
   const cpo = e.target.closest('[data-compost]'); if (cpo && (!ui.tool || ui.tool === 'select') && !ui.mode) { openCompost(); return; }
   const atl = e.target.closest('[data-atelier]'); if (atl && (!ui.tool || ui.tool === 'select') && !ui.mode) { openAtelier(); return; }
   const b = e.target.closest('[data-badge]');
-  if (b && (b.dataset.badge === 'lawn' || b.dataset.badge === 'trogne' || b.dataset.badge === 'mfleurs' || b.dataset.badge === 'tform')) { const bd = b.dataset.badge; if (bd === 'lawn' || bd === 'mfleurs') lawnClick(+b.dataset.k, b); else { if (bd === 'tform') { const k = +b.dataset.k; if (G.formTrogne(S, k)) { toast('Trogne formée : +' + (4 + 2 * Math.max(0, G.skillLevel(S, 'trogne') - 1)) + ' paillage, la forêt pousse plus vite.'); render(); flyIcon('trogne', badgePos(b)); } else toast('Il faut la compétence Trognes ou une carte Trogne.'); } else treeClick(+b.dataset.k, b); } return; }
+  if (b && (b.dataset.badge === 'lawn' || b.dataset.badge === 'trogne' || b.dataset.badge === 'mfleurs' || b.dataset.badge === 'tform')) { const bd = b.dataset.badge; if (bd === 'lawn' || bd === 'mfleurs') lawnClick(+b.dataset.k, b); else { if (bd === 'tform') trogneJob(+b.dataset.k, true, badgePos(b)); else treeClick(+b.dataset.k, b); } return; }
   if (b && b.dataset.badge === 'cutok') { openSerre('bouture'); return; }
   if (b && (b.dataset.badge === 'fbuy' || b.dataset.badge === 'fsow' || b.dataset.badge === 'fready')) { fieldClick(b.dataset.badge, +b.dataset.k); return; }
   if (b && (b.dataset.badge === 'fsauv' || b.dataset.badge === 'fchamp')) { openAct(b.dataset.badge === 'fsauv' ? 'sauvages' : 'champignons'); return; }
@@ -6676,7 +6736,7 @@ document.addEventListener('click', e => {
     case 'gj-amen': closeModal(); openAmenager(); break;
     case 'gj-spade': closeModal(); ui.tool = 'spade'; ui.mode = null; ui.spade = null; ui.mvFrom = -1; ui.delPending = -1; render(); openSpade(); break;
     case 'gj-plant': { const pid = +a.dataset.pid, ps = planSlots(pid); if (!ps.n) { toast(ps.why); break; } closeModal(); ui.tool = 'select'; ui.mode = { type: 'plant', pid }; render(); toast('Choisis un emplacement : ' + ps.n + ' possible' + (ps.n > 1 ? 's' : '') + '.'); break; }
-    case 'gj-task': { const tk = G.buildTasks(S).all.find(x => x.id === a.dataset.id); if (!tk) { closeModal(); break; } if (gBusyNow()) { toast('Le jardinier est occupé : attends qu’il ait fini.'); break; } GJ.pending = { id: tk.id, label: tk.label }; const phys = ['water', 'harvest', 'heal', 'prune', 'mulch', 'mow', 'lawn', 'fleurs', 'honey', 'trogne', 'scare'].includes(tk.act.type); if (!phys) closeModal(); doTask(a.dataset.id); if (phys) { closeModal(); setTimeout(() => { if (gBusyNow() && !layerAlive('.gj')) openGardener(); }, 120); } break; }
+    case 'gj-task': { const tk = G.buildTasks(S).all.find(x => x.id === a.dataset.id); if (!tk) { closeModal(); break; } if (a.classList.contains('gj-pend')) break; GJ.pending = { id: tk.id, label: tk.label }; const phys = ['water', 'harvest', 'heal', 'prune', 'mulch', 'mow', 'lawn', 'fleurs', 'honey', 'trogne', 'scare'].includes(tk.act.type); if (!phys) closeModal(); doTask(a.dataset.id); if (phys) { closeModal(); setTimeout(() => { if (gBusyNow() && !layerAlive('.gj')) openGardener(); }, 120); } break; }
     case 'tree-cut': { const r = G.forestCut(S, +a.dataset.k); closeModal(); toast(r.ok ? r.name + ' abattu : +' + r.wood + ' bûches.' + (r.warn ? ' ' + r.warn : '') : r.msg); forestRefresh(); break; }
     case 'tree-plant': { const r = G.forestPlant(S, +a.dataset.k, a.dataset.sp); closeModal(); toast(r.ok ? r.name + ' planté.' : r.msg); forestRefresh(); break; }
     case 'tree-liane': { const r = G.forestLiane(S, +a.dataset.k, +a.dataset.pid); closeModal(); toast(r.ok ? r.name + ' plantée au pied de l’arbre.' : r.msg); forestRefresh(); break; }
@@ -6716,6 +6776,7 @@ const PQ = { job: null };
 function pqTick(dt) {
   if (!S.pq || !S.pq.length) { PQ.job = null; return; }
   if (PQ.job) PQ.job.items = PQ.job.items.filter(i => S.pq.some(q => q.i === i));
+  if ((!PQ.job || !PQ.job.items.length) && agents.g && (agents.g.task || agents.g.away > 0 || TQ.length || (window.V3D && V3D.fieldBusy && V3D.fieldBusy()))) return;
   if (!PQ.job || !PQ.job.items.length) { const sp = G.plantSpeed(S, S.pq[0].pid), items = S.pq.slice(0, sp.batch).map(q => q.i); PQ.job = { items, left: sp.sec }; sendGardener(items[0], 'plant'); render(); return; }
   PQ.job.left -= dt; if (PQ.job.left > 0) return;
   const items = PQ.job.items; PQ.job = null; const msgs = [];

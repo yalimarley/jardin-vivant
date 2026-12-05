@@ -927,7 +927,7 @@ function syncFields(S) {
   [-1.2, 1.2].forEach((o, i) => { const lm = mesh(geo.ico(.9, 1), fm(0x5a8a3a), bx - 6 + o * 2, .7, bz + 3 + i); lm.scale.y = .7; gFld.add(lm); });
 }
 /* ---------- la forêt : portail, clairière, arbres, lianes, faune ---------- */
-const FSEA = { winter: 0xb9a58c, autumn: 0xffb870, spring: 0xdcffc4, summer: 0xffffff }, FTINT = { chene: 0xffffff, hetre: 0xe4ffc0, charme: 0xf2ffa8, chataignier: 0xc6f09a, bouleau: 0xfffdc8 };
+const FSEA = { winter: 0xb9a58c, autumn: 0xffb870, spring: 0xdcffc4, summer: 0xffffff }, FTINT = { chene: 0xffffff, hetre: 0xe4ffc0, charme: 0xf2ffa8, chataignier: 0xc6f09a, bouleau: 0xfffdc8, noyer: 0xe6e8c8 };
 const FLC = { 18: [0x7a9a3a, 0x5b2a6a, 'raisin'], 113: [0x6f9a3a, 0x3a2a5a, 'raisin'], 302: [0x6f9a46, 0xb9a0e0, 'fleur'], 604: [0x4f8a4a, 0x7a4a8a, 'fruit'], 168: [0x5f9a4a, 0xe0a0d0, 'fleur'] };
 function syncGate() {
   const S = A.S(); if (!gFor) { gFor = new T.Group(); gFor.visible = false; scene.add(gFor); }
@@ -946,6 +946,42 @@ function fStumpM() { const g = new T.Group(), m = dcMesh('souche', dcHouseMat); 
 function fEmptyM() { const g = new T.Group(); const mo = mesh(geo.ico(.7, 1), fm(0x4a3220), 0, .1, 0); mo.scale.y = .28; g.add(mo); g.add(mesh(geo.cyl(.03, .03, 1.3, 5), woodM, .35, .65, .1)); const tg = mesh(geo.box(.3, .2, .02), fm(0xe0c690), .35, 1.2, .12); g.add(tg); return g; }
 function fMushM(cap) { const g = new T.Group(), m = dcMesh(cap === 0xc83a2a ? 'amanites' : 'cepes', dcHouseMat); g.add(m); return g; }
 const tuftMats = {}; function fTuftM(kind) { const g = new T.Group(), m = dcMesh(kind === 'fougere' ? 'fougere' : 'ail', kind === 'ail' || kind === 'fougere' ? dcHouseMat : (tuftMats[kind] = tuftMats[kind] || new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, color: kind === 'ortie' ? 0x7fb070 : 0xb4d890 }))); m.rotation.y = kind.length; g.add(m); return g; }
+const MSH = {
+  cepe: { sh: 'bolet', cap: 0x8a5a2c, stem: 0xe8dcc0, pores: 0xf0e8c8, h: .55, r: .34, bulb: 1, n: 2 }, bai: { sh: 'bolet', cap: 0x5a3a22, stem: 0xb89a68, pores: 0xe8d878, h: .5, r: .3, n: 2 },
+  girolle: { sh: 'funnel', cap: 0xf0b020, stem: 0xe8a820, h: .38, r: .3, n: 3 }, pied: { sh: 'bolet', cap: 0xe0b078, stem: 0xf0d8b8, pores: 0xf0d8b8, h: .34, r: .3, n: 3 },
+  trompette: { sh: 'funnel', cap: 0x2e2a2c, stem: 0x3a3638, h: .5, r: .26, n: 3 }, coulemelle: { sh: 'agaric', cap: 0xa88860, stem: 0xd8c8a8, h: 1.0, r: .5, ring: 1, spots: 0x6a4a2a, gills: 0xf2ece0, n: 1 },
+  rose: { sh: 'agaric', cap: 0xf6f0e6, stem: 0xf0e8dc, h: .4, r: .32, ring: 1, gills: 0xc88a8a, n: 2 }, pleurote: { sh: 'shelf', cap: 0x8a8f96, stem: 0xcdd0d4, h: .1, r: .32, n: 1 },
+  morille: { sh: 'morel', cap: 0x8a6a32, stem: 0xf0e4c4, h: .42, r: .2, n: 2 }, muscaria: { sh: 'amanite', cap: 0xd02a22, spots: 0xffffff, stem: 0xf6f2ea, h: .6, r: .4, ring: 1, bulb: 1, gills: 0xf4f0e8, n: 2 },
+  phalloides: { sh: 'amanite', cap: 0x8a9a4a, stem: 0xe8e8d8, h: .62, r: .36, ring: 1, bulb: 1, gills: 0xf4f4ec, n: 1 }, pantherina: { sh: 'amanite', cap: 0x7a6248, spots: 0xffffff, stem: 0xf0ece0, h: .55, r: .36, ring: 1, bulb: 1, gills: 0xf4f0e8, n: 1 },
+  virosa: { sh: 'amanite', cap: 0xf4f4ee, stem: 0xf0f0e8, h: .62, r: .34, ring: 1, bulb: 1, conic: 1, gills: 0xf8f8f0, n: 1 }, satan: { sh: 'bolet', cap: 0xc8c4b0, stem: 0xd8452a, pores: 0xd23a22, h: .55, r: .38, bulb: 2, n: 1 },
+  entolome: { sh: 'agaric', cap: 0xc8bfa0, stem: 0xe8e0d0, h: .5, r: .36, gills: 0xd8b0a0, n: 1 }, gyromitre: { sh: 'brain', cap: 0x7a3a1e, stem: 0xe8d8c0, h: .3, r: .3, n: 1 },
+  galere: { sh: 'tuft', cap: 0xb88a3a, stem: 0x8a6a3a, h: .3, r: .14, n: 1 }, jaunissant: { sh: 'agaric', cap: 0xf4f2ec, stem: 0xece8dc, h: .4, r: .3, ring: 1, gills: 0xb8a090, n: 2 },
+  amer: { sh: 'bolet', cap: 0xb08a62, stem: 0xa07a52, pores: 0xe8c8c0, h: .5, r: .32, bulb: 1, n: 1 }, olivier: { sh: 'tuft', cap: 0xe8731a, stem: 0xe08030, h: .38, r: .2, n: 1 },
+  orellanus: { sh: 'agaric', cap: 0xa8501e, stem: 0xc88a30, h: .5, r: .3, gills: 0x8a4a1a, n: 2 }, lepiote: { sh: 'agaric', cap: 0xb8845c, stem: 0xe0c8b0, h: .4, r: .2, ring: 1, gills: 0xf0e8dc, n: 2 }
+};
+const mshMats = {}; function mshM(c) { return mshMats[c] || (mshMats[c] = new T.MeshLambertMaterial({ color: c, side: T.DoubleSide })); }
+function mkMushOne(d, rs) {
+  const g = new T.Group(), M = mshM, h = d.h, r = d.r, cyl = (rt, rb, hh, col, y, seg) => { const m = new T.Mesh(new T.CylinderGeometry(rt, rb, hh, seg || 8), M(col)); m.position.y = y; m.castShadow = true; g.add(m); return m; };
+  const dome = (rr, col, y, sy, thetaMax) => { const m = new T.Mesh(new T.SphereGeometry(rr, 12, 7, 0, Math.PI * 2, 0, thetaMax || Math.PI / 2), M(col)); m.position.y = y; m.scale.y = sy; m.castShadow = true; g.add(m); return m; };
+  if (d.sh === 'bolet') { cyl(.08 + r * .1, d.bulb ? .08 + r * .55 : .08 + r * .3, h * .95, d.stem, h * .45); dome(r, d.cap, h * .82, .72); cyl(r * .96, r * .96, .035, d.pores, h * .8, 12); if (d.bulb === 2) { cyl(.12, .1, h * .5, 0xd8452a, h * .25); } }
+  else if (d.sh === 'agaric' || d.sh === 'amanite') {
+    cyl(.045 + r * .08, d.sh === 'amanite' ? .06 + r * .1 : .05 + r * .08, h * .95, d.stem, h * .47); const cp = dome(r, d.cap, h * .9, d.conic ? 1.1 : .66, Math.PI / 2); cyl(r * .93, r * .93, .02, d.gills || 0xf2ece0, h * .88, 14);
+    if (d.ring) { const rg = new T.Mesh(new T.CylinderGeometry(r * .32, r * .26, .03, 10), M(0xf4f0e6)); rg.position.y = h * .62; g.add(rg); }
+    if (d.bulb) { const b = new T.Mesh(new T.SphereGeometry(.1 + r * .12, 8, 6), M(d.stem)); b.position.y = .06; b.scale.y = .8; g.add(b); }
+    if (d.spots) for (let i = 0; i < 9; i++) { const a = rs() * 6.28, rr = rs() * r * .82, sp = new T.Mesh(new T.SphereGeometry(.03 + rs() * .02, 5, 4), M(d.spots)); const yy = Math.sqrt(Math.max(0, r * r - rr * rr)) * (d.conic ? 1.1 : .66); sp.position.set(Math.cos(a) * rr, h * .9 + yy * .93, Math.sin(a) * rr); g.add(sp); }
+  } else if (d.sh === 'funnel') { cyl(.06 + r * .12, .05 + r * .1, h * .6, d.stem, h * .3); const f = new T.Mesh(new T.CylinderGeometry(r, r * .3, h * .55, 12, 1, true), M(d.cap)); f.position.y = h * .68; f.castShadow = true; g.add(f); cyl(r * .3, r * .3, .02, d.cap, h * .42, 8); }
+  else if (d.sh === 'shelf') { const lg = new T.Mesh(new T.CylinderGeometry(.14, .15, .9, 8), M(0x5a4430)); lg.rotation.z = Math.PI / 2; lg.position.y = .14; g.add(lg); for (let i = 0; i < 4; i++) { const sh = new T.Mesh(new T.SphereGeometry(r * (.7 + i * .06), 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), M(d.cap)); sh.scale.set(1, .32, .7); sh.position.set(-.3 + i * .22, .2 + (i % 2) * .1, .12 + (i % 2) * .05); sh.rotation.x = -.5; g.add(sh); } }
+  else if (d.sh === 'morel') { cyl(.07, .09, h * .5, d.stem, h * .22); const c = new T.Mesh(new T.SphereGeometry(r, 10, 8), M(d.cap)); c.scale.y = 1.55; c.position.y = h * .6; c.castShadow = true; g.add(c); for (let i = 0; i < 14; i++) { const a = rs() * 6.28, yy = rs() * 1.6 - .6, rr = r * Math.sqrt(Math.max(0, 1 - Math.pow(yy / 1.55, 2))) * .98; const p = new T.Mesh(new T.SphereGeometry(.045, 5, 4), M(0x3a2810)); p.position.set(Math.cos(a) * rr, h * .6 + yy * r * 1.0, Math.sin(a) * rr); g.add(p); } }
+  else if (d.sh === 'brain') { cyl(.08, .1, h * .5, d.stem, h * .22); const bg = new T.IcosahedronGeometry(r, 1), pa = bg.attributes.position; for (let i = 0; i < pa.count; i++) { const k = 1 + (rs() - .5) * .35; pa.setXYZ(i, pa.getX(i) * k, pa.getY(i) * k, pa.getZ(i) * k); } bg.computeVertexNormals(); const c = new T.Mesh(bg, M(d.cap)); c.scale.y = .8; c.position.y = h * .7; c.castShadow = true; g.add(c); }
+  else if (d.sh === 'tuft') { for (let i = 0; i < 5; i++) { const a = i * 1.3 + rs(), rr = .12 + rs() * .14, sc = .6 + rs() * .5, gg = new T.Group(); const st = new T.Mesh(new T.CylinderGeometry(.03, .04, h * sc, 6), M(d.stem)); st.position.y = h * sc / 2; gg.add(st); const cp = new T.Mesh(new T.SphereGeometry(r * (.7 + sc * .4), 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), M(d.cap)); cp.scale.y = .6; cp.position.y = h * sc; gg.add(cp); gg.position.set(Math.cos(a) * rr, 0, Math.sin(a) * rr); g.add(gg); } }
+  return g;
+}
+function mkMush(sp, id) {
+  const d = MSH[sp], g = new T.Group(); let sd = 0; for (let i = 0; i < id.length; i++) sd = (sd * 31 + id.charCodeAt(i)) | 0; const rs = rngMaker(Math.abs(sd) + 7), n = d.n || 1;
+  for (let i = 0; i < n; i++) { const o = mkMushOne(d, rs), a = rs() * 6.28, r = i ? .35 + rs() * .3 : 0; o.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); o.scale.setScalar(.8 + rs() * .45); o.rotation.y = rs() * 6.28; o.rotation.z = (rs() - .5) * .12; g.add(o); }
+  g.scale.setScalar(2.3); return g;
+}
+V.mushModel = mkMush;
 function fLianeM(pid, H, sk) {
   const g = new T.Group(), def = FLC[pid] || [0x5a8a3a, 0xcf8080, 'fleur'], pts = []; for (let i = 0; i <= 14; i++) { const u = i / 14, a = u * 11, r = .55 - u * .1; pts.push(new T.Vector3(Math.cos(a) * r, u * H, Math.sin(a) * r)); }
   const cv = new T.CatmullRomCurve3(pts); g.add(mesh(new T.TubeGeometry(cv, 50, .035, 5, false), fm(0x6a5a34), 0, 0, 0, false)); const rs = rngMaker(pid * 7 + 3);
@@ -955,7 +991,8 @@ function fLianeM(pid, H, sk) {
 }
 function syncForest(S) {
   const F = A.G.forestOf(S), m = A.G.dateOf(S.day).m, avail = id => A.G.buildTasks(S).all.some(x => x.id === id);
-  const sg = F.slots.map((o, k) => { const st = A.G.slotState(S, k); return st.st + ':' + o.sp + ':' + Math.round((st.g || 0) * 8) + ':' + (o.liane || 0) + ':' + (A.G.lianeReady(S, k) ? 1 : 0); }).join('|') + '|' + season + '|' + S.day + '|' + (avail('act-sauvages') ? 1 : 0) + (avail('act-champignons') ? 1 : 0) + '|' + (A.G.forestHealth(S).score);
+  const MS = A.G.mushSpots(S), MB = A.G.mushOf(S), FA = A.G.faunaOf(S);
+  const sg = F.slots.map((o, k) => { const st = A.G.slotState(S, k); return st.st + ':' + o.sp + ':' + Math.round((st.g || 0) * 8); }).join('|') + '|' + season + '|' + S.day + '|' + (avail('act-sauvages') ? 1 : 0) + '|' + MS.map(o => o.id).join(',') + '|' + Object.keys(FA).join(',') + '|' + MB.basket.length + '|' + Object.keys(MB.known).length;
   if (sg === fSig && gFor.children.length) return; fSig = sg;
   while (gFor.children.length) gFor.remove(gFor.children[0]); fBtns.forEach(o => o.el.remove()); fBtns = []; fAn = [];
   const sk = seasonKey(m), tc = sp => new T.Color(FSEA[season] || 0xffffff).multiply(new T.Color(FTINT[sp] || 0xffffff));
@@ -965,26 +1002,26 @@ function syncForest(S) {
   // arbres
   F.slots.forEach((o, k) => {
     const st = A.G.slotState(S, k), x = FCX + o.dx, z = FCZ + o.dz, y = hAt(x, z), g = new T.Group(); g.position.set(x, y, z);
-    if (st.st === 'grand' || st.st === 'jeune') { const sc = st.st === 'grand' ? 1.25 + (k % 3) * .16 : .22 + .75 * st.g; const isB = o.sp === 'bouleau', isH = o.sp === 'hetre', mm = dcMesh(st.st === 'jeune' ? 'jeune' : isB ? 'bouleau' : isH ? 'hetre' : 'chene', new T.MeshLambertMaterial({ vertexColors: true, color: tc(o.sp) })); mm.scale.setScalar(st.st === 'jeune' ? .35 + .65 * st.g : isB ? sc * .8 : isH ? sc * .85 : sc); mm.rotation.y = k * 1.7; g.add(mm); if (st.liane) g.add((() => { const l = fLianeM(st.liane, 4.2 * sc, sk); l.position.set(.1, 0, .1); return l; })()); }
+    if (st.st === 'grand' || st.st === 'jeune') { const sc = st.st === 'grand' ? 1.25 + (k % 3) * .16 : .22 + .75 * st.g; const isN = o.sp === 'noyer'; const isB = o.sp === 'bouleau', isH = o.sp === 'hetre', mm = dcMesh(st.st === 'jeune' ? 'jeune' : isB ? 'bouleau' : isH ? 'hetre' : 'chene', new T.MeshLambertMaterial({ vertexColors: true, color: tc(o.sp) })); mm.scale.setScalar(st.st === 'jeune' ? .35 + .65 * st.g : isB ? sc * .8 : isH ? sc * .85 : sc); mm.rotation.y = k * 1.7; g.add(mm); }
     else if (st.st === 'souche') g.add(fStumpM()); else g.add(fEmptyM());
     gFor.add(g);
-    const top = st.st === 'grand' ? 6.2 : st.st === 'jeune' ? 2.6 : 1.7; fBadge(st.st === 'grand' ? (A.G.lianeReady(S, k) ? '🍇' : '🌳') : st.st === 'jeune' ? '🌱' : st.st === 'souche' ? '🪵' : '➕', st.st === 'grand' ? A.G.TSP[o.sp].n : st.st === 'jeune' ? 'Jeune plant' : st.st === 'souche' ? 'Souche à replanter' : 'Replanter un arbre', [x, y + top, z], () => A.forestAct('tree', k));
+    if (st.st !== 'grand') { const top = st.st === 'jeune' ? 2.6 : 1.7; fBadge(st.st === 'jeune' ? '🌱' : st.st === 'souche' ? '🪵' : '➕', st.st === 'jeune' ? 'Jeune plant' : st.st === 'souche' ? 'Souche à replanter' : 'Replanter un châtaignier ou un noyer', [x, y + top, z], () => A.forestAct('tree', k)); }
   });
   [[-7, 9, 0.6], [11, -2, 2.2], [-2, -9, 4.1]].forEach(q => { const lg = dcMesh('tronc', dcHouseMat), gx = FCX + q[0], gz = FCZ + q[1]; lg.position.set(gx, hAt(gx, gz), gz); lg.rotation.y = q[2]; gFor.add(lg); });
-  // champignons et plantes sauvages
-  const MU = [[-3, -2], [5, 3], [-6, 7], [8, -6], [0, 8]], WL = [[3, -5], [-10, -2], [6, 9], [-4, -12], [10, 2]], showM = (m >= 7 && m <= 10) || m <= 0, ail = m >= 2 && m <= 4;
-  MU.forEach((q, i) => { if (!showM) return; const mm = fMushM(i % 2 ? 0xc83a2a : 0x8a5a34, i % 2 === 0 ? false : true); const x = FCX + q[0], z = FCZ + q[1]; mm.position.set(x, hAt(x, z), z); mm.scale.setScalar(1.4); gFor.add(mm); });
+  // plantes sauvages (décor) et vrais champignons du jour
+  const WL = [[3, -5], [-10, -2], [6, 9], [-4, -12], [10, 2]];
   WL.forEach((q, i) => { const w = fTuftM(['ail', 'ortie', 'fougere'][i % 3]); const x = FCX + q[0], z = FCZ + q[1]; w.position.set(x, hAt(x, z), z); w.scale.setScalar(1.3); gFor.add(w); });
-  if (showM && avail('act-champignons')) fBadge('🍄', 'Cueillir des champignons', [FCX + 1, hAt(FCX + 1, FCZ + 2) + 2.2, FCZ + 2], () => A.forestAct('champ'), -22);
+  MS.forEach(o => { if (!MSH[o.sp]) return; const mm = mkMush(o.sp, o.id), x = FCX + o.x, z = FCZ + o.z; mm.position.set(x, hAt(x, z) + .02, z); gFor.add(mm); fBadge('🍄', 'Un champignon : touche pour l’examiner', [x, hAt(x, z) + 1.9, z], () => A.forestAct('mush', o.id)); });
   if (avail('act-sauvages')) fBadge('🌿', 'Cueillir des plantes sauvages', [FCX - 1, hAt(FCX - 1, FCZ + 2) + 2.2, FCZ + 2], () => A.forestAct('sauv'), 22);
   fBadge('🔭', 'Observer la faune', [FCX, hAt(FCX, FCZ) + 3.4, FCZ - 2], () => A.forestAct('obs'));
   // faune du jour : les modèles Tripo, tirés au sort chaque jour
-  const kinds = ['chevreuil', 'renard', 'sanglier', 'herisson', 'belette'], rr = rngMaker(S.day * 17 + 5), pool = kinds.slice().sort(() => rr() - .5).slice(0, 3 + (rr() < .5 ? 1 : 0));
-  pool.forEach((kd, i) => { const g = mkWild(kd); g.scale.setScalar(DC['an_' + kd] ? 1 : ({ chevreuil: 1.25, sanglier: 1.3, renard: 1.5, belette: 1.8, herisson: 1.6 }[kd] || 1.3)); const a = rr() * 6.28, r = 4 + rr() * 7, x = FCX + Math.cos(a) * r, z = FCZ + Math.sin(a) * r; g.position.set(x, hAt(x, z), z); gFor.add(g); fAn.push({ g, tx: x, tz: z, w: rr() * 4, sp: kd === 'herisson' ? .35 : kd === 'belette' ? 1.6 : .9 }); });
-  { const ow = mkWild('chouette'); ow.scale.setScalar(DC.an_chouette ? 1.1 : 1.4); const q = F.slots[1], x = FCX + q.dx + .4, z = FCZ + q.dz; ow.position.set(x, hAt(x, z) + 5.2, z); gFor.add(ow); }
+  const kinds = ['chevreuil', 'renard', 'sanglier', 'herisson', 'belette'].filter(k => FA[k] === undefined), rr = rngMaker(S.day * 17 + 5), pool = kinds.slice().sort(() => rr() - .5).slice(0, 2), resid = Object.keys(FA).filter(k => k !== 'chouette');
+  const place = (kd, home) => { const g = mkWild(kd); g.scale.setScalar(DC['an_' + kd] ? 1 : ({ chevreuil: 1.25, sanglier: 1.3, renard: 1.5, belette: 1.8, herisson: 1.6 }[kd] || 1.3)); const a = rr() * 6.28, r = 4 + rr() * 7, x = FCX + Math.cos(a) * r, z = FCZ + Math.sin(a) * r; g.position.set(x, hAt(x, z), z); gFor.add(g); fAn.push({ g, tx: x, tz: z, w: rr() * 4, sp: kd === 'herisson' ? .35 : kd === 'belette' ? 1.6 : .9 }); };
+  pool.forEach(kd => place(kd)); resid.forEach(kd => place(kd));
+  if (FA.chouette !== undefined) { const ow = mkWild('chouette'); ow.scale.setScalar(DC.an_chouette ? 1.1 : 1.4); const q = F.slots[1], x = FCX + q.dx + .4, z = FCZ + q.dz; ow.position.set(x, hAt(x, z) + 5.2, z); gFor.add(ow); }
   // barre du bas : santé de la forêt et retour au jardin
-  if (!fbar) { fbar = document.createElement('div'); fbar.className = 'v3fbar'; fbar.innerHTML = '<span class="v3fchip"></span><button type="button" class="v3back">← Retour au jardin</button><button type="button" class="v3finfo" aria-label="Aide sur la forêt">?</button>'; wrap.appendChild(fbar); fbar.querySelector('.v3back').addEventListener('click', ev => { ev.stopPropagation(); V.exitForest(); }); fbar.querySelector('.v3finfo').addEventListener('click', ev => { ev.stopPropagation(); A.forestAct('info'); }); }
-  const h = A.G.forestHealth(S); fbar.querySelector('.v3fchip').textContent = '🌲 Santé de la forêt : ' + h.score + ' %';
+  if (!fbar) { fbar = document.createElement('div'); fbar.className = 'v3fbar'; fbar.innerHTML = '<span class="v3fchip"></span><button type="button" class="v3fchip" data-fb="basket" style="cursor:pointer">🧺 Panier</button><button type="button" class="v3fchip" data-fb="guide" style="cursor:pointer">📖 Guide</button><button type="button" class="v3fchip" data-fb="fauna" style="cursor:pointer">🐾 Animaux</button><button type="button" class="v3back">← Retour au jardin</button><button type="button" class="v3finfo" aria-label="Aide sur la forêt">?</button>'; wrap.appendChild(fbar); fbar.querySelector('.v3back').addEventListener('click', ev => { ev.stopPropagation(); V.exitForest(); }); fbar.querySelector('.v3finfo').addEventListener('click', ev => { ev.stopPropagation(); A.forestAct('info'); }); fbar.querySelectorAll('[data-fb]').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); A.forestAct(b.dataset.fb); })); }
+  fbar.querySelector('.v3fchip').textContent = '🍄 ' + Object.keys(MB.known).length + '/' + Object.keys(A.G.MUSH).length; fbar.querySelector('[data-fb="basket"]').textContent = '🧺 Panier (' + MB.basket.length + ')';
 }
 function updForest(dt, t) {
   fAn.forEach(a => { const g = a.g; if (a.w > 0) { a.w -= dt; return; } const dx = a.tx - g.position.x, dz = a.tz - g.position.z, d = Math.hypot(dx, dz); if (d < .4) { const ang = Math.random() * 6.28, r = 3 + Math.random() * 9; a.tx = FCX + Math.cos(ang) * r; a.tz = FCZ + Math.sin(ang) * r; a.w = 2 + Math.random() * 5; return; } const s = a.sp * dt; g.position.x += dx / d * s; g.position.z += dz / d * s; g.position.y = hAt(g.position.x, g.position.z) + Math.abs(Math.sin(t * 5 * a.sp)) * .04; g.rotation.y = Math.atan2(dx, dz); });

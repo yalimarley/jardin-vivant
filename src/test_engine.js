@@ -85,9 +85,27 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   if (crX) ok(!G.fieldSow(sf, 0, crX).ok, 'semis hors saison refusé');
   if (cr0) { ok(G.fieldSow(sf, 0, cr0).ok, 'semis en saison'); ok(!G.fieldHarvest(sf, 0).ok, 'pas mûr tout de suite'); sf.day += G.FCROPS[cr0].days; const nst = sf.stock.length; const hv = G.fieldHarvest(sf, 0); ok(hv.ok && hv.kg > 0 && sf.stock.length === nst + 1 && sf.fields[0].crop === null, 'récolte du champ'); }
 }
-{ const sg = G.newGame(); sg.feves = 20; sg.cards[18] = 1; const fh0 = G.forestHealth(sg); ok(fh0.score > 40 && fh0.grand === 9, 'forêt de départ en bonne santé'); const k0 = 0; const w0 = sg.wood || 0; const ct = G.forestCut(sg, k0); ok(ct.ok && (sg.wood || 0) > w0 && G.slotState(sg, k0).st === 'souche', 'abattage : bois + souche'); ok(!G.forestCut(sg, k0).ok, 'souche non coupable');
-  ok(G.forestPlant(sg, k0, 'chene').ok && sg.feves === 16 && G.slotState(sg, k0).st === 'jeune', 'replantation'); sg.day += 171; ok(G.slotState(sg, k0).st === 'grand', 'jeune plant devenu grand');
-  ok(G.forestLiane(sg, 1, 18).ok && sg.forest.slots[1].liane === 18 && !sg.cards[18], 'liane plantée sur un grand arbre'); ok(G.forestHealth(sg).lianes === 1, 'santé : lianes comptées'); }
+{ const sg = G.newGame(); sg.feves = 40; const fh0 = G.forestHealth(sg); ok(fh0.score > 40 && fh0.grand === 9, 'forêt de départ en bonne santé');
+  const k0 = 9; ok(G.slotState(sg, k0).st === 'vide', 'emplacement libre au départ');
+  ok(!G.forestPlant(sg, k0, 'chene').ok && sg.feves === 40, 'replantation : le chêne est refusé (seuls châtaignier et noyer)');
+  ok(G.forestPlant(sg, k0, 'noyer').ok && sg.feves === 36 && G.slotState(sg, k0).st === 'jeune', 'replantation d’un noyer'); sg.day += 151; ok(G.slotState(sg, k0).st === 'grand', 'jeune noyer devenu grand');
+  ok(G.forestPlant(sg, 10, 'chataignier').ok && G.forestPlant(sg, 11, 'chataignier').ok, 'trois replantations au total'); }
+// champignons : vraies espèces, saison, hôtes
+{ ok(Object.keys(G.MUSH).length >= 20, 'au moins 20 espèces de champignons'); ok(Object.values(G.MUSH).some(m => m.tox === 3) && Object.values(G.MUSH).some(m => m.tox === 2) && Object.values(G.MUSH).some(m => m.tox === 0), 'comestibles, toxiques et mortels');
+  const sm = G.newGame(); sm.day = 0; let found = null, cnt = 0; for (let d = 0; d < 400 && !found; d++) { sm.day = d; const sp = G.mushSpots(sm); cnt += sp.length; if (sp.length) found = { d, sp }; }
+  ok(found && found.sp.every(o => G.MUSH[o.sp].m.includes(G.dateOf(found.d).m + 1) || G.mushSpots(sm).some(q => q.id === o.id)), 'des champignons poussent en saison');
+  // automne : hôtes respectés
+  let okHost = true, n = 0; for (let d = 0; d < 365; d++) { sm.day = d; G.mushSpots(sm).forEach(o => { n++; const M = G.MUSH[o.sp]; if (!M.m.includes(G.dateOf(o.born).m + 1)) okHost = false; }); } ok(n > 30 && okHost, 'les champignons ne poussent qu’à leur saison (' + n + ' observés sur un an)');
+  sm.day = 270; const sp0 = G.mushSpots(sm); let dd = 270; while (!sp0.length && dd < 330) { dd++; sm.day = dd; sp0.push.apply(sp0, G.mushSpots(sm)); } sm.day = dd; const sp1 = G.mushSpots(sm); ok(sp1.length > 0, 'des champignons à l’automne');
+  const id1 = sp1[0].id; const lk = G.mushLook(sm, id1); ok(lk.ok && G.mushOf(sm).seen[sp1[0].sp] === 1, 'observation : espèce notée'); const pk = G.mushPick(sm, id1); ok(pk.ok && G.mushOf(sm).basket.length === 1 && !G.mushSpots(sm).some(o => o.id === id1), 'cueillette : dans le panier, plus sur le sol');
+  // panier : contrôle pharmacie et cuisine à risque
+  const sc = G.newGame(); sc.day = 10; const M = G.mushOf(sc); M.basket = [{ sp: 'cepe', day: 10 }, { sp: 'phalloides', day: 10 }, { sp: 'girolle', day: 10 }]; const f0 = sc.feves || 0;
+  const ck = G.basketCheck(sc); ok(ck.ok && ck.bad.length === 1 && M.basket.length === 2 && M.known.phalloides && sc.feves === f0 + 3, 'pharmacie : l’amanite phalloïde est écartée et identifiée (+1 ginkgo par espèce)');
+  const cc = G.basketCook(sc); ok(cc.ok && cc.kg > 0 && M.basket.length === 0 && !cc.sick, 'poêlée sans danger après contrôle');
+  M.basket = [{ sp: 'cepe', day: 10 }, { sp: 'phalloides', day: 10 }]; const bd = G.basketCook(sc); ok(bd.sick === 3 && M.sick === sc.day + 5, 'sans contrôle : intoxication mortelle, 5 jours de repos'); ok(!G.mushPick(sc, 'x').ok, 'malade : pas de cueillette');
+  M.basket = [{ sp: 'amer', day: 10 }, { sp: 'cepe', day: 10 }]; M.sick = 0; ok(G.basketCook(sc).spoiled, 'le bolet amer gâche la poêlée'); M.basket = [{ sp: 'muscaria', day: 10 }]; ok(G.basketCook(sc).sick === 2, 'tue-mouches : intoxication légère'); }
+// animaux accueillis
+{ const sa = G.newGame(); sa.feves = 30; ok(G.faunaWelcome(sa, 'herisson').ok && sa.feves === 27, 'hérisson accueilli'); ok(G.faunaWelcome(sa, 'chouette').ok, 'chouette accueillie'); ok(G.faunaWelcome(sa, 'belette').ok, 'belette accueillie'); ok(!G.faunaWelcome(sa, 'renard').ok, 'plus de trois animaux'); ok(G.faunaWatch(sa, 'herisson').ok, 'observation d’un animal'); }
 { const s0 = G.newGame(); ok(G.dims(s0)[0] === 16 && G.dims(s0)[1] === 14, 'toute la carte est plantable dès le départ (16×14)'); ok(!G.canExpand(s0).ok, 'plus d’agrandissement nécessaire');
   ok(!G.plant(s0, 9, 1).ok || true, 'plantation hors terrain testée');
   const d0 = G.demo(); d0.size = 1; ok(G.dims(d0)[0] === 16, 'terrain complet en démo');

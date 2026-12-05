@@ -128,6 +128,7 @@ window.addEventListener('pagehide', () => { if (CLOUD.sess && CLOUD.timer) cloud
 
 /* ---------- icônes ---------- */
 const IC = {
+  check: '<path d="M4 10.5l4 4 8-9"/>',
   snail: '<path d="M3 16h13M5 16c-1.5-4 .5-6 3-6M8 10c0-3 3-5 6-3s2 7-2 9M5 10V6M7.5 10V7"/>',
   fungus: '<path d="M3 11a7 6 0 0 1 14 0zM8 11v5h4v-5"/><path d="M6 8.5h.01M11 6.5h.01M13.5 8.5h.01"/>',
   jar: '<rect x="5" y="7" width="10" height="9.5" rx="2"/><path d="M6 7V5h8v2M8 11.5h4"/>',
@@ -687,11 +688,17 @@ function orderOk() {
 function gjRemain() { const g = agents.g; let n = TQ.length + (g && g.task ? 1 : 0), r = n * 5.2 + (g && g.away > 0 ? g.away : 0); if (window.V3D && V3D.fieldBusy && V3D.fieldBusy()) r = Math.max(r, 10); return Math.max(1, r / gSpeed()); }
 const TLAB = { water: 'arroser', harvest: 'récolter', prune: 'tailler', heal: 'soigner', compost: 'composter', mulch: 'pailler' };
 function pendI(i) { return TQ.some(t => t.i === i) || (agents.g && agents.g.task && agents.g.task.i === i); }
+const DONE = {}; let lastQueued = false;
+const FAILMSG = /^(Réserve|Plus de|Rien à)/;
 function queueTask(i, kind, fn) {
-  { const f0 = fn; fn = () => { f0(); try { if (window.V3D && V3D.burst) V3D.burst(kind, i); } catch (e) {} }; }
-  if (!charsLive || !walk.N || !$('garden')) { fn(); return true; }
+  lastQueued = false;
+  const live = charsLive && walk.N && $('garden');
+  if (!live) { const f0 = fn; fn = () => { f0(); try { if (window.V3D && V3D.burst) V3D.burst(kind, i); } catch (e) {} }; fn(); return true; }
+  /* en direct : l'effet s'applique à la fin du sablier, puis une icône « terminé » attend un clic (emojis + message) */
+  { const f0 = fn; fn = () => { const cap = TCAP = []; try { f0(); } finally { TCAP = null; } const c = S.grid[i]; if (cap.length && FAILMSG.test(cap[0])) { toast(cap[0]); return; } DONE[i] = { kind, msg: cap.join(' '), pid: c ? c.pid : -1 }; render(); }; }
   if (pendI(i)) return false;
   if (!orderOk()) return false;
+  lastQueued = true;
   TQ.push({ i, kind, fn, label: (GJ.pending && GJ.pending.label) || TLAB[kind] || kind, id: GJ.pending && GJ.pending.id }); GJ.pending = null; const g = agents.g; if (g && !g.task && !g.act) { g.path = []; g.pause = 0; } return true;
 }
 const TRIP = { sauvages: { dur: 7, msg: 'part cueillir des plantes sauvages en forêt' }, champignons: { dur: 8, msg: 'part chercher des champignons en forêt' }, bois: { dur: 6, msg: 'part ramasser du bois mort en forêt' }, glanage: { dur: 6, msg: 'part glaner dans le verger' } };
@@ -763,7 +770,7 @@ function tick(ts) {
 }
 function startChars() { if (animOn) return; animOn = true; try { if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {} charsLive = !window.__JV_INSTANT; requestAnimationFrame(tick); }
 
-const BD = { fbuy: ['#c9a13a', 'coin', 'Racheter ce champ'], fsow: ['#8a6a3a', 'straw', 'Semer ce champ'], fready: ['#d9a521', 'basket', 'Récolter ce champ'], limaces: ['#7a8a3a', 'snail', 'Soigner : limaces'], fongique: ['#a0527a', 'fungus', 'Soigner : maladie'], honey: ['#e0a21a', 'jar', 'Récolter le miel'], fleurs: ['#d9529e', 'basket', 'Cueillir les fleurs'], compost: ['#6a4e39', 'compost', 'Compost'], lawn: ['#6aa84f', 'mower', 'Tondre'], mfleurs: ['#d9529e', 'basket', 'Cueillir les fleurs de la prairie'], tform: ['#8a5a34', 'saw', 'Former une trogne'], cutok: ['#4f9a4a', 'prune', 'Bouture prête : à récupérer dans la serre'], fsauv: ['#6a9a3a', 'basket', 'Cueillir des plantes sauvages'], fchamp: ['#a0623a', 'basket', 'Cueillir des champignons'], trogne: ['#8a5a34', 'saw', 'Couper la trogne'], water: ['var(--water)', 'drop', 'Arroser'], harvest: ['var(--sun)', 'basket', 'Récolter'], prune: ['#7a5aa6', 'prune', 'Tailler'], mulch: ['#b08a4a', 'straw', 'Pailler'] };
+const BD = { done: ['#4f9a4a', 'check', 'Tâche terminée : touche pour voir le résultat'], fbuy: ['#c9a13a', 'coin', 'Racheter ce champ'], fsow: ['#8a6a3a', 'straw', 'Semer ce champ'], fready: ['#d9a521', 'basket', 'Récolter ce champ'], limaces: ['#7a8a3a', 'snail', 'Soigner : limaces'], fongique: ['#a0527a', 'fungus', 'Soigner : maladie'], honey: ['#e0a21a', 'jar', 'Récolter le miel'], fleurs: ['#d9529e', 'basket', 'Cueillir les fleurs'], compost: ['#6a4e39', 'compost', 'Compost'], lawn: ['#6aa84f', 'mower', 'Tondre'], mfleurs: ['#d9529e', 'basket', 'Cueillir les fleurs de la prairie'], tform: ['#8a5a34', 'saw', 'Former une trogne'], cutok: ['#4f9a4a', 'prune', 'Bouture prête : à récupérer dans la serre'], fsauv: ['#6a9a3a', 'basket', 'Cueillir des plantes sauvages'], fchamp: ['#a0623a', 'basket', 'Cueillir des champignons'], trogne: ['#8a5a34', 'saw', 'Couper la trogne'], water: ['var(--water)', 'drop', 'Arroser'], harvest: ['var(--sun)', 'basket', 'Récolter'], prune: ['#7a5aa6', 'prune', 'Tailler'], mulch: ['#b08a4a', 'straw', 'Pailler'] };
 const TREES = [[470, 120, .62, 1], [530, 142, .78, 2], [600, 172, .9, 3], [676, 214, 1, 4], [716, 262, .8, 5], [420, 104, .5, 6], [740, 310, .7, 7], [650, 150, .66, 8]];
 const LAWNS = [[80, 384], [152, 428], [232, 466], [326, 492], [524, 500], [612, 472], [690, 432], [728, 398]];
 function fieldJob(kind, ks) {
@@ -949,7 +956,7 @@ function renderGarden() {
   const byH = (a, b) => S.grid[a].health - S.grid[b].health, setM = new Set(okM.sort(byH).slice(0, Math.max(3, S.mats.paillage))), setC = new Set(okC.sort(byH).slice(0, Math.max(2, S.mats.compost * 2)));
   S.grid.forEach((cell, i) => { if (!cell || cell.treille || pendI(i)) return; const [cx, cy] = centers[i], p = P[cell.pid], tall = p.strate === 'Arbre' ? 80 : p.strate === 'Grimpante' ? 52 : p.strate === 'Arbuste' ? 42 : p.strate === 'Racine' ? 26 : 30;
     if (ui.strF && ui.strF !== p.strate) return;
-    const L = []; if (cell.water < 60) L.push(['water', cell.water < 30 ? 1 : 0]); if (cell.sick) L.push([cell.sick.k, 1]); if (cell.ready) L.push(['harvest', 0]); if (G.needsPrune(S, cell)) L.push(['prune', 0]); if (setM.has(i)) L.push(['mulch', 0]); if (setC.has(i)) L.push(['compost', 0]); L.splice(4);
+    const L = []; if (DONE[i] && DONE[i].pid === cell.pid) L.push(['done', 0]); else delete DONE[i]; if (cell.water < 60) L.push(['water', cell.water < 30 ? 1 : 0]); if (cell.sick) L.push([cell.sick.k, 1]); if (cell.ready) L.push(['harvest', 0]); if (G.needsPrune(S, cell)) L.push(['prune', 0]); if (setM.has(i)) L.push(['mulch', 0]); if (setC.has(i)) L.push(['compost', 0]); L.splice(4);
     L.forEach(([kd, urg], k) => { h += badge(kd, cx + (L.length === 1 ? 0 : (k % 2 ? 15 : -15)), cy - tall - Math.floor(k / 2) * 25, urg, i, k); }); });
   S.grid.forEach((cell, i) => { if (cell && cell.furn === 'ruche' && G.honeyReady(S, i)) { const [cx, cy] = centers[i]; h += badge('honey', cx, cy - 58, 1, i, 0); } if (cell && cell.furn === 'prairie' && centers[i] && G.flReady(S, i)) { const [cx, cy] = centers[i]; h += badge('fleurs', cx, cy - 50, 1, i, 0); } });
   h += '</g>';
@@ -1809,28 +1816,63 @@ function fieldDo(what, k, c) {
 
 /* ---------- la forêt ---------- */
 function forestAct(kind, k) {
-  if (kind === 'champ') { openAct('champignons'); return; }
   if (kind === 'sauv') { openAct('sauvages'); return; }
   if (kind === 'obs') { openCam(); return; }
   if (kind === 'info') { forestInfo(); return; }
-  if (kind === 'tree') openTree(k);
+  if (kind === 'tree') { openTree(k); return; }
+  if (kind === 'mush') { openMush(k); return; }
+  if (kind === 'basket') { openBasket(); return; }
+  if (kind === 'guide') { openGuide(); return; }
+  if (kind === 'fauna') { openFauna(); return; }
+  if (kind === 'animal') { openAnimal(k); return; }
 }
 function forestRefresh() { save(); render(); if (window.V3D && V3D.forestRefresh) V3D.forestRefresh(); }
+const TOXL = ['Comestible', 'Immangeable', 'Toxique', 'Mortel'], TOXC = ['#3f8a3a', '#9a7a2a', '#c0602a', '#b02020'], MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+function monthsTxt(ms) { return ms.map(m => MOIS[m - 1]).join(', '); }
+function mushVerdict(M) { return '<span class="k" style="display:inline-block;padding:2px 9px;border-radius:9px;background:' + TOXC[M.tox] + ';color:#fff;font-weight:700">' + (M.tox === 0 ? 'Comestible' : M.tox === 1 ? 'Immangeable (amer)' : M.tox === 2 ? 'Toxique' : 'Mortel') + '</span>'; }
+const MUSH_WARN = '<p class="note-p" style="font-size:.85em;opacity:.8">Dans la vraie vie, ne mange jamais un champignon sans l’avoir fait contrôler par un pharmacien ou une association de mycologie. Une seule erreur peut être mortelle.</p>';
 function forestInfo() {
-  const h = G.forestHealth(S);
-  modal('Gérer la forêt', '<p class="note-p">La forêt est une clairière entretenue par ton jardinier. Elle donne du bois pour la cheminée, des champignons, des plantes sauvages et abrite la faune.</p><div class="sk-stats"><div><b>' + h.score + ' %</b><span>Santé</span></div><div><b>' + h.grand + '/' + h.total + '</b><span>Grands arbres</span></div><div><b>' + h.species + '</b><span>Essences</span></div><div><b>' + h.lianes + '</b><span>Lianes</span></div></div><p class="note-p"><b>Bois :</b> abats un grand arbre, ça donne des bûches et la souche rejette.<br><b>Replantation :</b> sur une souche ou un emplacement vide, un jeune plant coûte ' + G.FOREST_PLANT + ' ginkgos et met plusieurs mois à grandir.<br><b>Lianes :</b> plante une liane de ta réserve au pied d’un grand arbre : elle nourrit la faune, et donne des fruits selon la saison.<br><b>Équilibre :</b> garde une forêt variée, avec des arbres de tous âges, des lianes et du bois mort. Si tu coupes trop, la santé baisse.</p>');
+  const h = G.forestHealth(S), B = G.mushOf(S), kn = Object.keys(B.known).length;
+  modal('La forêt', '<p class="note-p">Un coin de forêt à observer, loin du jardin. On y vient surtout pour <b>chercher des champignons</b> : ils poussent selon la saison, la pluie et l’arbre sous lequel ils vivent.</p><div class="sk-stats"><div><b>' + kn + '/' + Object.keys(G.MUSH).length + '</b><span>Espèces identifiées</span></div><div><b>' + h.grand + '/' + h.total + '</b><span>Grands arbres</span></div><div><b>' + Object.keys(G.faunaOf(S)).length + '/' + G.FOREST_MAXFAUNA + '</b><span>Animaux accueillis</span></div><div><b>' + B.basket.length + '</b><span>Dans le panier</span></div></div><p class="note-p"><b>Cueillette :</b> touche un 🍄 pour voir à quoi il ressemble. Tu peux le noter dans ton carnet, ou le cueillir. Au retour, fais contrôler le panier à la pharmacie : les toxiques sont écartés et tu apprends à les reconnaître.<br><b>Replantation :</b> quelques châtaigniers et noyers seulement (' + G.FOREST_MAXPLANT + ' au plus), ' + G.FOREST_PLANT + ' ginkgos le jeune plant.<br><b>Animaux :</b> tu peux en accueillir ' + G.FOREST_MAXFAUNA + ' au plus, quand la forêt leur convient.</p>' + MUSH_WARN);
+}
+function openMush(id) {
+  const o = G.mushSpots(S).find(q => q.id === id); if (!o) { toast('Il a disparu : il n’a pas tenu plus de quelques jours.'); forestRefresh(); return; }
+  const M = G.MUSH[o.sp], B = G.mushOf(S), kn = !!B.known[o.sp], sick = B.sick > S.day;
+  let h = '<ul class="note-p" style="margin:.2em 0 .6em 1.1em;padding:0">' + M.t.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>';
+  if (kn) h = '<p class="note-p"><b>' + esc(M.n) + '</b> <i>(' + esc(M.lat) + ')</i> ' + mushVerdict(M) + '</p>' + h + '<p class="note-p">' + esc(M.info) + (M.twin.length ? '<br><b>Sosies :</b> ' + M.twin.map(t => G.MUSH[t].n.toLowerCase()).join(', ') + '.' : '') + '</p>';
+  else h = '<p class="note-p">Tu ne l’as jamais fait identifier. Regarde bien :</p>' + h + '<p class="note-p">Tu peux le <b>noter dans ton carnet</b>, ou le <b>cueillir</b> et faire contrôler ton panier à la pharmacie.</p>';
+  h += '<div class="acts" style="justify-content:flex-start"><button type="button" class="btn primary" data-act="mush-pick" data-id="' + id + '"' + (sick ? ' disabled' : '') + '>Cueillir</button><button type="button" class="btn" data-act="mush-look" data-id="' + id + '">Noter dans le carnet</button></div>' + (sick ? '<p class="note-p">Tu te remets d’une intoxication : plus de cueillette jusqu’au jour ' + B.sick + '.</p>' : '') + MUSH_WARN;
+  modal(kn ? M.n : 'Un champignon inconnu', h);
+}
+function openBasket() {
+  const B = G.mushOf(S), L = G.basketSummary(S); let h;
+  if (!L.length) h = '<p class="note-p">Ton panier est vide. Cherche des 🍄 en forêt.</p>';
+  else h = '<div class="kit">' + L.map(r => { const M = G.MUSH[r.sp]; return '<div class="ing"><span><b>' + (r.known ? esc(M.n) : 'Champignon inconnu') + '</b> <span class="k">× ' + r.n + '</span>' + (r.known ? ' ' + mushVerdict(M) : '<br><span class="k">' + esc(M.t[0]) + '</span>') + '</span></div>'; }).join('') + '</div><div class="acts" style="justify-content:flex-start"><button type="button" class="btn primary" data-act="basket-check">Faire contrôler à la pharmacie (gratuit)</button><button type="button" class="btn" data-act="basket-cook">Cuisiner sans contrôle</button></div><p class="note-p"><b>Pharmacie :</b> les toxiques sont écartés, les espèces sont identifiées (+1 ginkgo par nouvelle espèce).<br><b>Sans contrôle :</b> si une seule espèce toxique se cache dans le panier, c’est l’intoxication : jusqu’à 5 jours de repos.</p>';
+  modal('Panier de champignons', h + MUSH_WARN);
+}
+function openGuide() {
+  const keys = Object.keys(G.MUSH), B = G.mushOf(S), seen = keys.filter(k => B.seen[k] || B.known[k]);
+  let h = '<p class="note-p">' + Object.keys(B.known).length + ' espèces identifiées sur ' + keys.length + '. Les fiches s’ouvrent quand tu fais contrôler ta cueillette.</p>';
+  h += seen.length ? '<div class="kit">' + seen.map(k => { const M = G.MUSH[k], kn = !!B.known[k]; return '<div class="ing" style="display:block"><b>' + (kn ? esc(M.n) : 'Espèce notée, à identifier') + '</b>' + (kn ? ' <i class="k">' + esc(M.lat) + '</i> ' + mushVerdict(M) : '') + '<br><span class="k">' + M.t.map(esc).join(' ') + '</span>' + (kn ? '<br><span class="k"><b>Saison :</b> ' + monthsTxt(M.m) + ' · <b>Vit près de :</b> ' + M.h.map(x => ({ pre: 'prairie et lisière', bois: 'bois mort', any: 'sol de la forêt' }[x] || (G.TSP[x] ? G.TSP[x].n.toLowerCase() : x))).join(', ') + '<br>' + esc(M.info) + '</span>' : '') + '</div>'; }).join('') + '</div>' : '<p class="note-p">Tu n’as encore rien noté. Touche un 🍄 en forêt.</p>';
+  modal('Guide des champignons', h + MUSH_WARN);
+}
+function openFauna() {
+  const f = G.faunaOf(S), n = Object.keys(f).length;
+  modal('Accueillir des animaux', '<p class="note-p">' + n + ' sur ' + G.FOREST_MAXFAUNA + ' animaux accueillis. Un refuge coûte quelques ginkgos (tu en as ' + (S.feves || 0) + ').</p><div class="kit">' + Object.keys(G.ANI).map(k => { const a = G.ANI[k], inn = f[k] !== undefined, ok = !a.need || a.need(S); return '<div class="ing"><span><b>' + a.n + '</b> <span class="k">· ' + (inn ? 'installé' : a.cost + ' ginkgos') + '</span><br><span class="k">' + esc(inn ? a.fact : a.why) + '</span></span>' + (inn ? '<button type="button" class="btn sm" data-act="fauna-watch" data-k="' + k + '">Observer</button>' : '<button type="button" class="btn sm primary" data-act="fauna-welcome" data-k="' + k + '"' + (ok && n < G.FOREST_MAXFAUNA && (S.feves || 0) >= a.cost ? '' : ' disabled') + '>Accueillir</button>') + '</div>'; }).join('') + '</div>');
+}
+function openAnimal(k) {
+  const a = G.ANI[k]; if (!a) return; modal(a.n, '<p class="note-p">' + esc(a.fact) + '</p><div class="acts" style="justify-content:flex-start"><button type="button" class="btn primary" data-act="fauna-watch" data-k="' + k + '">L’observer</button></div>');
 }
 function openTree(k) {
   const o = G.forestOf(S).slots[k], st = G.slotState(S, k), sp = o.sp && G.TSP[o.sp]; let h = '';
+  const hosted = sp ? Object.keys(G.MUSH).filter(m => G.MUSH[m].h.includes(o.sp)) : [], B = G.mushOf(S);
   if (st.st === 'grand') {
-    h += '<p class="note-p"><b>' + sp.n + '</b> adulte' + (o.liane ? ' · liane : ' + P[o.liane].name : '') + '.</p>';
-    if (G.lianeReady(S, k)) h += '<div class="acts" style="justify-content:flex-start"><button type="button" class="btn primary" data-act="tree-harvest" data-k="' + k + '">Cueillir les fruits de ' + esc(P[o.liane].name.toLowerCase()) + '</button></div>';
-    if (!o.liane) { const ch = G.lianeChoices(S); h += '<h3 class="gj-h">Ajouter une liane</h3>' + (ch.length ? '<div class="kit">' + ch.map(pid => '<div class="ing"><span><b>' + esc(P[pid].name) + '</b> <span class="k">· ×' + S.cards[pid] + '</span></span><button type="button" class="btn sm primary" data-act="tree-liane" data-k="' + k + '" data-pid="' + pid + '">Planter au pied</button></div>').join('') + '</div>' : '<p class="note-p">Il te faut une carte de liane (vigne, glycine, passiflore…) dans ta réserve. Ouvre des boosters ou bouture-en.</p>'); }
-    h += '<h3 class="gj-h">Bois</h3><p class="note-p">Abattre donne ' + (sp.wood + (G.skillList(S).find(x => x.k === 'trogne').lv >= 2 ? 1 : 0)) + ' bûches et du paillage. La souche rejette, tu pourras replanter. ' + (o.liane ? '<b>La liane sera perdue.</b> ' : '') + 'Santé actuelle : ' + G.forestHealth(S).score + ' %.</p><div class="acts" style="justify-content:flex-start"><button type="button" class="btn" data-act="tree-cut" data-k="' + k + '">Abattre pour le bois</button></div>';
+    h += '<p class="note-p"><b>' + sp.n + '</b> adulte' + (o.pl ? ' (replanté)' : '') + '. Ses racines vivent en symbiose avec des champignons : <b>' + hosted.length + ' espèces</b> peuvent pousser à son pied' + (hosted.filter(m => B.known[m]).length ? ', dont ' + hosted.filter(m => B.known[m]).map(m => G.MUSH[m].n.toLowerCase()).join(', ') : '') + '.</p><p class="note-p">Un grand arbre se laisse vivre : ici, on observe et on cueille, on ne coupe pas.</p>';
     modal(sp.n, h);
   } else if (st.st === 'jeune') { modal('Jeune ' + sp.n.toLowerCase(), '<p class="note-p">Planté il y a ' + (S.day - o.day) + ' jours : il est à ' + Math.round(st.g * 100) + ' % de sa croissance. Encore ' + Math.max(1, Math.ceil(sp.days * (1 - st.g))) + ' jours avant d’être un grand arbre.</p><div class="bar"><i style="width:' + Math.round(st.g * 100) + '%"></i></div>'); }
   else {
-    h += '<p class="note-p">' + (st.st === 'souche' ? 'Une souche rejette ici : tu peux la laisser en bois mort pour les insectes, ou replanter un grand arbre.' : 'Un emplacement vide : plante un arbre de forêt.') + ' <b>' + G.FOREST_PLANT + ' ginkgos</b> le jeune plant · tu en as ' + (S.feves || 0) + '.</p><div class="kit">' + Object.keys(G.TSP).map(s => '<div class="ing"><span><b>' + G.TSP[s].n + '</b> <span class="k">· ' + G.TSP[s].days + ' jours · ' + G.TSP[s].wood + ' bûches</span></span><button type="button" class="btn sm primary" data-act="tree-plant" data-k="' + k + '" data-sp="' + s + '"' + ((S.feves || 0) >= G.FOREST_PLANT ? '' : ' disabled') + '>Planter</button></div>').join('') + '</div>';
+    const used = G.forestOf(S).slots.filter(q => q.pl).length;
+    h += '<p class="note-p">' + (st.st === 'souche' ? 'Une souche rejette ici : le bois mort abrite champignons et insectes.' : 'Un emplacement vide.') + ' Tu peux y replanter un <b>châtaignier</b> ou un <b>noyer</b> (' + used + '/' + G.FOREST_MAXPLANT + ' replantés). <b>' + G.FOREST_PLANT + ' ginkgos</b> le jeune plant · tu en as ' + (S.feves || 0) + '.</p><div class="kit">' + G.PLANTABLE.map(s => '<div class="ing"><span><b>' + G.TSP[s].n + '</b> <span class="k">· ' + G.TSP[s].days + ' jours pour devenir grand</span></span><button type="button" class="btn sm primary" data-act="tree-plant" data-k="' + k + '" data-sp="' + s + '"' + ((S.feves || 0) >= G.FOREST_PLANT && used < G.FOREST_MAXPLANT ? '' : ' disabled') + '>Planter</button></div>').join('') + '</div>';
     modal(st.st === 'souche' ? 'Souche à replanter' : 'Replanter un arbre', h);
   }
 }
@@ -2002,7 +2044,7 @@ function openPlantInfo(k) {
 document.addEventListener('input', e => { if (e.target.id === 'hq' || e.target.id === 'hplay' || e.target.id === 'hedible') { hLimit = 60; $('hlist').innerHTML = herbHtml(); } });
 
 /* ---------- actions ---------- */
-let tt; function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 3400); }
+let tt, TCAP = null; function toast(msg) { if (TCAP) { TCAP.push(msg); return; } const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 3400); }
 function vsize() { const r = $('garden') && $('garden').getBoundingClientRect(), z = view.z; if (r && r.width > 50 && r.height > 50) { const a = r.width / r.height; if (a >= 760 / 460) { const h = 460 / z; return { w: h * a, h }; } const w = 760 / z; return { w, h: w / a }; } return { w: 760 / z, h: (PHONE() ? 880 : 460) / z }; }
 function applyView() {
   const svg = $('garden'); if (!svg) return; view.z = clamp(isFinite(view.z) ? view.z : 1, camMin(), CAM.zoomMax); const { w, h } = vsize();
@@ -2220,7 +2262,8 @@ document.addEventListener('click', e => {
   const lwEl = e.target.closest('.lawn'); if (lwEl && !b) { lawnClick(+lwEl.dataset.k, lwEl); return; }
   if (b) { const i = +b.dataset.i, kd = b.dataset.badge; let done = false;
     const pos = badgePos(b);
-    if (kd === 'water') done = cellAct('water', i);
+    if (kd === 'done') done = true;
+    else if (kd === 'water') done = cellAct('water', i);
     else if (kd === 'harvest') done = cellAct('harvest', i);
     else if (kd === 'prune') done = cellAct('prune', i);
     else if (kd === 'limaces' || kd === 'fongique') done = cellAct('heal', i, kd === 'limaces' ? 'Limaces ramassées.' : 'Parties malades retirées.');
@@ -2228,6 +2271,8 @@ document.addEventListener('click', e => {
     else if (kd === 'honey') { const h2 = G.harvestHoney(S, i); done = h2.ok; if (done) toast('+' + fmt(h2.kg, 1) + ' kg de miel au garde-manger.'); }
     else if (kd === 'compost') done = cellAct('compost', i);
     else if (kd === 'mulch') done = cellAct('mulch', i);
+    if (kd === 'done') { const d0 = DONE[i]; if (d0) { delete DONE[i]; done = true; const kk = d0.kind === 'heal' ? (/Limaces/.test(d0.msg) ? 'limaces' : 'fongique') : d0.kind; popBurst(kk, b); if (d0.msg) toast(d0.msg); render(); flyIcon(kk, pos); try { if (window.V3D && V3D.burst) V3D.burst(d0.kind, i); } catch (e) {} } else render(); return; }
+    if (done && lastQueued) { lastQueued = false; render(); return; }
     if (done) popBurst(kd, b); render(); if (done) { flyIcon(kd, pos); try { if (window.V3D && V3D.burst && (kd === 'honey' || kd === 'fleurs')) V3D.burst(kd, i); } catch (e) {} } return; }
   const cell = e.target.closest('.cell'); if (cell) { clickCell(+cell.dataset.i); return; }
   const a = e.target.closest('[data-act]'); if (!a) return;
@@ -2357,10 +2402,13 @@ document.addEventListener('click', e => {
     case 'gj-spade': closeModal(); ui.tool = 'spade'; ui.mode = null; ui.spade = null; ui.mvFrom = -1; ui.delPending = -1; render(); openSpade(); break;
     case 'gj-plant': { const pid = +a.dataset.pid, ps = planSlots(pid); if (!ps.n) { toast(ps.why); break; } closeModal(); ui.tool = 'select'; ui.mode = { type: 'plant', pid }; render(); toast('Choisis un emplacement : ' + ps.n + ' possible' + (ps.n > 1 ? 's' : '') + '.'); break; }
     case 'gj-task': { const tk = G.buildTasks(S).all.find(x => x.id === a.dataset.id); if (!tk) { closeModal(); break; } if (a.classList.contains('gj-pend')) break; GJ.pending = { id: tk.id, label: tk.label }; const phys = ['water', 'harvest', 'heal', 'prune', 'mulch', 'mow', 'lawn', 'fleurs', 'honey', 'trogne', 'scare'].includes(tk.act.type); if (!phys) closeModal(); doTask(a.dataset.id); if (phys) { closeModal(); setTimeout(() => { if (gBusyNow() && !layerAlive('.gj')) openGardener(); }, 120); } break; }
-    case 'tree-cut': { const r = G.forestCut(S, +a.dataset.k); closeModal(); toast(r.ok ? r.name + ' abattu : +' + r.wood + ' bûches.' + (r.warn ? ' ' + r.warn : '') : r.msg); forestRefresh(); break; }
     case 'tree-plant': { const r = G.forestPlant(S, +a.dataset.k, a.dataset.sp); closeModal(); toast(r.ok ? r.name + ' planté.' : r.msg); forestRefresh(); break; }
-    case 'tree-liane': { const r = G.forestLiane(S, +a.dataset.k, +a.dataset.pid); closeModal(); toast(r.ok ? r.name + ' plantée au pied de l’arbre.' : r.msg); forestRefresh(); break; }
-    case 'tree-harvest': { const r = G.lianeHarvest(S, +a.dataset.k); closeModal(); toast(r.ok ? '+' + fmt(r.kg, 1) + ' kg de ' + r.name.toLowerCase() + ' au garde-manger.' : r.msg); forestRefresh(); break; }
+    case 'mush-look': { const r = G.mushLook(S, a.dataset.id); closeModal(); toast(r.ok ? 'Noté dans ton carnet (+3 XP). Fais-le identifier à la pharmacie pour connaître son nom.' : r.msg); forestRefresh(); break; }
+    case 'mush-pick': { const r = G.mushPick(S, a.dataset.id); closeModal(); toast(r.ok ? 'Dans le panier (' + G.mushOf(S).basket.length + '). Fais-le contrôler avant de le cuisiner.' : r.msg); forestRefresh(); break; }
+    case 'basket-check': { const r = G.basketCheck(S); closeModal(); if (!r.ok) { toast(r.msg); break; } forestRefresh(); const nm = r.bad.length ? Array.from(new Set(r.bad)).map(k => G.MUSH[k]) : []; modal('Contrôle à la pharmacie', '<p class="note-p">' + r.good.length + ' champignon' + (r.good.length > 1 ? 's' : '') + ' comestible' + (r.good.length > 1 ? 's' : '') + ' gardé' + (r.good.length > 1 ? 's' : '') + (r.gink ? ' · +' + r.gink + ' ginkgo' + (r.gink > 1 ? 's' : '') + ' pour ' + r.fresh.length + ' nouvelle' + (r.fresh.length > 1 ? 's' : '') + ' espèce' + (r.fresh.length > 1 ? 's' : '') : '') + '.</p>' + (nm.length ? '<p class="note-p"><b>Écartés :</b></p><div class="kit">' + nm.map(M => '<div class="ing" style="display:block"><b>' + esc(M.n) + '</b> ' + mushVerdict(M) + '<br><span class="k">' + esc(M.info) + '</span></div>').join('') + '</div>' : '<p class="note-p">Aucun champignon dangereux dans ton panier.</p>') + '<div class="acts" style="justify-content:flex-start"><button type="button" class="btn primary" data-act="basket-cook">Cuisiner les bons</button></div>'); break; }
+    case 'basket-cook': { const r = G.basketCook(S); closeModal(); if (!r.ok) { toast(r.msg); break; } forestRefresh(); if (r.sick) modal(r.sick === 3 ? 'Hospitalisation' : 'Intoxication', '<p class="note-p">' + (r.sick === 3 ? 'Un champignon mortel se cachait dans la poêlée (' + r.bad.map(k => G.MUSH[k].n.toLowerCase()).join(', ') + '). Tu es hospitalisé : plus de cueillette pendant ' + r.days + ' jours.' : 'Un champignon toxique se cachait dans la poêlée (' + r.bad.map(k => G.MUSH[k].n.toLowerCase()).join(', ') + '). Tu te reposes ' + r.days + ' jours.') + '</p><p class="note-p"><b>À retenir :</b> en vrai, fais toujours contrôler ta cueillette. Ce n’est pas un jeu, et il n’y a pas de seconde chance.</p>'); else if (r.spoiled) toast('Un bolet amer a gâché toute la poêlée.'); else toast('Poêlée : ' + fmt(r.kg, 2) + ' kg de champignons (' + r.names.join(', ').toLowerCase() + ').'); break; }
+    case 'fauna-welcome': { const r = G.faunaWelcome(S, a.dataset.k); if (r.ok) { toast(r.name + ' s’installe dans la forêt.'); forestRefresh(); openFauna(); } else toast(r.msg); break; }
+    case 'fauna-watch': { const r = G.faunaWatch(S, a.dataset.k); closeModal(); toast(r.ok ? (r.again ? 'Tu l’as déjà observé aujourd’hui.' : 'Observation notée : +4 XP.') : 'Il n’est pas là.'); forestRefresh(); break; }
     case 'field-buy': { const r = G.fieldBuy(S, +a.dataset.k); toast(r.ok ? 'Champ racheté ! Tu peux le semer.' : r.msg); closeModal(); save(); render(); break; }
     case 'field-sow': { closeModal(); fieldDo('sow', +a.dataset.k, a.dataset.c); break; }
     case 'gj-help': { const k = a.dataset.k; if (!gBusyNow() || GJ.helpers[k]) break; GJ.helpers[k] = 1; S.help = (S.help && S.help.day === S.day) ? S.help : { day: S.day, by: [] }; S.help.by.push(k); toast('Un coup de main : le jardinier va ' + Math.round(gSpeed() * 10) / 10 + ' fois plus vite.'); closeModal(); openGardener(); break; }
@@ -2455,7 +2503,7 @@ const trace = (function initTrace() {
   wrap.addEventListener('click', e => { if (performance.now() < swallow) { e.stopPropagation(); e.preventDefault(); } }, true);
   return { gridAt, vertexClient, startVertex };
 })();
-window.__jv = { fieldJob, openAtelier: () => openAtelier(), openSerre: t => openSerre(t), openHouse: t => openHouse(t), cardHtml: (id, o) => cardHtml(P[id], o || {}), openGardener: () => openGardener(), openMg: id => openMg(id), openMgList: () => openMgList(), openLearn: () => openLearn(), openQuiz: id => openQuiz(id), openAct: id => openAct(id), openAlbum: () => openAlbum(), cookAnim: (r, p) => cookAnim(r, p), ag: () => { const g = agents.g; return { p: g.path.length, act: g.act, aT: +(g.actT||0).toFixed(1), pause: +(g.pause||0).toFixed(1), tq: TQ.length, node: g.node, arr: g.arr }; }, enterVisit: r => enterVisit(r), endVisit: () => endVisit(), tq: () => ({ n: TQ.length, live: charsLive, anim: animOn, g: agents.g && { act: agents.g.act, task: !!agents.g.task, path: agents.g.path.length, pause: agents.g.pause, actT: agents.g.actT, el: !!agents.g.el, conn: !!(agents.g.el && agents.g.el.isConnected), ring: walk.ring && walk.ring.length } }), G, ui, cam, trace, CAM, view: () => view, state: () => S, flush() { G.flushPlantQueue(S); PQ.job = null; save(); render(); } };
+window.__jv = { flushTasks, fieldJob, openAtelier: () => openAtelier(), openSerre: t => openSerre(t), openHouse: t => openHouse(t), cardHtml: (id, o) => cardHtml(P[id], o || {}), openGardener: () => openGardener(), openMg: id => openMg(id), openMgList: () => openMgList(), openLearn: () => openLearn(), openQuiz: id => openQuiz(id), openAct: id => openAct(id), openAlbum: () => openAlbum(), cookAnim: (r, p) => cookAnim(r, p), ag: () => { const g = agents.g; return { p: g.path.length, act: g.act, aT: +(g.actT||0).toFixed(1), pause: +(g.pause||0).toFixed(1), tq: TQ.length, node: g.node, arr: g.arr }; }, enterVisit: r => enterVisit(r), endVisit: () => endVisit(), tq: () => ({ n: TQ.length, live: charsLive, anim: animOn, g: agents.g && { act: agents.g.act, task: !!agents.g.task, path: agents.g.path.length, pause: agents.g.pause, actT: agents.g.actT, el: !!agents.g.el, conn: !!(agents.g.el && agents.g.el.isConnected), ring: walk.ring && walk.ring.length } }), G, ui, cam, trace, CAM, view: () => view, state: () => S, flush() { G.flushPlantQueue(S); PQ.job = null; save(); render(); } };
 if (!(window.V3D && V3D.mount)) document.querySelectorAll('[data-act="view3d"],[data-act="tool-spade"]').forEach(b => b.remove()); else V3D.mount({ forestAct: (kind, k) => forestAct(kind, k), pendI: i => pendI(i), waterSpot: id => waterSpot(id), furnTap: (x, z, b) => furnTap(x, z, b), rotSpot: (id, da, fin) => rotSpot(id, da, fin), openSpot: id => openSpot(id), spadeTap: (x, z, a, b) => spadeTap(x, z, a, b), toast: m => toast(m), S: () => S, P, G, STR, ui: () => ui, agents, walk: () => walk, svg: () => $('garden'), leafColor, dims: () => G.dims(S), rerender: () => render(), openHouse: () => openHouse(), openSerre: () => openSerre(), openGardener: () => openGardener(), openGardener: () => openGardener(), openAtelier: () => openAtelier(), mowAll: () => { const r = []; for (let k = 0; k < G.LAWN_N; k++) if (G.lawnReady(S, k)) r.push(k); if (r.length) fieldJob('mow', r); else toast('L’herbe repousse : rien à tondre pour l’instant.'); }, collect: () => collectAtelier(), spadeCands: () => (ui.tool === 'spade' && ui.spade) ? G.spotCands(S, ui.spade.t, ui.spade.n, V3D.dims()) : [], dogScare: i => { const r = G.dogScareWild(S, i); if (r.ok) { toast('Le chien a fait fuir le ' + G.WILD[r.k].n + ' !'); save(); render(); } else if (r.fail) toast('Le chien aboie, mais le ' + G.WILD[r.k].n + ' ne bouge pas : effarouche-le toi-même !'); }, scare: i => { const w = (S.wilds || [])[i]; if (!w) return; if (w.scared || w.done) { toast('Il est déjà parti.'); return; } if (G.WILD[w.k] && G.WILD[w.k].good) { toast('Ce visiteur est le bienvenu : le hérisson mange les limaces.'); return; } const r = G.scareWild(S, i); if (r.ok) { toast('Tu as fait fuir le ' + G.WILD[r.k].n + '.'); save(); render(); } } });
 catchUp(); claimDaily(); render(); startChars(); calNote(); gardenerMaybeCreate();
 if (LIVE) { const tickDay = () => { if (!VIS && S.day < realDay() && catchUp()) { claimDaily(); $('layer').innerHTML = ''; render(); } }; setInterval(tickDay, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tickDay(); }); }

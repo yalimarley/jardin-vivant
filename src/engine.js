@@ -397,8 +397,9 @@ function make(P) {
   const FSLOTS = [[-9, -4], [-5, -10], [2, -12], [9, -9], [13, -2], [12, 6], [7, 12], [-1, 13], [-8, 10], [-13, 3], [-16, -6], [16, 11]];
   const TSP = {
     chene: { n: 'Chêne', days: 170, wood: 7 }, hetre: { n: 'Hêtre', days: 150, wood: 6 }, charme: { n: 'Charme', days: 120, wood: 5 },
-    chataignier: { n: 'Châtaignier', days: 140, wood: 6 }, bouleau: { n: 'Bouleau', days: 90, wood: 3 }
+    chataignier: { n: 'Châtaignier', days: 140, wood: 6 }, bouleau: { n: 'Bouleau', days: 90, wood: 3 }, noyer: { n: 'Noyer', days: 150, wood: 4 }
   };
+  const PLANTABLE = ['chataignier', 'noyer'], FOREST_MAXPLANT = 6;
   const FOREST_PLANT = 4, LIANE_PID = [18, 113, 302, 604, 168];
   function forestOf(s) {
     if (!s.forest || !Array.isArray(s.forest.slots)) { const ini = ['chene', 'hetre', 'charme', 'chene', 'bouleau', 'chataignier', 'hetre', 'chene', 'charme', null, null, null]; s.forest = { slots: FSLOTS.map((q, k) => ({ k, dx: q[0], dz: q[1], sp: ini[k], st: ini[k] ? 'grand' : 'vide', day: 0, liane: null, lday: 0 })), cut: 0, planted: 0 }; }
@@ -412,9 +413,9 @@ function make(P) {
     const fh = forestHealth(s); return { ok: true, wood: w, name: sp.n, lost: lian, health: fh.score, warn: fh.score < 45 ? 'La forêt s’éclaircit trop : replante des arbres pour la garder en bonne santé.' : '' };
   }
   function forestPlant(s, k, sp) {
-    const o = forestOf(s).slots[k], st = slotState(s, k); if (!o || !TSP[sp]) return { ok: false, msg: 'Choix impossible.' }; if (st.st === 'grand' || st.st === 'jeune') return { ok: false, msg: 'Il y a déjà un arbre ici.' };
+    const o = forestOf(s).slots[k], st = slotState(s, k); if (!o || !TSP[sp] || !PLANTABLE.includes(sp)) return { ok: false, msg: 'Ici, on ne replante que des châtaigniers et des noyers.' }; if (st.st === 'grand' || st.st === 'jeune') return { ok: false, msg: 'Il y a déjà un arbre ici.' }; if (forestOf(s).slots.filter(q => q.pl).length >= FOREST_MAXPLANT) return { ok: false, msg: 'La clairière est replantée : ' + FOREST_MAXPLANT + ' arbres au plus, laisse la forêt faire le reste.' };
     if ((s.feves || 0) < FOREST_PLANT) return { ok: false, msg: 'Il te manque ' + (FOREST_PLANT - (s.feves || 0)) + ' ginkgos pour un jeune plant.' };
-    s.feves -= FOREST_PLANT; o.sp = sp; o.st = 'jeune'; o.day = s.day; o.liane = null; forestOf(s).planted++; log(s, 'good', TSP[sp].n + ' planté en forêt. Il mettra des mois à devenir grand.'); gainXp(s, 10); bump(s); return { ok: true, name: TSP[sp].n };
+    s.feves -= FOREST_PLANT; o.sp = sp; o.st = 'jeune'; o.day = s.day; o.liane = null; o.pl = 1; forestOf(s).planted++; log(s, 'good', TSP[sp].n + ' planté en forêt. Il mettra des mois à devenir grand.'); gainXp(s, 10); bump(s); return { ok: true, name: TSP[sp].n };
   }
   function lianeChoices(s) { return Object.keys(s.cards || {}).map(Number).filter(pid => P[pid] && P[pid].strate === 'Grimpante'); }
   function forestLiane(s, k, pid) {
@@ -429,6 +430,128 @@ function make(P) {
     const score = Math.round(Math.max(0, Math.min(100, grand.length / sl.length * 42 + jeune.length / sl.length * 12 + Math.min(5, sp.size) * 6 + Math.min(4, lian) * 4 + Math.min(3, dead) * 2)));
     return { score, grand: grand.length, jeune: jeune.length, species: sp.size, lianes: lian, souches: dead, total: sl.length };
   }
+
+  /* ---------- champignons de la forêt : vraies espèces, saison, pluie, arbre hôte ---------- */
+  /* tox : 0 comestible · 1 immangeable (gâche le plat) · 2 toxique · 3 mortel */
+  const MUSH = {
+    cepe: { n: 'Cèpe de Bordeaux', lat: 'Boletus edulis', tox: 0, m: [6, 7, 8, 9, 10], h: ['chene', 'chataignier', 'hetre', 'charme'], kg: .35, twin: ['amer', 'satan'],
+      t: ['Chapeau brun noisette, bombé, un peu luisant par temps humide.', 'Dessous à tubes (pores) blancs puis verdâtres, sans lames.', 'Pied trapu, renflé, orné d’un fin réseau blanc.', 'Chair blanche qui ne change pas de couleur, odeur de noisette.'], info: 'Le roi du châtaignier et du chêne : il vit en symbiose avec leurs racines.' },
+    bai: { n: 'Bolet bai', lat: 'Imleria badia', tox: 0, m: [8, 9, 10, 11], h: ['chataignier', 'chene', 'hetre'], kg: .3, twin: ['amer'],
+      t: ['Chapeau brun marron, lisse et velouté.', 'Dessous à tubes jaune pâle qui bleuissent à la pression.', 'Pied brun clair, fibreux, sans réseau.', 'Chair crème qui bleuit légèrement à la coupe.'], info: 'Un bolet commun sous les châtaigniers. Il bleuit, mais c’est bon signe ici.' },
+    girolle: { n: 'Girolle', lat: 'Cantharellus cibarius', tox: 0, m: [6, 7, 8, 9, 10], h: ['chene', 'hetre', 'charme', 'chataignier'], kg: .25, twin: ['olivier', 'orellanus'],
+      t: ['Chapeau jaune d’œuf, irrégulier, en entonnoir.', 'Dessous à plis épais et ramifiés qui descendent sur le pied (pas de vraies lames).', 'Pied plein, jaune, qui s’amincit vers le bas.', 'Chair blanc-jaune, odeur d’abricot.'], info: 'Elle a des sosies redoutables : fais toujours contrôler ta récolte.' },
+    pied: { n: 'Pied-de-mouton', lat: 'Hydnum repandum', tox: 0, m: [8, 9, 10, 11], h: ['chene', 'hetre', 'chataignier', 'charme'], kg: .3, twin: [],
+      t: ['Chapeau crème orangé, irrégulier, un peu ondulé.', 'Dessous couvert de petits aiguillons fragiles, pas de lames.', 'Pied court, épais, blanc crème.', 'Chair blanche et cassante, odeur douce de fruit.'], info: 'Facile à reconnaître grâce à ses aiguillons.' },
+    trompette: { n: 'Trompette-de-la-mort', lat: 'Craterellus cornucopioides', tox: 0, m: [8, 9, 10, 11], h: ['hetre', 'chene', 'charme'], kg: .2, twin: [],
+      t: ['Entonnoir noir à gris-brun, bord ondulé.', 'Face externe lisse, gris cendré, sans lames.', 'Pied creux qui se confond avec l’entonnoir.', 'Chair fine, forte odeur fruitée.'], info: 'Son nom fait peur, mais elle est excellente. Elle se sèche très bien.' },
+    coulemelle: { n: 'Coulemelle', lat: 'Macrolepiota procera', tox: 0, m: [7, 8, 9, 10, 11], h: ['pre'], kg: .3, twin: ['lepiote'],
+      t: ['Très grand chapeau (15 à 25 cm) couvert d’écailles brunes, avec un mamelon central.', 'Lames blanches, serrées, qui n’atteignent pas le pied.', 'Pied haut et grêle, moucheté comme une peau de serpent, avec un anneau qui coulisse.', 'Chair blanche douce, odeur de noisette.'], info: 'Ne ramasse que les grandes : les petites lépiotes peuvent être mortelles.' },
+    rose: { n: 'Rosé des prés', lat: 'Agaricus campestris', tox: 0, m: [8, 9, 10], h: ['pre'], kg: .25, twin: ['jaunissant', 'phalloides', 'virosa'],
+      t: ['Chapeau blanc soyeux, arrondi.', 'Lames roses chez le jeune, brun chocolat chez l’adulte.', 'Pied court et blanc avec un anneau fin.', 'Chair blanche qui rosit légèrement, bonne odeur de champignon.'], info: 'Le vrai champignon de Paris sauvage. Ses lames ne sont jamais blanches.' },
+    pleurote: { n: 'Pleurote en huître', lat: 'Pleurotus ostreatus', tox: 0, m: [10, 11, 12, 1, 2, 3], h: ['bois'], kg: .3, twin: [],
+      t: ['Chapeaux en forme d’huître, gris-bleu à brun, en console.', 'Lames blanches qui descendent sur le pied.', 'Pied court et latéral, ou absent.', 'Pousse en étages sur du bois mort, odeur douce légèrement anisée.'], info: 'Il pousse l’hiver sur le bois mort : un recycleur de la forêt.' },
+    morille: { n: 'Morille', lat: 'Morchella esculenta', tox: 0, m: [3, 4, 5], h: ['any'], kg: .12, twin: ['gyromitre'],
+      t: ['Chapeau ovale, alvéolé comme un nid d’abeille, brun miel.', 'Le chapeau est creux et soudé au pied.', 'Pied blanc crème, creux, un peu granuleux.', 'Chair cireuse et fragile, odeur de terre.'], info: 'À toujours cuire : crue, elle est toxique.' },
+    muscaria: { n: 'Amanite tue-mouches', lat: 'Amanita muscaria', tox: 2, m: [8, 9, 10, 11], h: ['bouleau', 'chene'], kg: .1, twin: [],
+      t: ['Chapeau rouge vif parsemé de verrues blanches.', 'Lames blanches, serrées.', 'Pied blanc avec un anneau et une base bulbeuse écailleuse.', 'Pousse au pied des bouleaux.'], info: 'Toxique : nausées, confusion, hallucinations. Elle vit en symbiose avec le bouleau.' },
+    phalloides: { n: 'Amanite phalloïde', lat: 'Amanita phalloides', tox: 3, m: [7, 8, 9, 10, 11], h: ['chene', 'chataignier', 'hetre'], kg: .1, twin: ['rose', 'cepe'],
+      t: ['Chapeau vert olive à jaune verdâtre, lisse, fibrillé en rayons.', 'Lames blanches, serrées.', 'Pied blanc avec un anneau en jupe et une base enfoncée dans un sac (la volve).', 'Odeur douceâtre de rose fanée.'], info: 'Mortelle : elle détruit le foie, et les symptômes arrivent 6 à 24 h après le repas. Elle cause l’immense majorité des décès par champignons.' },
+    pantherina: { n: 'Amanite panthère', lat: 'Amanita pantherina', tox: 2, m: [7, 8, 9, 10], h: ['chene', 'hetre'], kg: .1, twin: ['muscaria'],
+      t: ['Chapeau brun grisâtre couvert de verrues blanches.', 'Lames blanches.', 'Pied blanc avec un anneau et un bourrelet net à la base.', 'Chair blanche, odeur de radis.'], info: 'Toxique : troubles digestifs et nerveux, plus dangereuse que la tue-mouches.' },
+    virosa: { n: 'Amanite vireuse', lat: 'Amanita virosa', tox: 3, m: [6, 7, 8, 9, 10], h: ['chene', 'chataignier', 'charme'], kg: .1, twin: ['rose'],
+      t: ['Entièrement blanc pur, chapeau conique puis bombé.', 'Lames blanches.', 'Pied blanc, floconneux, avec un anneau fragile et une volve en sac.', 'Odeur désagréable de chlore ou de raifort.'], info: 'Mortelle, l’ange de la mort : tout blanc, jamais de lames roses.' },
+    satan: { n: 'Bolet de Satan', lat: 'Rubroboletus satanas', tox: 2, m: [7, 8, 9], h: ['chene', 'hetre'], kg: .1, twin: ['cepe'],
+      t: ['Chapeau massif blanc grisâtre.', 'Tubes jaunes avec des pores rouge sang.', 'Pied renflé jaune et rouge, orné d’un réseau rouge.', 'Chair qui bleuit à la coupe, odeur fétide en vieillissant.'], info: 'Toxique : de violents troubles digestifs. Des pores rouges, c’est non.' },
+    entolome: { n: 'Entolome livide', lat: 'Entoloma sinuatum', tox: 2, m: [6, 7, 8, 9, 10], h: ['chene', 'hetre'], kg: .1, twin: ['rose'],
+      t: ['Chapeau crème grisâtre, massif, bord enroulé.', 'Lames jaunâtres puis rose sale.', 'Pied blanc, épais, fibreux.', 'Odeur de farine rance.'], info: 'Toxique : le champignon qui intoxique le plus en Europe, avec des gastro-entérites sévères.' },
+    gyromitre: { n: 'Gyromitre', lat: 'Gyromitra esculenta', tox: 3, m: [3, 4, 5], h: ['any'], kg: .1, twin: ['morille'],
+      t: ['Chapeau brun rougeâtre, plissé et bosselé comme une cervelle.', 'Le chapeau est cérébriforme, jamais alvéolé.', 'Pied court, blanc, irrégulier.', 'Chair cassante, odeur agréable (trompeuse).'], info: 'Toxique, parfois mortel : la fausse morille contient de la gyromitrine.' },
+    galere: { n: 'Galère marginée', lat: 'Galerina marginata', tox: 3, m: [4, 5, 6, 7, 8, 9, 10, 11], h: ['bois'], kg: .05, twin: [],
+      t: ['Petits chapeaux brun miel, lisses, qui pâlissent en séchant.', 'Lames brun rouille.', 'Fin pied avec un anneau, qui brunit vers la base.', 'Pousse en touffes sur du bois mort.'], info: 'Mortelle : les mêmes toxines que la phalloïde dans un tout petit champignon de souche.' },
+    jaunissant: { n: 'Agaric jaunissant', lat: 'Agaricus xanthodermus', tox: 2, m: [7, 8, 9, 10], h: ['pre'], kg: .1, twin: ['rose'],
+      t: ['Chapeau blanc, un peu carré.', 'Lames roses puis brunes.', 'Pied avec un anneau double. Il jaunit vivement à la base quand on le coupe.', 'Odeur de phénol, d’encre.'], info: 'Toxique : le sosie du rosé des prés. Coupe le pied : s’il jaunit, jette.' },
+    amer: { n: 'Bolet amer', lat: 'Tylopilus felleus', tox: 1, m: [7, 8, 9, 10], h: ['chene', 'hetre', 'chataignier'], kg: .1, twin: ['cepe'],
+      t: ['Chapeau brun beige, bombé.', 'Tubes blancs puis rosés.', 'Pied brun avec un réseau brun foncé bien marqué.', 'Goût extrêmement amer (goûte du bout de la langue, puis recrache).'], info: 'Non toxique, mais un seul exemplaire gâche tout le plat. Le réseau du cèpe est blanc.' },
+    olivier: { n: 'Clitocybe de l’olivier', lat: 'Omphalotus olearius', tox: 2, m: [9, 10, 11], h: ['bois'], kg: .1, twin: ['girolle'],
+      t: ['Chapeau orange vif, en entonnoir.', 'Vraies lames orangées qui descendent sur le pied.', 'Pied qui fusionne en touffe, à la base de souches.', 'Il pousse en grosses touffes sur le bois.'], info: 'Toxique : de violentes douleurs digestives. Une girolle pousse seule, dans la mousse, avec des plis.' },
+    orellanus: { n: 'Cortinaire de Rocou', lat: 'Cortinarius orellanus', tox: 3, m: [8, 9, 10], h: ['chene', 'hetre', 'charme'], kg: .1, twin: ['girolle'],
+      t: ['Chapeau roux orangé, sec, mat, avec un petit mamelon.', 'Vraies lames rouille, espacées.', 'Pied jaune orangé, fibreux.', 'Odeur de radis.'], info: 'Mortelle : elle attaque les reins, 2 à 20 jours après le repas.' },
+    lepiote: { n: 'Lépiote brune', lat: 'Lepiota brunneoincarnata', tox: 3, m: [8, 9, 10], h: ['pre'], kg: .05, twin: ['coulemelle'],
+      t: ['Petit chapeau (3 à 6 cm) brun rosé couvert de fines écailles.', 'Lames blanches, serrées.', 'Pied fin avec une zone annulaire, couvert de squames brun rosé.', 'Odeur fruitée.'], info: 'Mortelle : les petites lépiotes contiennent des amatoxines. Ne ramasse que les grandes coulemelles.' }
+  };
+  const MLOGS = [[-7, 9], [11, -2], [-2, -9]], MKEYS = Object.keys(MUSH);
+  function mushOf(s) {
+    if (!s.mush || typeof s.mush !== 'object') s.mush = {};
+    const M = s.mush; M.got = M.got || {}; M.obs = M.obs || {}; M.basket = Array.isArray(M.basket) ? M.basket : []; M.known = M.known || {}; M.seen = M.seen || {}; M.sick = M.sick || 0; M.kg = M.kg || 0;
+    Object.keys(M.got).forEach(id => { if (s.day - parseInt(id, 10) > 8) delete M.got[id]; }); Object.keys(M.obs).forEach(id => { if (s.day - parseInt(id, 10) > 8) delete M.obs[id]; });
+    return M;
+  }
+  function mushBorn(s, d) {
+    if (d < 0) return [];
+    const mo = dateOf(d).m + 1, wet = [0, 1, 2, 3].reduce((a, i) => a + (weather(Math.max(0, d - i)).rain || 0), 0), rr = mulberry(d * 7001 + 31), F = forestOf(s);
+    const act = MKEYS.filter(k => MUSH[k].m.includes(mo)); if (!act.length) return [];
+    const base = wet >= 4 ? 3 : wet > 0 ? 2 : 1; let n = Math.min(3, Math.max(1, Math.round(base * (.5 + rr() * .8)))); const out = [];
+    const trees = F.slots.map((o, k) => ({ o, k, st: slotState(s, k) })), grands = trees.filter(t => t.st.st === 'grand'), woods = trees.filter(t => t.st.st === 'souche').map(t => [t.o.dx, t.o.dz]).concat(MLOGS);
+    for (let q = 0; q < n; q++) {
+      const cand = []; act.forEach(k => { const M = MUSH[k]; if (M.h.includes('pre') || M.h.includes('bois') || M.h.includes('any')) { cand.push([k, null]); return; } grands.filter(t => M.h.includes(t.o.sp)).forEach(t => cand.push([k, t])); });
+      if (!cand.length) continue; const c = cand[Math.floor(rr() * cand.length)], k = c[0], t = c[1], M = MUSH[k]; let x, z;
+      if (t) { const a = rr() * 6.28, r = 1.8 + rr() * 2.6; x = t.o.dx + Math.cos(a) * r; z = t.o.dz + Math.sin(a) * r; }
+      else if (M.h.includes('bois')) { const w = woods[Math.floor(rr() * woods.length)], a = rr() * 6.28; x = w[0] + Math.cos(a) * 1.3; z = w[1] + Math.sin(a) * 1.3; }
+      else if (M.h.includes('pre')) { const a = rr() * 6.28, r = 1 + rr() * 5; x = Math.cos(a) * r; z = Math.sin(a) * r; }
+      else { const w = grands.length ? grands[Math.floor(rr() * grands.length)] : null, a = rr() * 6.28, r = 2 + rr() * 3; x = (w ? w.o.dx : 0) + Math.cos(a) * r; z = (w ? w.o.dz : 0) + Math.sin(a) * r; }
+      out.push({ id: d + ':' + q, sp: k, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, born: d });
+    }
+    return out;
+  }
+  function mushSpots(s) { const M = mushOf(s), out = []; for (let d = s.day; d >= Math.max(0, s.day - 2); d--) mushBorn(s, d).forEach(o => { if (!M.got[o.id]) out.push(o); }); return out; }
+  function mushNote(s, sp) { const M = mushOf(s); M.seen[sp] = (M.seen[sp] || 0) + 1; }
+  function mushLook(s, id) {
+    const o = mushSpots(s).find(q => q.id === id), M = mushOf(s); if (!o) return { ok: false, msg: 'Il a disparu.' };
+    if (!M.obs[id]) { M.obs[id] = 1; mushNote(s, o.sp); gainXp(s, 3); gainSkill(s, 'observation', 1); bump(s); }
+    return { ok: true, sp: o.sp };
+  }
+  function mushPick(s, id) {
+    const M = mushOf(s); if (M.sick > s.day) return { ok: false, msg: 'Tu te remets encore de ton intoxication : repos jusqu’au jour ' + M.sick + '.' };
+    const o = mushSpots(s).find(q => q.id === id); if (!o) return { ok: false, msg: 'Il a disparu.' };
+    if (M.basket.length >= 12) return { ok: false, msg: 'Le panier est plein : fais-le contrôler ou cuisine-le d’abord.' };
+    M.got[id] = 1; M.basket.push({ sp: o.sp, day: s.day }); if (!M.obs[id]) mushNote(s, o.sp); bump(s); return { ok: true, sp: o.sp };
+  }
+  function basketSummary(s) { const M = mushOf(s), by = {}; M.basket.forEach(b => { by[b.sp] = (by[b.sp] || 0) + 1; }); return Object.keys(by).map(k => ({ sp: k, n: by[k], known: !!M.known[k] })); }
+  function basketCheck(s) {
+    const M = mushOf(s); if (!M.basket.length) return { ok: false, msg: 'Le panier est vide.' };
+    const fresh = [], bad = [], good = []; M.basket.forEach(b => { if (!M.known[b.sp]) { M.known[b.sp] = 1; fresh.push(b.sp); } (MUSH[b.sp].tox ? bad : good).push(b.sp); });
+    M.basket = M.basket.filter(b => !MUSH[b.sp].tox);
+    if (fresh.length) { s.feves = (s.feves || 0) + fresh.length; gainXp(s, 6 * fresh.length); }
+    log(s, 'good', 'Contrôle à la pharmacie : ' + good.length + ' bon(s), ' + bad.length + ' écarté(s) (' + Array.from(new Set(bad)).map(k => MUSH[k].n.toLowerCase()).join(', ') + ').'); bump(s);
+    return { ok: true, fresh, bad, good, gink: fresh.length };
+  }
+  function basketCook(s) {
+    const M = mushOf(s); if (!M.basket.length) return { ok: false, msg: 'Le panier est vide.' };
+    const tox = Math.max.apply(null, M.basket.map(b => MUSH[b.sp].tox)), bad = Array.from(new Set(M.basket.filter(b => MUSH[b.sp].tox).map(b => b.sp)));
+    bad.forEach(k => { M.known[k] = 1; });
+    if (tox >= 2) { M.sick = s.day + (tox === 3 ? 5 : 2); M.basket = []; log(s, 'bad', tox === 3 ? 'Intoxication grave aux champignons : hospitalisation, repos 5 jours.' : 'Intoxication aux champignons : repos 2 jours.'); bump(s); return { ok: true, sick: tox, bad, days: tox === 3 ? 5 : 2 }; }
+    if (tox === 1) { M.basket = []; log(s, 'bad', 'Un bolet amer a gâché toute la poêlée.'); bump(s); return { ok: true, spoiled: true, bad }; }
+    const kg = r2(M.basket.reduce((a, b) => a + MUSH[b.sp].kg, 0)), n = M.basket.length, names = Array.from(new Set(M.basket.map(b => MUSH[b.sp].n)));
+    M.basket.forEach(b => { M.known[b.sp] = 1; }); M.basket = []; M.kg = r2(M.kg + kg); s.champi = (s.champi || 0) + n; (s.family || []).forEach(f => { f.joy = Math.min(100, f.joy + 4); }); gainXp(s, 4 + 3 * n); log(s, 'good', 'Poêlée de champignons : ' + kg.toFixed(2).replace('.', ',') + ' kg (' + names.join(', ').toLowerCase() + ').'); bump(s);
+    return { ok: true, kg, n, names };
+  }
+  /* ---------- animaux accueillis en forêt (quelques-uns seulement) ---------- */
+  const ANI = {
+    herisson: { n: 'Hérisson', cost: 3, why: 'Un tas de bois et de feuilles lui suffit.', fact: 'Il mange limaces, vers et insectes. Il dort l’hiver dans un tas de feuilles.' },
+    chouette: { n: 'Chouette hulotte', cost: 4, need: s => forestHealth(s).grand >= 1, why: 'Il lui faut au moins un grand arbre pour nicher.', fact: 'Elle chasse la nuit les campagnols et les mulots. Son « hou-hou » est celui du mâle.' },
+    belette: { n: 'Belette', cost: 4, need: s => forestHealth(s).score >= 35, why: 'Elle demande une forêt assez en bonne santé.', fact: 'La plus petite carnivore d’Europe : elle chasse les rongeurs dans leurs galeries.' },
+    renard: { n: 'Renard roux', cost: 5, need: s => forestHealth(s).score >= 45, why: 'Il demande une forêt en bonne santé (45 % ou plus).', fact: 'Il régule les petits rongeurs. Un renard peut manger plusieurs milliers de campagnols par an.' },
+    chevreuil: { n: 'Chevreuil', cost: 6, need: s => forestHealth(s).grand >= 4 && forestHealth(s).score >= 50, why: 'Il lui faut 4 grands arbres et une forêt en bonne santé (50 % ou plus).', fact: 'Il broute les jeunes pousses : en trop grand nombre, il empêche la forêt de se renouveler.' },
+    sanglier: { n: 'Sanglier', cost: 6, need: s => forestOf(s).slots.filter((o, k) => ['chene', 'chataignier'].includes(o.sp) && slotState(s, k).st === 'grand').length >= 2, why: 'Il lui faut au moins 2 grands chênes ou châtaigniers (glands, châtaignes).', fact: 'Il retourne le sol en fouillant : ça aère la terre et enfouit des graines.' }
+  }, FOREST_MAXFAUNA = 3;
+  function faunaOf(s) { const F = forestOf(s); if (!F.fauna || typeof F.fauna !== 'object') F.fauna = {}; return F.fauna; }
+  function faunaWelcome(s, k) {
+    const a = ANI[k], f = faunaOf(s); if (!a) return { ok: false, msg: 'Animal inconnu.' }; if (f[k] !== undefined) return { ok: false, msg: 'Il est déjà là.' };
+    if (Object.keys(f).length >= FOREST_MAXFAUNA) return { ok: false, msg: 'La clairière est pleine : ' + FOREST_MAXFAUNA + ' animaux accueillis au plus.' };
+    if (a.need && !a.need(s)) return { ok: false, msg: a.why }; if ((s.feves || 0) < a.cost) return { ok: false, msg: 'Il te manque ' + (a.cost - (s.feves || 0)) + ' ginkgos pour aménager son refuge.' };
+    s.feves -= a.cost; f[k] = s.day; log(s, 'good', a.n + ' s’installe dans la forêt.'); gainXp(s, 10); bump(s); return { ok: true, name: a.n };
+  }
+  function faunaWatch(s, k) { const f = faunaOf(s), F = forestOf(s); if (f[k] === undefined) return { ok: false }; F.fw = F.fw || {}; if (F.fw[k] === s.day) return { ok: true, again: true }; F.fw[k] = s.day; gainXp(s, 4); gainSkill(s, 'observation', 1); bump(s); return { ok: true }; }
   function canExpand(s) {
     return { ok: false, done: true };
     const n = (s.size || 0) + 1; if (n >= SIZES.length) return { ok: false, done: true };
@@ -439,7 +562,7 @@ function make(P) {
   function placeFurn(s, i, k) { if (k === 'prairie' || !FURN.includes(k) || !isActive(s, i) || s.grid[i] || !(s.mats[k] > 0) || (s.spots && !spotOf(s, i))) return false; s.mats[k]--; s.grid[i] = { treille: true, furn: k }; if (k === 'ruche') s.grid[i].honeyDay = s.day; bump(s); return true; }
   function placeTreille(s, i) { return placeFurn(s, i, 'treille'); }
   function migrateGrid(s) { if (!s.grid || s.grid.length === NCELL) return s; const oc = s.grid.length === 120 ? OLD_COLS : s.grid.length === 48 ? 8 : 0; if (!oc) return s; const mv = i => ((i / oc) | 0) * COLS + (i % oc), g = Array(NCELL).fill(null); s.grid.forEach((c, i) => { if (c) g[mv(i)] = c; }); s.grid = g; if (Array.isArray(s.pq)) s.pq.forEach(q => { q.i = mv(q.i); }); return s; }
-  function fixSave(s) { migrateGrid(s); fieldsOf(s); forestOf(s); if (s.mats && s.grid) moveOldMeadows(s); gqInit(s); if (!s.skillNotes) s.skillNotes = []; if (!Array.isArray(s.paths)) s.paths = []; if (!s.disc) s.disc = { plant: {}, harvest: {} };
+  function fixSave(s) { migrateGrid(s); fieldsOf(s); forestOf(s); mushOf(s); faunaOf(s); if (s.mats && s.grid) moveOldMeadows(s); gqInit(s); if (!s.skillNotes) s.skillNotes = []; if (!Array.isArray(s.paths)) s.paths = []; if (!s.disc) s.disc = { plant: {}, harvest: {} };
     s.grid.forEach((c, i) => { if (c && c.treille && c.furn === 'chemin') { s.grid[i] = null; s.mats.chemin = (s.mats.chemin || 0) + 2; s.pathMigrated = (s.pathMigrated || 0) + 1; } });
     if (!s.skills || !s.skills.lv) { const o = s.skills || { pts: {}, seen: {} }, op = o.pts || {}, lv = {}, use = {}; let tot = 0;
       const OLD = { tonte: [0, 15, 45], trogne: [4, 12, 30], bouture: [6, 12, 36], fabrication: [8, 14, 40], sechage: [10, 10, 30], transformation: [8, 10, 30], cuisine: [0, 12, 36], greffe: [14, 12, 32] };
@@ -1494,7 +1617,7 @@ function make(P) {
       s.spots.push({ id: (s.sid = (s.sid || 0) + 1), t: 'guild', n: want, x: ((idx % 4) - 1.5) * 5.2, z: (((idx / 4) | 0) - 1) * 5.2, a: 0, cells: cs }); });
   }
   return { spotCands, TF, tfOptions, tfSlots, startJob, jobsReady, collectJobs, useCellar, OUTFIT, dailySeeds, scores, faunaShield, FAUNA, setRhythm(b) { RHYTHM = !!b; }, targetDays, discsOf, spotFx, cleanFurnSpots, adoptLegacy, addSpot, removeSpot, spotOf, cellPos, slotsOf, spotRadius, gkOf, gcells, GW, setGuild(s, k, x, z) { s.free = true; (s.gpos = s.gpos || {})[k] = [x, z]; }, guildEmpty(s, k) { return gcells(k).every(j => !s.grid[j]) && !(s.pq || []).some(q => gkOf(q.i) === k); }, XPM, gainXp, levelOf, xpNeed, xpInfo, skillState, skillUp, advList, advUp, advState, hasAdv, ADV, queuePlant, cancelPlant, finishPlant, flushPlantQueue, plantSpeed, forecastInfo, buildPoulailler, buildGrazer, henInfo, compostInfo, SKILLS, RECIPES, skillLevel, skillList, boutureCheck, bouturer, cutsOf, cutsReady, collectCut, collectCuts, CUT_DAYS, CUT_MAX, craft, greffeCheck, greffer, takeNotes, SHOP, RECYCLE, shopInfo, shopBuy, shoot, mgToday, mgFinish, mgInfo, quiz, quizInfo, quizResult, pochetteInfo, pochetteBuy, recycleCards, recycleDoubles, recycleValue, hamacOk, useOrtie, usePrele, placeNichoir, useOya, useMycor, useCuve, buildAtelier, installSechoir, useSavoir, preserve, guildPlan, hasGS, isExo, MAT_UNLOCK, guildOf, moveCheck, movePlant, guilds, guildAt, quests, claimQuest, guildeon, P, byName, COLS, ROWS, NCELL, MONTHS, newGame, demo, nextDay, skip, plant, placeTreille, mulch, compost, remove, waterCells, harvest, mow, openBooster, cook, learn, tips,
-    harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, weather, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
+    harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, weather, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
 }
 const api = { make, MONTHS, COLS, ROWS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;

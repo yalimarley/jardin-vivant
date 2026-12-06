@@ -677,6 +677,30 @@ body:not(.v3d-on) [data-act="view3d"]{opacity:.7}
 .app #fiche{left:auto!important;right:96px;top:72px!important;max-height:calc(100dvh - 72px - 150px)!important}
 .fmini .chips{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 8px}.fmini .meters{display:grid;gap:6px;margin-bottom:8px}
 @media (max-width:1040px){.lefttiles,.brtiles,.gtools{display:none}}
+/* paysage court (téléphone) : marges, tailles compactes, lisibilité */
+@media (orientation:landscape) and (max-height:520px){
+  :root{--mx:max(16px,calc(env(safe-area-inset-left) + 10px));--mr:max(16px,calc(env(safe-area-inset-right) + 10px))}
+  .hud-tl{left:var(--mx);top:12px;gap:6px;max-width:calc(100vw - 440px)}
+  .hud-tl .top{padding:6px 12px;border-width:2px;border-radius:16px;gap:2px 8px;box-shadow:0 2px 0 var(--fm-edge),0 5px 8px rgba(40,30,10,.25)}
+  .hud-tl .brand svg{display:none}.hud-tl .when b{font-size:13px}.hud-tl .when{font-size:11.5px}
+  .hud-tl .res,.hud-tl .res .items{gap:6px}
+  .hud-tl .pill{padding:3px 10px;font-size:12px;border-width:1.5px;white-space:nowrap}
+  .hud-tl .xpcard{padding:2px 12px 2px 2px;gap:6px;border-width:1.5px}.xpcard .star{width:32px;height:32px}.xpcard .star b{font-size:12px}.xpcard small{font-size:11.5px}.xpcard em{font-size:10px}.xpbar{width:80px;height:6px}
+  .hud-tl .pill .plus{width:18px;height:18px;font-size:13px;margin-left:2px}
+  .hud-tr{right:calc(var(--mr) + 56px);top:12px;transform:none}
+  .hud-tr .gauges{gap:6px}.hud-tr .gauge{min-width:0;padding:4px 9px;border-width:1.5px;border-radius:14px}.hud-tr .gauge span{font-size:10.5px}.hud-tr .gauge strong{font-size:12.5px}
+  .rail{right:var(--mr);top:12px;gap:8px}.rb{width:44px}.rb .rc{width:42px;height:42px;border-radius:14px;border-width:2px}.rb .bdg{top:-6px;right:-7px;font-size:10px;min-width:17px;height:17px}.rb .bdg.tm{padding:0 4px}
+  .rb small{display:none}
+  .app .guil{right:var(--mr);bottom:14px}.app .gmasc{width:52px;height:52px}
+  .endday{right:var(--mr);bottom:14px}
+  .app #fiche{right:calc(var(--mr) + 56px)!important;top:56px!important;width:270px!important;max-height:calc(100dvh - 120px)!important;padding:10px}
+  .camfab{left:var(--mx);width:42px;height:42px;top:calc(50% + 20px)}
+  .app .tools{left:var(--mx);bottom:14px}
+  .wxalert{padding:8px 12px;font-size:12px}
+  .hud-tr .gauge .row{flex-direction:column;align-items:flex-start;gap:0}.hud-tr .gauge{white-space:nowrap;min-width:78px}
+  .hud-tc{left:auto;right:calc(var(--mr) + 56px);transform:none;top:74px;width:300px;min-width:0}
+  .app #fiche{top:150px!important;max-height:calc(100dvh - 190px)!important}
+}
 </style>
 
 <div class="app">

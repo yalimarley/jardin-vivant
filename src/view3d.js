@@ -490,7 +490,7 @@ function buildPlant(p, cell, st) {
   const pal = lpal(lc), keep = {}; ['leafA', 'leafB', 'crownA', 'crownB', 'crownBl', 'blossom'].forEach(k => { keep[k] = mat[k]; mat[k] = pal[k]; });
   const model = modelFor(p), fr = p.kg > 0 || (p.tags && p.tags.includes('fruit'));
   const def = { nest: (p.strate === 'Arbre' || p.strate === 'Arbuste') && (st.stage === 'mature' || st.ready) && rng() < .5, leafCol: lc, k: KIND[p.strate] || 'herb', m: model, fruit: fr, fruitMat: fruitM(p.col || '#c9453a'), flower: fruitM(p.kg > 0 ? '#f6f4ec' : (p.col || '#e58aa8')), blossom: FRUITTREE.has(model) && sk === 'spring' };
-  const savedSeason = season; season = woody ? (bare ? 'winter' : (sk === 'winter' ? 'autumn' : sk)) : sk;
+  const savedSeason = season; season = woody ? (bare ? 'winter' : (sk === 'winter' ? 'summer' : sk)) : sk;
   const sizeBase = def.k === 'tree' ? 1.15 : 1;
   const wasset = sk === 'winter' ? winterAsset(p, model, def.k, bare) : null; const asset = wasset ? null : assetFor(p, model, def.k); let g; try { if (wasset) g = buildWinterModel(wasset, sizeBase); else g = asset ? (asset.startsWith('F:') ? buildFlower(def, asset.slice(2), 1.1 * (.9 + rng() * .3)) : asset.startsWith('C:') ? buildCover(def, asset.slice(2), 1.0 * (.9 + rng() * .3), 3, .45) : asset.startsWith('S:') ? buildCover(def, asset.slice(2), 1.0 * (.9 + rng() * .25), 1, 0, 1) : asset.startsWith('V:') ? buildCover(def, asset.slice(2), asset === 'V:vigne' ? 1.05 : 1.15, 1, 0, 1) : buildAsset(def, asset, sizeBase * (.92 + rng() * .18))) : (MODEL[model] || BUILD[def.k])(def, sizeBase * (.92 + rng() * .18)); } catch (e) { g = BUILD.cover(def, 1); }
   const age = (st.stage === 'mature' || st.stage === 'jeune' || st.ready) ? 1 : .5; g.userData.age = age;
@@ -1017,10 +1017,17 @@ function syncForest(S) {
   // sol : tapis de mousse et de feuilles
   { const mo = new T.Mesh(new T.CircleGeometry(FRR - 6, 40), fm(season === 'winter' ? 0x8a7d5a : season === 'autumn' ? 0x9a7a3a : 0x4f8a3a)); mo.rotation.x = -Math.PI / 2; mo.position.set(FCX, .32, FCZ); mo.material = mo.material.clone(); mo.material.transparent = true; mo.material.opacity = .55; mo.receiveShadow = true; mo.renderOrder = 1; gFor.add(mo); }
   const rs = rngMaker(404); for (let i = 0; i < 90; i++) { const a = rs() * 6.28, r = rs() * (FRR - 8), x = FCX + Math.cos(a) * r, z = FCZ + Math.sin(a) * r, f = mesh(geo.cone(.1, .5 + rs() * .5, 4), fm(sk === 'winter' ? 0x6f7a4a : 0x4f9a3a), x, hAt(x, z) + .25, z, false); f.rotation.z = (rs() - .5) * .4; gFor.add(f); }
+  // hiver : neige au sol, sapins et arbres givrés tout autour
+  if (season === 'winter') {
+    { const sn = new T.Mesh(new T.CircleGeometry(FRR - 6, 40), fm(0xe9f0f2)); sn.rotation.x = -Math.PI / 2; sn.position.set(FCX, .36, FCZ); sn.material = sn.material.clone(); sn.material.transparent = true; sn.material.opacity = .82; sn.material.depthWrite = false; gFor.add(sn); }
+    const rw = rngMaker(777), far = (x, z) => F.slots.every(o => Math.hypot(FCX + o.dx - x, FCZ + o.dz - z) > 5);
+    for (let i = 0; i < 26; i++) { const a = rw() * 6.28, r = 9 + rw() * (FRR - 17), x = FCX + Math.cos(a) * r, z = FCZ + Math.sin(a) * r; if (!far(x, z)) { rw(); rw(); continue; } const cn = rw() < .72, nm = cn ? 'hv_coni' : 'hv_arbre', w = dcMesh(nm, dcSolidMat); w.scale.setScalar((cn ? 1.3 : 1.05) * (.8 + rw() * .6)); w.position.set(x, hAt(x, z), z); w.rotation.y = rw() * 6.28; gFor.add(w); }
+    for (let i = 0; i < 14; i++) { const a = rw() * 6.28, r = 4 + rw() * (FRR - 12), x = FCX + Math.cos(a) * r, z = FCZ + Math.sin(a) * r; const w = dcMesh(['hv_houx', 'hv_hell', 'hv_herbe'][i % 3], dcSolidMat); w.scale.setScalar(1.1 * (.8 + rw() * .5)); w.position.set(x, hAt(x, z), z); w.rotation.y = rw() * 6.28; gFor.add(w); }
+  }
   // arbres
   F.slots.forEach((o, k) => {
     const st = A.G.slotState(S, k), x = FCX + o.dx, z = FCZ + o.dz, y = hAt(x, z), g = new T.Group(); g.position.set(x, y, z);
-    if (st.st === 'grand' || st.st === 'jeune') { const sc = st.st === 'grand' ? 1.25 + (k % 3) * .16 : .22 + .75 * st.g; const isN = o.sp === 'noyer'; const isB = o.sp === 'bouleau', isH = o.sp === 'hetre', mm = dcMesh(st.st === 'jeune' ? 'jeune' : isB ? 'bouleau' : isH ? 'hetre' : 'chene', new T.MeshLambertMaterial({ vertexColors: true, color: tc(o.sp) })); mm.scale.setScalar(st.st === 'jeune' ? .35 + .65 * st.g : isB ? sc * .8 : isH ? sc * .85 : sc); mm.rotation.y = k * 1.7; g.add(mm); }
+    if (st.st === 'grand' || st.st === 'jeune') { const sc = st.st === 'grand' ? 1.25 + (k % 3) * .16 : .22 + .75 * st.g; const isN = o.sp === 'noyer'; const isB = o.sp === 'bouleau', isH = o.sp === 'hetre', mm = dcMesh(st.st === 'jeune' ? 'jeune' : isB ? 'bouleau' : isH ? 'hetre' : 'chene', new T.MeshLambertMaterial({ vertexColors: true, color: tc(o.sp) })); mm.scale.setScalar(st.st === 'jeune' ? .35 + .65 * st.g : isB ? sc * .8 : isH ? sc * .85 : sc); mm.rotation.y = k * 1.7; if (season === 'winter' && st.st === 'grand' && DC.hv_arbre) { const wm = dcMesh('hv_arbre', dcSolidMat); wm.scale.setScalar(sc * 1.25); wm.rotation.y = k * 1.7; g.add(wm); } else g.add(mm); }
     else if (st.st === 'souche') g.add(fStumpM()); else g.add(fEmptyM());
     gFor.add(g);
     if (st.st !== 'grand') { const top = st.st === 'jeune' ? 2.6 : 1.7; fBadge(st.st === 'jeune' ? '🌱' : st.st === 'souche' ? '🪵' : '➕', st.st === 'jeune' ? 'Jeune plant' : st.st === 'souche' ? 'Souche à replanter' : 'Replanter un châtaignier ou un noyer', [x, y + top, z], () => A.forestAct('tree', k)); }
@@ -1308,12 +1315,12 @@ function treesPlace() {
     G2.leaf.instanceMatrix.needsUpdate = true; if (G2.trunk) G2.trunk.instanceMatrix.needsUpdate = true;
   });
 }
-const cSnowG = new T.Color(0x7f9a8a);
+const cSnowG = new T.Color(0xe4eeea);
 function treesColor(S) {
   if (!SC.grp) return; const cA2 = new T.Color(S.leafA), cB2 = new T.Color(S.leafB), cBl = new T.Color(S.blossom), k = season === 'autumn' ? .85 : season === 'spring' ? .35 : 0;
   SC.grp.forEach(G2 => {
     G2.items.forEach((p, i) => {
-      if (G2.con) { cTc.setHex(G2.sp === 'cypres' ? 0x2a5430 : 0x2d5a38).multiplyScalar(.8 + p.r2 * .4); if (season === 'winter') cTc.lerp(cSnowG, .4); }
+      if (G2.con) { cTc.setHex(G2.sp === 'cypres' ? 0x2a5430 : 0x2d5a38).multiplyScalar(.8 + p.r2 * .4); if (season === 'winter') cTc.lerp(cSnowG, .35 + p.r1 * .35); }
       else { cTc.copy(cA2).lerp(cB2, p.r3); if (p.r1 > .72) cTc.lerp(cBl, k); cTc.multiplyScalar(.9 + p.r2 * .25); if (season === 'winter') cTc.lerp(cBare, .85); }
       G2.leaf.setColorAt(i, cTc);
     });
@@ -1321,7 +1328,7 @@ function treesColor(S) {
   });
 }
 const HEROPAL = { spring: ['#7cbc5a', '#93cc68', '#b7d27a', '#f2b6c6'], summer: ['#3f8a38', '#4c963f', '#5aa043', '#46903c'], autumn: ['#d9822b', '#c2562b', '#e0a04a', '#a8a238'], winter: ['#8a7a6a', '#8a7a6a', '#8a7a6a', '#8a7a6a'] };
-function heroSeason() { SC.hero.forEach(h => { h.lf.material.color.set(h.con ? '#2f6a3c' : HEROPAL[season][h.v]); h.lf.visible = true; }); }
+function heroSeason() { SC.hero.forEach(h => { h.lf.material.color.set(h.con ? (season === 'winter' ? '#a9c4b6' : '#2f6a3c') : HEROPAL[season][h.v]); h.lf.visible = true; }); }
 /* ciel : soleil, lune, étoiles, nuages doux */
 function glowTex(stops) { return gradTex(128, 128, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); stops.forEach(s => g.addColorStop(s[0], s[1])); x.fillStyle = g; x.fillRect(0, 0, w, h); }); }
 function cloudTex(seed) { const r = srand(seed); return gradTex(256, 128, (x, w, h) => { for (let i = 0; i < 26; i++) { const cx = 40 + r() * (w - 80), cy = h * .62 - Math.sin(cx / w * Math.PI) * 14 + (r() - .5) * 16, rd = 18 + r() * 26, g = x.createRadialGradient(cx, cy, 0, cx, cy, rd); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(.6, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); } const gg = x.createLinearGradient(0, h * .45, 0, h); gg.addColorStop(0, 'rgba(120,135,160,0)'); gg.addColorStop(1, 'rgba(120,135,160,.35)'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = gg; x.fillRect(0, 0, w, h); }); }

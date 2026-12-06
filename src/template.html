@@ -610,6 +610,39 @@ body:not(.v3d-on) [data-act="view3d"]{opacity:.7}
 .flipper .card{height:264px}.flipper{height:264px}.card .tag{white-space:nowrap;font-size:9.5px;letter-spacing:.02em}
 @media (prefers-reduced-motion:reduce){.card::before,.pack .foil,.pack .foil .sheen,.flipper.up .card.rar-Rare{animation:none!important}}
 .pots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.pot{display:grid;gap:3px;padding:6px;border:2px solid #c9b98a;border-radius:12px;background:#fffbea;text-align:center;font:inherit;color:#1f1a0e;cursor:pointer}.pot b{font-size:12px;line-height:1.1}.pot{--tone:var(--leaf-2)}.pot.t-Racine{--tone:#e08a1e}.pot.t-Herbacée{--tone:#4f9a4a}.pot.t-Couvre-sol{--tone:#a3c23f}.pot.t-Arbuste{--tone:#7b5aa6}.pot.t-Grimpante{--tone:#2f8f8a}.pot.t-Arbre{--tone:#a0522d}.pot .pa{display:block;height:84px;border:2px solid color-mix(in srgb,var(--tone) 55%,#3a2a10);border-radius:8px;overflow:hidden}.pot .pa svg{width:100%;height:100%}.pot .ps{font-size:10.5px;color:#5a4a30}.pot.wait .ps{color:#8a6a2a}.pot .ps em{font-style:normal;color:#2f7a3a;font-weight:700}.cuts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}.cut{display:grid;gap:4px;padding:6px;border:2px solid #c9b98a;border-radius:12px;background:#fffbea;text-align:center;--tone:var(--leaf-2)}.cut.t-Racine{--tone:#e08a1e}.cut.t-Herbacée{--tone:#4f9a4a}.cut.t-Couvre-sol{--tone:#a3c23f}.cut.t-Arbuste{--tone:#7b5aa6}.cut.t-Grimpante{--tone:#2f8f8a}.cut b{font-size:12px}.cut .pa{display:block;height:70px;border:2px solid color-mix(in srgb,var(--tone) 55%,#3a2a10);border-radius:8px;overflow:hidden}.cut .pa svg{width:100%;height:100%}.cut.ok{border-color:#4f9a4a;box-shadow:0 0 0 2px #cfe8c0}.cut .bar{height:6px;border-radius:4px;background:#e6dcc0;overflow:hidden}.cut .bar i{display:block;height:100%;background:#4f9a4a}.cut small{font-size:10.5px;color:#7a5a20;line-height:1.2}
+
+/* ===== Thème « ferme » : tuiles crème, pilules bois, boutons dorés ===== */
+:root{--fm-cream:#fbf3de;--fm-cream2:#ecdcb4;--fm-rim:#fffaf0;--fm-edge:#b99a62;--fm-ink:#5a3d1c;--fm-wood:rgba(70,48,24,.82);--fm-gold:#ffd24d;--fm-gold2:#f2a91c;--fm-font:ui-rounded,"SF Pro Rounded","Nunito","Trebuchet MS",system-ui,sans-serif}
+.hud-tl .top,.hud-tr .gauge,.gsay,.tools{font-family:var(--fm-font)}
+.hud-tl .top{background:linear-gradient(var(--fm-cream),var(--fm-cream2));border:3px solid var(--fm-rim);border-radius:20px;box-shadow:0 3px 0 var(--fm-edge),0 8px 14px rgba(40,30,10,.3);color:var(--fm-ink)}
+.hud-tl .top *{color:inherit}.hud-tl .brand h1{font-family:var(--fm-font);font-weight:800}.hud-tl .when b{font-family:var(--fm-font);font-weight:800}
+.hud-tl .pill{background:var(--fm-wood);color:#fff;border:2px solid rgba(255,240,205,.5);box-shadow:0 3px 8px rgba(40,30,10,.3);font-family:var(--fm-font);font-weight:800;font-size:13px;padding:4px 11px}
+.hud-tl .pill svg{color:var(--fm-gold)}.hud-tl .pill.mat.on{background:linear-gradient(var(--fm-gold),var(--fm-gold2));color:#4a2c0a;border-color:#fff3c4}
+.hud-tl .pill .mini{background:rgba(255,255,255,.28)}.hud-tl .pill .mini i{background:linear-gradient(#8fd45a,#3f9a4a)}
+.hud-tr .gauge{background:var(--fm-wood);border:2px solid rgba(255,240,205,.5);border-radius:20px;box-shadow:0 3px 8px rgba(40,30,10,.3);color:#fff}
+.hud-tr .gauge span{color:#f3e6c4}.hud-tr .gauge strong{font-family:var(--fm-font);color:#fff}
+.rb .rc{width:54px;height:54px;border-radius:18px;background:linear-gradient(var(--fm-cream),var(--fm-cream2));border:3px solid var(--fm-rim);color:var(--fm-ink);box-shadow:0 3px 0 var(--fm-edge),0 7px 12px rgba(40,30,10,.3)}
+.rb.pri .rc{background:linear-gradient(#8fd45a,#3f9a4a);color:#fff;border-color:#e6f8cf;box-shadow:0 3px 0 #2a6a30,0 7px 12px rgba(40,30,10,.3)}
+.rb:hover .rc{transform:translateY(-2px)}.rb:active .rc{transform:translateY(2px);box-shadow:0 1px 0 var(--fm-edge)}
+.rb small{background:linear-gradient(var(--fm-gold),var(--fm-gold2));color:#4a2c0a;font-family:var(--fm-font);font-weight:800;font-size:11px;border-radius:9px;box-shadow:0 2px 0 #a8700f;padding:2px 8px;margin-top:3px}
+.rb .bdg{background:#d8402f;color:#fff;border:2px solid var(--fm-rim);font-family:var(--fm-font)}
+.camfab,.tools{background:linear-gradient(var(--fm-cream),var(--fm-cream2));border:3px solid var(--fm-rim);color:var(--fm-ink);box-shadow:0 3px 0 var(--fm-edge),0 7px 12px rgba(40,30,10,.3)}
+.camfab{border-radius:50%}.tools{border-radius:20px}.tb{color:var(--fm-ink)}.tb:hover{background:rgba(255,255,255,.55)}.tb.on{background:linear-gradient(#8fd45a,#3f9a4a);color:#fff;box-shadow:0 2px 0 #2a6a30}
+.tools .sep{background:var(--fm-edge);opacity:.5}
+.gsay{background:var(--fm-rim);color:var(--fm-ink);border:0;border-radius:18px 18px 4px 18px;font-weight:800;box-shadow:0 4px 10px rgba(40,30,10,.3)}
+.endday{background:linear-gradient(#8fd45a,#3f9a4a)!important;color:#fff!important;border:3px solid #e6f8cf!important;box-shadow:0 3px 0 #2a6a30,0 7px 12px rgba(40,30,10,.3)!important;font-family:var(--fm-font);font-weight:800}
+.wxalert,.hint{font-family:var(--fm-font);border-radius:18px;border:3px solid var(--fm-rim)}
+
+.hud-tl .xpcard{display:flex;align-items:center;gap:8px;background:var(--fm-wood);border:2px solid rgba(255,240,205,.5);border-radius:22px;padding:2px 14px 2px 2px;color:#fff;font-family:var(--fm-font);box-shadow:0 3px 8px rgba(40,30,10,.3);cursor:pointer}
+.xpcard .star{width:38px;height:38px;display:grid;place-items:center;background:linear-gradient(#ffe27a,#f2a91c);clip-path:polygon(50% 0,62% 32%,98% 36%,70% 58%,80% 94%,50% 74%,20% 94%,30% 58%,2% 36%,38% 32%);filter:drop-shadow(0 2px 0 #a8700f)}
+.xpcard .star b{font-size:14px;color:#4a2c0a;font-weight:900}.xpcard .xpt{display:grid;gap:2px;text-align:left}.xpcard small{font-size:12px;font-weight:800;line-height:1}.xpcard em{font-style:normal;font-size:11px;opacity:.85;line-height:1}
+.xpbar{display:block;width:120px;height:8px;border-radius:6px;background:rgba(255,255,255,.28);overflow:hidden}.xpbar i{display:block;height:100%;background:linear-gradient(#8fd45a,#3f9a4a)}
+.hud-tl .pill .plus{margin-left:4px;width:20px;height:20px;border-radius:50%;border:2px solid #fff3c4;background:linear-gradient(var(--fm-gold),var(--fm-gold2));color:#4a2c0a;font:900 14px/1 var(--fm-font);padding:0;cursor:pointer;display:inline-grid;place-items:center}
+.evcards{position:fixed;left:12px;bottom:76px;z-index:20;display:flex;flex-direction:column;gap:8px}
+.evc{display:grid;gap:3px;text-align:left;width:190px;padding:8px 12px;border-radius:16px;background:linear-gradient(var(--fm-cream),var(--fm-cream2));border:3px solid var(--fm-rim);color:var(--fm-ink);font-family:var(--fm-font);box-shadow:0 3px 0 var(--fm-edge),0 7px 12px rgba(40,30,10,.3);cursor:pointer}
+.evc b{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#a8700f}.evc span:not(.xpbar){font-size:13px;font-weight:800;line-height:1.2}.evc em{font-style:normal;font-size:11px;font-weight:700}.evc .xpbar{width:100%;background:rgba(90,61,28,.18)}
+.rb .bdg.tm{background:linear-gradient(var(--fm-gold),var(--fm-gold2));color:#4a2c0a}
+@media (max-width:1040px){.evcards{display:none}}
 </style>
 
 <div class="app">
@@ -624,6 +657,7 @@ body:not(.v3d-on) [data-act="view3d"]{opacity:.7}
     <div class="res" id="res"></div>
   </div>
   <div class="hud-tr"><div class="gauges" id="gauges"></div></div>
+  <div class="evcards" id="evcards"></div>
   <nav class="rail" id="rail" aria-label="Fonctions du jeu"></nav>
   <div class="guil" id="guil"><p class="gsay" id="gsay" hidden></p><button type="button" class="gmasc" id="gmasc" data-act="guil-toggle" aria-label="Guildéon, ton guide" aria-expanded="false"><img src="__GUILDEON__" alt="Guildéon"><span class="gbadge" id="gbadge" hidden></span></button><div class="gcard" id="gcard" hidden></div></div>
   <div class="hud-tc"><div class="wxalert" id="wxalert" role="status" hidden></div><div class="hint" id="hint" role="status"></div></div>

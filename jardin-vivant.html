@@ -710,6 +710,10 @@ body:not(.v3d-on) [data-act="view3d"]{opacity:.7}
 @media (orientation:landscape) and (max-height:520px){.brtiles{right:calc(var(--mr) + 66px);bottom:14px;gap:6px}.brtiles .tile{width:56px;padding:3px 2px;border-width:2px}.brtiles .tile small{font-size:10.5px}}
 .app #fiche{background:linear-gradient(var(--fm-cream),var(--fm-cream2))!important}
 .mfiche .acts{margin:8px 0;display:flex;gap:8px;flex-wrap:wrap}
+/* étape 7 : en-tête joueur */
+.hud-tl .idrow{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.hud-tl .idrow .pill{white-space:nowrap}.hud-tl .idrow .pill .lb{display:none}.hud-tl .idrow .pill .sh{display:inline}
+.hud-tl .idrow .xpbar{width:96px}
 </style>
 
 <div class="app">
@@ -4855,6 +4859,8 @@ const IC = {
   coin: '<circle cx="10" cy="10" r="7"/><path d="M10 6.5v7M8 8.2c0-.8.9-1.3 2-1.3s2 .5 2 1.3-.9 1.1-2 1.3-2 .5-2 1.3.9 1.3 2 1.3 2-.5 2-1.3"/>',
   basket: '<path d="M3 8h14l-1.5 8h-11z"/><path d="M6.5 8 9 3M13.5 8 11 3"/>',
   pack: '<rect x="4" y="3" width="12" height="15" rx="2"/><path d="M4 7h12M8 3v4"/>',
+  serre: '<path d="M3 16.5V9L10 3.3 17 9v7.5z"/><path d="M3 9h14M10 3.3v13.2M6.5 9v7.5M13.5 9v7.5M1.5 16.5h17"/><path d="M8.2 14.2c0-1.2.7-1.9 1.8-1.9 0 1.2-.6 1.9-1.8 1.9z"/>',
+  pelle: '<path d="M10 2.5v8.5M7.3 2.5h5.4"/><path d="M6.4 11h7.2l-1.3 5.4a2.4 2.4 0 0 1-4.6 0z"/>',
   pot: '<path d="M3.5 9h13v3a5 5 0 0 1-5 5h-3a5 5 0 0 1-5-5z"/><path d="M7 5c0-1.5 1.5-1.5 1.5-3M11.5 5c0-1.5 1.5-1.5 1.5-3"/>',
   seed: '<path d="M10 17V9"/><path d="M10 11c-4 0-6-2-6-5 4 0 6 2 6 5zM10 9c0-3 2-5 6-5 0 3-2 5-6 5z"/>',
   leaf: '<path d="M4 16C4 8 9 4 16 4c0 7-4 12-12 12zM4 16l7-7"/>',
@@ -5068,17 +5074,16 @@ function renderRes() {
   const mat = k => (m[k] > 0 || ['paillage', 'compost', 'chemin'].includes(k)) ? '<button type="button" class="pill mat ' + (mode === k ? 'on' : '') + '" data-act="mode-mat" data-k="' + k + '"' + (m[k] > 0 ? '' : ' disabled') + '>' + MATS[k].n + ' ' + (m[k] || 0) + '</button>' : '';
   const kg = S.stock.reduce((a, b) => a + b.kg, 0), X = G.xpInfo(S);
   const PLUS = a => '<button type="button" class="plus" data-act="' + a + '" aria-label="Ajouter" title="Ajouter">+</button>', xpp = Math.round(X.into / X.need * 100);
-  $('res').innerHTML = '<div class="items"><button type="button" class="xpcard" data-act="skills" title="Niveau du jardinier : ouvre les compétences"><span class="star"><b>' + X.lvl + '</b></span><span class="xpt"><small>Jardinier niv. ' + X.lvl + '</small><span class="xpbar"><i style="width:' + xpp + '%"></i></span><em>' + Math.round(X.into) + ' / ' + Math.round(X.need) + ' XP</em></span></button><span class="pill" title="Eau de pluie récupérée. Elle se remplit quand il pleut.">' + ico('drop') + Math.round(S.tank) + ' / ' + S.tankMax + ' L' + PLUS('shop') + '</span><span role="button" tabindex="0" class="pill" data-act="shop" title="Tes ginkgos : ouvre la boutique" style="cursor:pointer">' + GK(16) + (S.feves || 0) + '<span class="lb"> ginkgos</span>' + PLUS('shop') + '</span><button type="button" class="pill' + (S.pts > 0 ? ' on' : '') + '" data-act="skills" title="Points de compétence à dépenser : ouvre les compétences">' + ico('leaf') + (S.pts || 0) + '<span class="lb"> point' + ((S.pts || 0) > 1 ? 's' : '') + ' de compétence</span><span class="sh"> pt</span></button>' + ((S.streak || 0) >= 2 && (S.lastActive || 0) >= S.day - 1 ? '<span class="pill" title="Jours de suite au jardin : 3 ginkgos tous les 7 jours.">Série ' + S.streak + ' j</span>' : '') + mat('paillage') + mat('compost') + (EXTRA().n ? '<button type="button" class="pill" data-act="stock">Matériel · ' + EXTRA().n + '</button>' : '') + '</div>';
+  $('res').innerHTML = '<div class="items"><div class="idrow"><button type="button" class="xpcard" data-act="profil" title="Ton profil de jardinier"><span class="star"><b>' + X.lvl + '</b></span><span class="xpt"><small>Jardinier niv. ' + X.lvl + '</small><span class="xpbar"><i style="width:' + xpp + '%"></i></span><em>' + Math.round(X.into) + ' / ' + Math.round(X.need) + ' XP</em></span></button><span role="button" tabindex="0" class="pill" data-act="shop" title="Tes ginkgos : ouvre la boutique" style="cursor:pointer">' + GK(16) + (S.feves || 0) + '<span class="lb"> ginkgos</span>' + PLUS('shop') + '</span><button type="button" class="pill' + (S.pts > 0 ? ' on' : '') + '" data-act="skills" title="Points de compétence à dépenser : ouvre les compétences">' + ico('leaf') + (S.pts || 0) + '<span class="lb"> point' + ((S.pts || 0) > 1 ? 's' : '') + ' de compétence</span><span class="sh"> pt</span></button></div><span class="pill" title="Eau de pluie récupérée. Elle se remplit quand il pleut.">' + ico('drop') + Math.round(S.tank) + ' / ' + S.tankMax + ' L' + PLUS('shop') + '</span>' + (EXTRA().n ? '<button type="button" class="pill" data-act="stock">Matériel · ' + EXTRA().n + '</button>' : '') + '</div>';
   const rb = (act, icon, label, bdg, cl) => '<button type="button" class="rb' + (cl || '') + '" data-act="' + act + '" title="' + label + '" aria-label="' + label + '"><span class="rc">' + icon + (bdg ? '<em class="bdg">' + bdg + '</em>' : '') + '</span><small>' + label + '</small></button>';
   const SV = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
   const rv = progReveal, RB = (k, ...a) => rv(k) ? rb(k, ...a) : '';
-  $('rail').innerHTML = RB('kitchen', ico('pot'), 'Garde-manger', kg >= .05 ? fmt(kg, kg < 10 ? 1 : 0) + ' kg' : '') + RB('shop', GK(24), 'Boutique', S.feves || 0) + RB('skills', ico('leaf'), 'Compétences', S.pts > 0 ? S.pts : '') + rb('menu', SV('M4 7h16M4 12h16M4 17h16'), 'Menu');
+  $('rail').innerHTML = RB('kitchen', ico('pot'), 'Garde-manger', kg >= .05 ? fmt(kg, kg < 10 ? 1 : 0) + ' kg' : '') + RB('skills', ico('leaf'), 'Compétences', S.pts > 0 ? S.pts : '') + rb('menu', SV('M4 7h16M4 12h16M4 17h16'), 'Menu');
   const gd = G.guildeon(S);
   const tile = (act, icon, label) => '<button type="button" class="tile" data-act="' + act + '" title="' + label + '"><span class="ti">' + icon + '</span><small>' + label + '</small></button>';
   const lt = $('lefttiles'); if (lt) lt.innerHTML = tile('journal', ico('leaf'), 'Carnet') + tile('herbier', ico('leaf'), 'Herbier');
-  const bt = $('brtiles'); if (bt) bt.innerHTML = tile('shop', ico('basket'), 'Boutique') + tile('serre-open', ico('pot'), 'Serre') + (S.atelier ? tile('atelier', ico('pot'), 'Atelier') : '') + tile('gardens', ico('leaf'), 'Jardins');
+  const bt = $('brtiles'); if (bt) bt.innerHTML = tile('shop', ico('basket'), 'Boutique') + tile('serre-open', ico('serre'), 'Serre') + tile('tool-spade', ico('pelle'), 'Pelle') + (S.atelier ? tile('atelier', ico('pot'), 'Atelier') : '');
   const gt = $('gtools'); if (gt) gt.innerHTML = '<button type="button" class="round" data-act="gt-harvest" title="Tout récolter" aria-label="Tout récolter">' + ico('basket') + '</button><button type="button" class="round" data-act="gt-mulch" title="Tout pailler" aria-label="Tout pailler">' + ico('leaf') + '</button><button type="button" class="round" data-act="gt-water" title="Tout arroser" aria-label="Tout arroser">' + ico('drop') + '</button>';
-  if (gd.boost > 0) $('rail').insertAdjacentHTML('beforeend', '<div class="rb boostrb" title="Bonus de croissance actif"><span class="rc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg><em class="bdg tm">' + gd.boost + ' j</em></span><small>Booster</small></div>');
 }
 
 /* ---------- jardin isométrique ---------- */
@@ -7162,6 +7167,7 @@ document.addEventListener('click', e => {
     case 'tuto-restart': S.tuto = { step: 0 }; $('layer').innerHTML = ''; render(); break;
     case 'gardens': openGardens(); break;
     case 'serre-open': openSerre(); break;
+    case 'profil': openHouse('famille'); break;
     case 'guil-go': { const w = a.dataset.go; ui.gOpen = false; if (w === 'shop') openShop(); else if (w === 'serre-bouture') openSerre('bouture'); else if (w === 'serre-pots') openSerre('pots'); else if (w === 'forest') { if (window.V3D && V3D.enterForest) V3D.enterForest(); else toast('La forêt s’ouvre depuis la porte du jardin.'); render(); } break; }
     case 'gt-harvest': { const L = S.grid.map((c, i) => c && !c.treille && c.ready ? i : -1).filter(i => i >= 0); if (!L.length) { toast('Rien à récolter pour l’instant.'); break; } L.forEach(i => cellAct('harvest', i)); toast(L.length + ' récolte' + (L.length > 1 ? 's' : '') + ' lancée' + (L.length > 1 ? 's' : '') + '.'); break; }
     case 'gt-water': { const L = S.grid.map((c, i) => c && !c.treille && c.water < 40 ? i : -1).filter(i => i >= 0); if (!L.length) { toast('Aucune plante n’a soif.'); break; } L.forEach(i => cellAct('water', i)); toast(L.length + ' plante' + (L.length > 1 ? 's' : '') + ' à arroser.'); break; }

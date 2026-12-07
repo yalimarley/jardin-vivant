@@ -803,6 +803,25 @@ function guilModel() {
   else { const b = new T.Mesh(new T.SphereGeometry(.45, 24, 18), new T.MeshLambertMaterial({ color: 0xf08a1c })); b.position.y = .5; g.add(b); [-.16, .16].forEach(x => { const e = new T.Mesh(new T.SphereGeometry(.09, 12, 10), new T.MeshLambertMaterial({ color: 0x2a6fb8 })); e.position.set(x, .55, .38); g.add(e); }); }
   g.userData.guil = true; return g;
 }
+V.mushViewer = function (canvas, sp) {
+  let rr; try { rr = new T.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { return null; }
+  rr.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); rr.outputEncoding = R ? R.outputEncoding : T.sRGBEncoding; rr.setClearColor(0x000000, 0);
+  const sc = new T.Scene(); sc.add(new T.HemisphereLight(0xffffff, 0xa89a78, 1)); const dl = new T.DirectionalLight(0xfff4e0, .9); dl.position.set(2, 3.4, 3); sc.add(dl);
+  const disc = new T.Mesh(new T.CylinderGeometry(.7, .75, .07, 40), new T.MeshLambertMaterial({ color: 0x6a5238 })); disc.position.y = -.035; sc.add(disc);
+  const cam = new T.PerspectiveCamera(30, 1, .1, 30), root = new T.Group(); sc.add(root);
+  const m = mkMush(sp, 'fiche'); m.scale.setScalar(1); root.add(m); const bx = new T.Box3().setFromObject(m), hh = Math.max(.3, bx.max.y), ww = Math.max(.4, bx.max.x - bx.min.x), k = .62 / Math.max(hh, ww * .8); m.scale.setScalar(k); const hk = hh * k;
+  let ry = .6, last = performance.now(), idle = 0, dead = false, drag = null;
+  const dn = e => { drag = { x: e.clientX }; idle = 0; try { canvas.setPointerCapture(e.pointerId); } catch (x) {} }, mvv = e => { if (drag) { ry += (e.clientX - drag.x) * .012; drag.x = e.clientX; idle = 0; } }, up = () => { drag = null; };
+  canvas.addEventListener('pointerdown', dn); canvas.addEventListener('pointermove', mvv); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.style.touchAction = 'pan-y'; canvas.style.cursor = 'grab';
+  const api = { dispose() { if (dead) return; dead = true; try { rr.dispose(); rr.forceContextLoss(); } catch (e) {} } };
+  (function loop() {
+    if (dead) return; if (!canvas.isConnected) { api.dispose(); return; }
+    const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; idle += dt;
+    const w = canvas.clientWidth || 280, h = canvas.clientHeight || 190; if (canvas.width !== Math.round(w * rr.getPixelRatio()) || canvas.height !== Math.round(h * rr.getPixelRatio())) { rr.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+    if (!drag && idle > 1) ry += dt * .7; root.rotation.y = ry; cam.position.set(0, hk * .9 + .25, 1.9); cam.lookAt(0, hk * .4, 0); rr.render(sc, cam); requestAnimationFrame(loop);
+  })();
+  return api;
+};
 V.viewer = function (canvas, who, tenue) {
   let rr; try { rr = new T.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { return null; }
   rr.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); rr.outputEncoding = R ? R.outputEncoding : T.sRGBEncoding; rr.setClearColor(0x000000, 0);
@@ -1061,7 +1080,7 @@ function syncForest(S) {
   // plantes sauvages (décor) et vrais champignons du jour
   const WL = [[3, -5], [-10, -2], [6, 9], [-4, -12], [10, 2]];
   WL.forEach((q, i) => { const w = fTuftM(['ail', 'ortie', 'fougere'][i % 3]); const x = FCX + q[0], z = FCZ + q[1]; w.position.set(x, hAt(x, z), z); w.scale.setScalar(1.3); gFor.add(w); });
-  MS.forEach(o => { if (!MSH[o.sp]) return; const mm = mkMush(o.sp, o.id), x = FCX + o.x, z = FCZ + o.z; mm.position.set(x, hAt(x, z) + .02, z); gFor.add(mm); fBadge('🍄', 'Un champignon : touche pour l’examiner', [x, hAt(x, z) + 1.9, z], () => A.forestAct('mush', o.id)); });
+  MS.forEach(o => { if (!MSH[o.sp]) return; const mm = mkMush(o.sp, o.id), x = FCX + o.x, z = FCZ + o.z; mm.scale.multiplyScalar(1.5); mm.position.set(x, hAt(x, z) + .02, z); gFor.add(mm); const rg = new T.Mesh(new T.RingGeometry(.75, .95, 28), new T.MeshBasicMaterial({ color: 0xfff1b8, transparent: true, opacity: .85, side: T.DoubleSide, depthWrite: false })); rg.rotation.x = -Math.PI / 2; rg.position.set(x, hAt(x, z) + .06, z); gFor.add(rg); fBadge('🍄', 'Un champignon : touche pour l’examiner', [x, hAt(x, z) + 2.6, z], () => { cam.tx = x; cam.tz = z; cam.dist = Math.min(cam.dist, 15); A.forestAct('mush', o.id); }); });
   if (avail('act-sauvages')) fBadge('🌿', 'Cueillir des plantes sauvages', [FCX - 1, hAt(FCX - 1, FCZ + 2) + 2.2, FCZ + 2], () => A.forestAct('sauv'), 22);
   fBadge('🔭', 'Observer la faune', [FCX, hAt(FCX, FCZ) + 3.4, FCZ - 2], () => A.forestAct('obs'));
   // faune du jour : les modèles Tripo, tirés au sort chaque jour

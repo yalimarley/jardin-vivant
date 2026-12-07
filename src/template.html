@@ -701,6 +701,15 @@ body:not(.v3d-on) [data-act="view3d"]{opacity:.7}
   .hud-tc{left:auto;right:calc(var(--mr) + 56px);transform:none;top:74px;width:300px;min-width:0}
   .app #fiche{top:150px!important;max-height:calc(100dvh - 190px)!important}
 }
+
+/* étape 6 : fiche champignon, missions cliquables, tuiles visibles */
+.mfiche .mv{display:block;width:100%;height:190px;border-radius:16px;background:radial-gradient(circle at 50% 40%,#f7efd6,#e4d3a4);margin-bottom:6px}
+.gq.go{cursor:pointer}.gq.go:hover{background:rgba(255,236,170,.45)}.gq .goarr{font-style:normal;font-size:11px;font-weight:800;color:#a8700f;margin-left:6px}
+.brtiles{display:flex!important}
+@media (max-width:1040px){.brtiles{right:84px;bottom:12px}.brtiles .tile{width:62px;padding:4px 2px}.brtiles .tile .ti svg{width:22px;height:22px}}
+@media (orientation:landscape) and (max-height:520px){.brtiles{right:calc(var(--mr) + 66px);bottom:14px;gap:6px}.brtiles .tile{width:56px;padding:3px 2px;border-width:2px}.brtiles .tile small{font-size:10.5px}}
+.app #fiche{background:linear-gradient(var(--fm-cream),var(--fm-cream2))!important}
+.mfiche .acts{margin:8px 0;display:flex;gap:8px;flex-wrap:wrap}
 </style>
 
 <div class="app">

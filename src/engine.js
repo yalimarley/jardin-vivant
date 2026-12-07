@@ -514,7 +514,7 @@ function make(P) {
     const M = mushOf(s); if (M.sick > s.day) return { ok: false, msg: 'Tu te remets encore de ton intoxication : repos jusqu’au jour ' + M.sick + '.' };
     const o = mushSpots(s).find(q => q.id === id); if (!o) return { ok: false, msg: 'Il a disparu.' };
     if (M.basket.length >= 12) return { ok: false, msg: 'Le panier est plein : fais-le contrôler ou cuisine-le d’abord.' };
-    M.got[id] = 1; M.basket.push({ sp: o.sp, day: s.day }); if (!M.obs[id]) mushNote(s, o.sp); bump(s); return { ok: true, sp: o.sp };
+    M.got[id] = 1; { const g = gqInit(s); g.cnt.mush = (g.cnt.mush || 0) + 1; } M.basket.push({ sp: o.sp, day: s.day }); if (!M.obs[id]) mushNote(s, o.sp); bump(s); return { ok: true, sp: o.sp };
   }
   function basketSummary(s) { const M = mushOf(s), by = {}; M.basket.forEach(b => { by[b.sp] = (by[b.sp] || 0) + 1; }); return Object.keys(by).map(k => ({ sp: k, n: by[k], known: !!M.known[k] })); }
   function basketCheck(s) {
@@ -1323,7 +1323,7 @@ function make(P) {
   function shopBuy(s, k) {
     if (!SHOP[k]) return { ok: false, msg: 'Cet article n’est pas en vente.' }; const f = shopInfo(s, k);
     if (f.why) return { ok: false, msg: f.why + '.' }; if ((s.feves || 0) < f.price) return { ok: false, msg: 'Il te manque ' + (f.price - s.feves) + ' ginkgos.' };
-    s.feves -= f.price; s.mats[k] = (s.mats[k] || 0) + (MAT_QTY[k] || 1); log(s, 'good', 'Boutique : achat de « ' + k + ' » pour ' + f.price + ' ginkgos.'); bump(s, 'shop'); return { ok: true, price: f.price };
+    s.feves -= f.price; s.mats[k] = (s.mats[k] || 0) + (MAT_QTY[k] || 1); { const g = gqInit(s); g.cnt.shop = (g.cnt.shop || 0) + 1; } log(s, 'good', 'Boutique : achat de « ' + k + ' » pour ' + f.price + ' ginkgos.'); bump(s, 'shop'); return { ok: true, price: f.price };
   }
   function recycleValue(s, pid, n) { return (RECYCLE[P[pid].rarete] || 1) * n; }
   function recycleLeft(s) { const w = Math.floor(s.day / 7); if (!s.rcy || s.rcy.w !== w) s.rcy = { w, g: 0 }; return RCY_CAP - s.rcy.g; }
@@ -1378,7 +1378,7 @@ function make(P) {
   function cutsOf(s) { if (!s.cuts) s.cuts = []; return s.cuts; }
   function cutReady(s, c) { return s.day >= c.ready; }
   function cutsReady(s) { return cutsOf(s).filter(c => cutReady(s, c)).length; }
-  function bouturer(s, i) { const ck = boutureCheck(s, i); if (!ck.ok) return ck; if (cutsOf(s).length >= CUT_MAX) return { ok: false, msg: 'La serre est pleine de boutures (' + CUT_MAX + ') : récupère celles qui sont prêtes.' }; const c = s.grid[i], p = P[c.pid], n = ck.lv >= 3 ? 2 : 1, days = CUT_DAYS[ck.lv]; c.cutDay = s.day; c.health = Math.max(40, c.health - 6); cutsOf(s).push({ pid: p.id, n, day: s.day, ready: s.day + days }); log(s, 'good', 'Bouture de ' + p.name.toLowerCase() + ' mise en pot dans la serre : prête dans ' + days + ' jours.'); gainSkill(s, 'bouture', 3); bump(s, 'bouture'); return { ok: true, n, name: p.name, days }; }
+  function bouturer(s, i) { const ck = boutureCheck(s, i); if (!ck.ok) return ck; if (cutsOf(s).length >= CUT_MAX) return { ok: false, msg: 'La serre est pleine de boutures (' + CUT_MAX + ') : récupère celles qui sont prêtes.' }; const c = s.grid[i], p = P[c.pid], n = ck.lv >= 3 ? 2 : 1, days = CUT_DAYS[ck.lv]; c.cutDay = s.day; c.health = Math.max(40, c.health - 6); cutsOf(s).push({ pid: p.id, n, day: s.day, ready: s.day + days }); { const g = gqInit(s); g.cnt.cut = (g.cnt.cut || 0) + 1; } log(s, 'good', 'Bouture de ' + p.name.toLowerCase() + ' mise en pot dans la serre : prête dans ' + days + ' jours.'); gainSkill(s, 'bouture', 3); bump(s, 'bouture'); return { ok: true, n, name: p.name, days }; }
   function collectCut(s, k) { const L = cutsOf(s), c = L[k]; if (!c) return { ok: false, msg: 'Introuvable.' }; if (!cutReady(s, c)) return { ok: false, msg: 'Elle n’a pas encore raciné : encore ' + (c.ready - s.day) + ' jour' + (c.ready - s.day > 1 ? 's' : '') + '.' }; L.splice(k, 1); s.cards[c.pid] = (s.cards[c.pid] || 0) + c.n; log(s, 'good', 'Bouture prête : ' + c.n + ' carte' + (c.n > 1 ? 's' : '') + ' de ' + P[c.pid].name.toLowerCase() + ' en pot.'); return { ok: true, n: c.n, name: P[c.pid].name, pid: c.pid }; }
   function collectCuts(s) { let n = 0; for (let k = cutsOf(s).length - 1; k >= 0; k--) { if (cutReady(s, s.cuts[k])) { const r = collectCut(s, k); if (r.ok) n += r.n; } } return n; }
   function craft(s, k) {
@@ -1480,6 +1480,10 @@ function make(P) {
   function nSpecies(s) { return new Set(s.grid.filter(c => c && !c.treille).map(c => c.pid)).size; }
   const GQ = [
     { id: 'booster', t: 'Ouvre 3 boosters', say: 'Ouvre tes boosters : cinq cartes t’attendent chaque semaine (tous les trois jours au début). Ouvres-en trois.', need: 3, have: s => s.boosters, rw: { paillage: 2 } },
+    { id: 'shop1', t: 'Fais un achat à la boutique', say: 'Passe à la boutique : un sac de paillage, un nichoir ou du mobilier, avec tes ginkgos. Touche cette mission pour y aller.', need: 1, have: s => (s.gq.cnt.shop || 0), rw: { compost: 1, boost: 2 }, go: 'shop' },
+    { id: 'cut1', t: 'Fais ta première bouture', say: 'Dans la serre, prélève un brin sur une vivace adulte : quelques jours plus tard, tu récupères une nouvelle carte. Il faut la compétence Bouture. Touche cette mission pour ouvrir la serre.', need: 1, have: s => (s.gq.cnt.cut || 0), rw: { compost: 2, boost: 3 }, go: 'serre-bouture', gate: s => s.maxPlantings >= 4 },
+    { id: 'mush1', t: 'Cueille ton premier champignon', say: 'En forêt, après la pluie, des champignons poussent au pied des arbres. Touche-en un, regarde-le sous toutes les coutures, puis cueille-le ou laisse-le. Touche cette mission pour partir en forêt.', need: 1, have: s => (s.gq.cnt.mush || 0), rw: { boost: 3, compost: 1 }, go: 'forest', gate: s => s.maxPlantings >= 5 },
+    { id: 'serre1', t: 'Plante depuis la serre', say: 'Les plantes en pot de la serre se plantent directement sur ton terrain : ouvre la serre, touche une plante, choisis sa place.', need: 5, have: s => s.maxPlantings, rw: { paillage: 2, boost: 2 }, go: 'serre-pots', gate: s => s.maxPlantings >= 1 },
     { id: 'hiver', t: 'Prépare l’hiver', say: 'Le froid arrive. Voici du paillage : il isole le sol du gel et garde l’humidité. Plante 8 cartes pour le recevoir.', need: 8, have: s => s.maxPlantings, rw: { paillage: 4 } },
     { id: 'herbier1', t: 'Premier herbier', say: 'Chaque espèce plantée entre dans ton herbier. Plante 12 espèces différentes : tes plantes poussent plus vite pendant quelques jours.', need: 12, have: s => Object.keys((s.skills && s.skills.species) || {}).length, rw: { boost: 3 } },
     { id: 'rare1', t: 'Une plante rare', say: 'Certaines plantes sont rares ou oubliées. Plante-en une pour recevoir du compost et un peu de paillage.', need: 1, have: s => Object.keys((s.skills && s.skills.species) || {}).filter(k => P[k] && P[k].rarete === 'Rare').length, rw: { compost: 3, paillage: 3 } },
@@ -1539,7 +1543,7 @@ function make(P) {
   function rwLabel(rw) { const o = []; if (rw.items) Object.keys(rw.items).forEach(k => o.push(ITEMN[k] || k)); if (rw.paillage) o.push(rw.paillage + ' paillage'); if (rw.compost) o.push(rw.compost + ' compost'); if (rw.boost) o.push('croissance accélérée ' + rw.boost + ' j'); if (rw.eau) o.push(rw.eau + ' L d’eau'); if (rw.chemin) o.push(rw.chemin + ' tronçons de sentier'); if (rw.cuve) o.push('une cuve de récupération'); return o.join(' + '); }
   function quests(s) {
     gqInit(s); const out = [];
-    for (const q of GQ) { if (q.gate && !q.gate(s) && !(s.gq.claimed[q.id]) && !(q.have(s) > 0)) continue; const have = Math.min(q.need, q.have(s)), done = have >= q.need, claimed = !!s.gq.claimed[q.id]; out.push({ id: q.id, t: q.t, say: q.say, have, need: q.need, done, claimed, rw: q.rw, label: rwLabel(q.rw), daily: false }); }
+    for (const q of GQ) { if (q.gate && !q.gate(s) && !(s.gq.claimed[q.id]) && !(q.have(s) > 0)) continue; const have = Math.min(q.need, q.have(s)), done = have >= q.need, claimed = !!s.gq.claimed[q.id]; out.push({ id: q.id, t: q.t, say: q.say, have, need: q.need, done, claimed, rw: q.rw, label: rwLabel(q.rw), daily: false, go: q.go || '' }); }
     const dcd = s.gq.dc.day === s.day ? s.gq.dc : {}, cl = s.grid.filter(c => c && !c.treille);
     const feas = x => x.k === 'water' ? cl.filter(c => c.water < 60).length + (dcd.water || 0) >= x.need : x.k === 'harvest' ? cl.filter(c => c.ready).length + (dcd.harvest || 0) >= x.need : (s.mats.paillage > 0 || (dcd.mulch || 0) > 0) && cl.length >= x.need;
     let di = s.day % DAILY.length; for (let t = 0; t < DAILY.length && !feas(DAILY[di]) && !(dcd[DAILY[di].k] > 0); t++) di = (di + 1) % DAILY.length;

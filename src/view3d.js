@@ -1914,7 +1914,9 @@ function syncOver(S) {
   syncSpadePlus(S);
   while (gOver.children.length) gOver.remove(gOver.children[0]); pulse.length = 0; const svg = A.svg(), blocks = {};
   svg.querySelectorAll('.cell.pick, .cell.sel, .cell.delp').forEach(el => {
-    const i = +el.dataset.i, cl = el.classList; if (!A.G.spotOf(S, i)) return; const [x, z] = cellXZ(i);
+    const i = +el.dataset.i, cl = el.classList; const gc = S.grid[i];
+    if (gc && gc.treille && cl.contains('pick')) { /* liane : « + » sur la treille / pergola qui peut la porter */ const [px, pz] = cellXZ(i), g = new T.Group(); g.position.set(px, 2.7, pz); g.add(mesh(new T.CylinderGeometry(.55, .55, .06, 16), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .95, depthTest: false }), 0, 0, 0, false)); const wm2 = new T.MeshBasicMaterial({ color: 0x2f8f3a, depthTest: false, transparent: true }); g.add(mesh(geo.box(.56, .08, .12), wm2, 0, .06, 0, false)); g.add(mesh(geo.box(.12, .08, .56), wm2, 0, .06, 0, false)); g.children.forEach((c, n) => c.renderOrder = n ? 10 : 9); g.scale.setScalar(1.25); g.userData.bob = 1; g.userData.by = 2.9; gOver.add(g); pulse.push(g); return; }
+    if (!A.G.spotOf(S, i)) return; const [x, z] = cellXZ(i);
     if (cl.contains('sel') || cl.contains('delp')) { const rg = new T.Mesh(new T.RingGeometry(.78, .95, 28), cl.contains('delp') ? delM : selM); rg.rotation.x = -Math.PI / 2; rg.position.set(x, .3, z); rg.renderOrder = 5; gOver.add(rg); pulse.push(rg); }
     if (cl.contains('pick') && !S.grid[i]) { const g = new T.Group(); g.position.set(x, .85, z); g.add(mesh(new T.CylinderGeometry(.5, .5, .06, 16), plusM, 0, 0, 0, false)); const wm = new T.MeshBasicMaterial({ color: 0x3f8f3a }); g.add(mesh(geo.box(.5, .08, .11), wm, 0, .06, 0, false)); g.add(mesh(geo.box(.11, .08, .5), wm, 0, .06, 0, false)); g.userData.bob = 1; gOver.add(g); pulse.push(g); }
   });
@@ -2283,7 +2285,7 @@ function frame() {
     ic.position.set(0, (gardener.userData.ball ? 2.8 : 3.0) + Math.sin(t * 2.6) * .12, 0); const ws = gardener.getWorldScale(new T.Vector3()).x || 1; ic.scale.set(2.3 / ws, 2.3 / ws, 1); } } moveChar(dogM, ag.d, dt, t, 'd'); updSheep(dt, t); [['f0', 'f0'], ['f1', 'f2']].forEach(([k, ak]) => { const q = ag[ak] || ag[k]; if (q) moveChar(fam[k], q, dt, t, 'f'); });
   for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; if (f.life <= 0) { gAmb.remove(f.m); fx.splice(i, 1); continue; } f.v.y -= 9 * (f.g == null ? 1 : f.g) * dt; f.m.position.addScaledVector(f.v, dt); if (f.s) { f.m.rotation.x += f.s * dt; f.m.rotation.z += f.s * .7 * dt; } if (f.life < .25) f.m.scale.multiplyScalar(Math.max(.2, 1 - dt * 5)); }
   fauna(t); critters(t, dt); slugTick(t); wildTick(t, dt); smokeTick(dt);
-  pulse.forEach((o, i) => { if (o.userData.bob) { o.position.y = .75 + Math.sin(t * 3 + i) * .1; o.rotation.y = t * 1.2; } else o.scale.setScalar(1 + Math.sin(t * 4) * .06); });
+  pulse.forEach((o, i) => { if (o.userData.bob) { o.position.y = (o.userData.by != null ? o.userData.by : .75) + Math.sin(t * 3 + i) * .1; o.rotation.y = t * 1.2; } else o.scale.setScalar(1 + Math.sin(t * 4) * .06); });
   if (cam.taz !== null) { cam.az += (cam.taz - cam.az) * Math.min(1, dt * 6); if (Math.abs(cam.taz - cam.az) < .003) { cam.az = cam.taz; cam.taz = null; } }
   if (cam.tdist !== null) { cam.dist += (cam.tdist - cam.dist) * Math.min(1, dt * 6); if (Math.abs(cam.tdist - cam.dist) < .05) { cam.tdist = null; } }
   if (scene.fog) { scene.fog.near = cam.dist * .9 + 6; scene.fog.far = cam.dist * .9 + 70; }

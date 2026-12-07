@@ -674,7 +674,7 @@ body:not(.v3d-on) [data-act="view3d"]{opacity:.7}
 .gtools{position:fixed;right:100px;bottom:84px;z-index:19;display:flex;gap:8px}
 .gtools .round{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;padding:0;background:linear-gradient(#8fd45a,#3f9a4a);border:3px solid #e6f8cf;color:#fff;box-shadow:0 3px 0 #2a6a30,0 6px 10px rgba(40,30,10,.3)}
 .gtools .round svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.gtools .round:active{transform:translateY(2px)}
-.app #fiche{left:auto!important;right:96px;top:72px!important;max-height:calc(100dvh - 72px - 150px)!important}
+@media (min-width:1041px){.app #fiche{left:auto!important;right:96px;top:72px!important;max-height:calc(100dvh - 72px - 150px)!important}}
 .fmini .chips{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 8px}.fmini .meters{display:grid;gap:6px;margin-bottom:8px}
 @media (max-width:1040px){.lefttiles,.brtiles,.gtools{display:none}}
 /* paysage court (téléphone) : marges, tailles compactes, lisibilité */
@@ -714,6 +714,30 @@ body:not(.v3d-on) [data-act="view3d"]{opacity:.7}
 .hud-tl .idrow{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
 .hud-tl .idrow .pill{white-space:nowrap}.hud-tl .idrow .pill .lb{display:none}.hud-tl .idrow .pill .sh{display:inline}
 .hud-tl .idrow .xpbar{width:96px}
+/* contrôle général : plus aucun chevauchement */
+.hud-tl .hud-tc{position:static!important;transform:none!important;width:100%!important;min-width:0!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.hud-tl .hud-tc>*{pointer-events:auto;width:100%;box-sizing:border-box}
+.hud-tl .hud-tc .wxalert{font-size:13px;padding:8px 40px 8px 12px}
+@media (max-width:1040px) and (orientation:portrait),(max-width:560px){
+  .hud-tl{max-width:calc(100vw - 84px)!important}
+  .hud-tl .idrow{flex-wrap:wrap}
+  .hud-tl .idrow .xpbar{width:64px}.hud-tl .xpcard{padding:2px 10px 2px 2px;gap:6px}.xpcard .star{width:34px;height:34px}.xpcard small{font-size:11.5px}.xpcard em{font-size:10px}
+  .hud-tl .pill{font-size:12px;padding:3px 8px}
+  .brtiles{right:78px!important;gap:6px!important}.brtiles .tile{width:56px!important}.brtiles .tile small{font-size:10.5px}
+  .app #fiche{left:8px!important;right:8px!important;top:auto!important;bottom:104px!important;width:auto!important;max-height:46dvh!important}
+}
+@media (min-width:561px) and (max-width:900px) and (min-height:521px){
+  .hud-tr .gauges{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}
+  .hud-tr{right:84px!important}
+  .hud-tl{max-width:calc(100vw - 340px)!important}
+}
+@media (max-height:520px) and (orientation:landscape){.hud-tl .hud-tc{width:100%!important}}
+/* ajustements finaux */
+@media (min-width:1041px) and (max-height:760px){.lefttiles{bottom:196px}.app .guil{bottom:96px}}
+@media (max-height:520px) and (orientation:landscape){.camfab{top:calc(50% + 62px)!important}}
+@media (min-width:561px) and (max-width:900px) and (min-height:521px){.hud-tl{max-width:calc(100vw - 360px)!important}.hud-tl .top{padding:6px 10px}}
+.gauge,.hud-tr .gauge{white-space:nowrap}.hud-tr .gauge span,.hud-tr .gauge b{white-space:nowrap}
+@media (max-width:420px){.brtiles{right:70px!important;gap:4px!important}.brtiles .tile{width:52px!important}#tools{max-width:calc(100vw - 20px)}}
 </style>
 
 <div class="app">
@@ -726,12 +750,12 @@ body:not(.v3d-on) [data-act="view3d"]{opacity:.7}
       <div class="when" id="when"></div>
     </header>
     <div class="res" id="res"></div>
+    <div class="hud-tc"><div class="wxalert" id="wxalert" role="status" hidden></div><div class="hint" id="hint" role="status"></div></div>
   </div>
   <div class="hud-tr"><div class="gauges" id="gauges"></div></div>
   <div class="evcards" id="evcards"></div><div class="lefttiles" id="lefttiles"></div><div class="brtiles" id="brtiles"></div><div class="gtools" id="gtools"></div>
   <nav class="rail" id="rail" aria-label="Fonctions du jeu"></nav>
   <div class="guil" id="guil"><p class="gsay" id="gsay" hidden></p><button type="button" class="gmasc" id="gmasc" data-act="guil-toggle" aria-label="Guildéon, ton guide" aria-expanded="false"><img src="__GUILDEON__" alt="Guildéon"><span class="gbadge" id="gbadge" hidden></span></button><div class="gcard" id="gcard" hidden></div></div>
-  <div class="hud-tc"><div class="wxalert" id="wxalert" role="status" hidden></div><div class="hint" id="hint" role="status"></div></div>
   <button type="button" class="endday" data-act="next" aria-label="Terminer la journée"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><span>Terminer la journée</span></button>
   <main class="stage">
     <section class="board" aria-label="Le jardin">

@@ -738,6 +738,9 @@ body:not(.v3d-on) [data-act="view3d"]{opacity:.7}
 @media (min-width:561px) and (max-width:900px) and (min-height:521px){.hud-tl{max-width:calc(100vw - 360px)!important}.hud-tl .top{padding:6px 10px}}
 .gauge,.hud-tr .gauge{white-space:nowrap}.hud-tr .gauge span,.hud-tr .gauge b{white-space:nowrap}
 @media (max-width:420px){.brtiles{right:70px!important;gap:4px!important}.brtiles .tile{width:52px!important}#tools{max-width:calc(100vw - 20px)}}
+.seachip{border:0;font:inherit;cursor:pointer;position:relative;display:inline-flex;align-items:center;gap:5px;padding-bottom:6px}.seachip small{font-size:.85em;opacity:.8}
+.seabar{position:absolute;left:8px;right:8px;bottom:2px;height:3px;border-radius:3px;background:rgba(90,61,28,.18);overflow:hidden}.seabar b{display:block;height:100%;border-radius:3px}
+.seabar.big{position:static;height:10px;margin:6px 0 12px}.seasons{display:grid;gap:8px}.seas{background:var(--fm-cream2,#ecdcb4);border-radius:10px;padding:8px 12px;display:grid;gap:2px}.seas b{font-size:15px}.seas span{font-size:13px;color:#5a3d1c}.seas small{font-size:12px;opacity:.8}
 </style>
 
 <div class="app">
@@ -5016,6 +5019,21 @@ function cardArt(p) {
     '<g fill="#fff" opacity=".85"><path d="M10 -6l1.2 3.4 3.4 1.2-3.4 1.2L10 3.2 8.8-.2 5.4-1.4l3.4-1.2z"/><path d="M70 14l.9 2.5 2.5.9-2.5.9-.9 2.5-.9-2.5-2.5-.9 2.5-.9z"/><circle cx="20" cy="22" r="1"/><circle cx="64" cy="-24" r="1.1"/></g></svg>';
 }
 
+/* ---------- compteur de saisons ---------- */
+function seasonInfo() {
+  const nm = d => SEASON(G.dateOf(d).m), cur = nm(S.day); let a = S.day, b = S.day;
+  while (a > 0 && S.day - a < 140 && nm(a - 1) === cur) a--; while (b - S.day < 140 && nm(b + 1) === cur) b++;
+  const next = nm(b + 1), left = b + 1 - S.day, len = b - a + 1, pct = Math.min(1, Math.max(0, (S.day - a + 1) / len));
+  return { cur, next, left, pct, start: a, end: b, nextTxt: next + ' dans ' + left + ' j' };
+}
+function openSeasons() {
+  const si = seasonInfo(), order = ['Printemps', 'Été', 'Automne', 'Hiver'], key = { 'Printemps': 'spring', 'Été': 'summer', 'Automne': 'autumn', 'Hiver': 'winter' };
+  let h = '<p class="note-p">Un jour de jeu passe par jour réel. <b>' + si.cur + '</b> : jour ' + (S.day - si.start + 1) + ' sur ' + (si.end - si.start + 1) + '.</p><div class="seabar big"><b style="width:' + Math.round(si.pct * 100) + '%;background:' + SEASON_COL[si.cur] + '"></b></div>';
+  let day = si.end + 1, nx = si.next, rows = [];
+  for (let k = 0; k < 4; k++) { let e = day; while (e - day < 140 && SEASON(G.dateOf(e + 1).m) === nx) e++; rows.push([nx, day - S.day, e - day + 1]); day = e + 1; nx = SEASON(G.dateOf(day).m); }
+  h += '<div class="seasons">' + [[si.cur, 0, si.end - si.start + 1]].concat(rows.slice(0, 3)).map(([n, d, len]) => '<div class="seas" style="border-left:6px solid ' + SEASON_COL[n] + '"><b>' + n + '</b><span>' + (d === 0 ? 'en cours · encore ' + si.left + ' jour' + (si.left > 1 ? 's' : '') : 'dans ' + d + ' jour' + (d > 1 ? 's' : '') + ' (' + len + ' jours)') + '</span><small>' + GJ_SEASON[key[n]][1] + '</small></div>').join('') + '</div>';
+  modal('Les saisons', h);
+}
 /* ---------- calendrier de saisons ---------- */
 const sw = p => ['Arbre', 'Arbuste', 'Grimpante'].includes(p.strate) ? 'Plantation' : 'Semis';
 function cal(p, m) {
@@ -5083,7 +5101,7 @@ function dateStr(day, short) { const d = G.dateOf(day); return d.d + ' ' + (shor
 function renderTop() {
   const d = G.dateOf(S.day), w = S.w, st = G.stats(S), se = SEASON(d.m);
   const wi = w.tmin < 0 ? 'frost' : w.rain >= 1 ? 'rain' : w.tmax > 22 ? 'sun' : 'cloud';
-  $('when').innerHTML = '<b>' + dateStr(S.day) + '</b><span class="chip" id="clk">' + clockTxt() + '</span><span class="chip"><i style="background:' + SEASON_COL[se] + '"></i>' + se + '</span>' +
+  $('when').innerHTML = '<b>' + dateStr(S.day) + '</b><span class="chip" id="clk">' + clockTxt() + '</span><button type="button" class="chip seachip" data-act="seasons" aria-label="Calendrier des saisons"><i style="background:' + SEASON_COL[se] + '"></i>' + se + ' <small>· ' + seasonInfo().nextTxt + '</small><span class="seabar"><b style="width:' + Math.round(seasonInfo().pct * 100) + '%;background:' + SEASON_COL[se] + '"></b></span></button>' +
     '<span style="display:inline-flex;align-items:center;gap:6px">' + ico(wi) + fmt(w.tmin, 0) + ' à ' + fmt(w.tmax, 0) + ' °C' + (w.ev ? ' · ' + ({ gel: 'gel', canicule: 'canicule', secheresse: 'sécheresse', tempete: 'tempête', orage: w.hail ? 'orage de grêle' : 'orage', neige: 'neige', vent: 'coup de vent', froid: 'vague de froid' })[w.ev] : w.rain >= 1 ? ' · pluie ' + fmt(w.rain, 0) + ' mm' : w.tmin < 0 ? ' · gelée' : '') + '</span>';
   const wr = document.querySelector('.garden-wrap'); if (wr) wr.dataset.wx = w.ev || '';
   const fc = G.forecastInfo(S), wa = $('wxalert'); if (wa) { wa.hidden = !fc; wa.className = 'wxalert' + (fc ? ' k-' + fc.kind : ''); const wk = fc ? fc.title + '|' + S.day : ''; if (fc && ui.wxOff === wk) wa.hidden = true; wa.innerHTML = fc ? '<b>' + fc.title + '</b><span>' + fc.tip + '</span><button type="button" class="wxx" data-act="wx-close" aria-label="Fermer l’alerte" data-k="' + wk + '">×</button>' : ''; }
@@ -7142,6 +7160,7 @@ document.addEventListener('click', e => {
     case 'skill-trogne': closeModal(); ui.tool = 'select'; ui.mode = { type: 'mat', k: 'trogne' }; render(); toast('Touche un arbre au bord du jardin pour le tailler en trogne.'); break;
     case 'skill-mode': closeModal(); ui.tool = 'select'; ui.mvFrom = -1; ui.delPending = -1; ui.mode = { type: 'skill', k: a.dataset.k }; render(); break;
     case 'craft': { const r = G.craft(S, a.dataset.k); toast(r.ok ? 'Fabriqué : ' + RECIPE_N[a.dataset.k].toLowerCase() + '.' : r.msg); save(); render(); openSkills(); break; }
+    case 'seasons': openSeasons(); break;
     case 'shop': openShop(); break;
     case 'shop-tab': ui.shopTab = a.dataset.k; openShop(); break;
     case 'pochette': { const r = G.pochetteBuy(S); toast(r.ok ? 'Pochette : ' + r.names.join(', ') + '.' : r.msg); save(); render(); openShop(); break; }

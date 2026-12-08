@@ -15,7 +15,7 @@ const NEEDF = {1:.7, 2:1, 3:1.4};
 const UNLOCK = {'Arbuste':2, 'Grimpante':4, 'Arbre':6};
 const FURN = ['treille', 'pergola', 'serre', 'mare', 'ruche', 'grandeserre', 'hamac', 'boismort', 'pierres', 'prairie', 'hotel', 'banc', 'mangeoire'];
 const FURN_UNLOCK = { chemin: 0, treille: 3, pergola: 5, mare: 6, serre: 8, ruche: 12, trogne: 8, canard: 6, grandeserre: 20, hamac: 8, boismort: 2, pierres: 3, prairie: 4, hotel: 5, banc: 3, mangeoire: 4 };
-const SHOP = { paillage: 3, compost: 4, ortie: 6, prele: 6, bocaux: 8, savoir: 8, plan: 10, nichoir: 8, oya: 12, cuve: 15, mycor: 20, treille: 12, hamac: 20, pergola: 30, serre: 30, canard: 20, sechoir: 25, mare: 30, ruche: 40, atelier: 45, poulailler: 40, oies: 35, moutons: 80, grandeserre: 120, boismort: 5, pierres: 5, prairie: 8, hotel: 12, banc: 10, mangeoire: 6, piege: 12 };
+const SHOP = { paillage: 3, compost: 4, ortie: 6, prele: 6, bocaux: 8, savoir: 8, plan: 10, nichoir: 8, oya: 12, cuve: 15, mycor: 20, treille: 12, hamac: 20, pergola: 30, serre: 30, canard: 20, sechoir: 25, mare: 30, ruche: 40, atelier: 45, poulailler: 40, oies: 35, moutons: 80, grandeserre: 120, boismort: 5, pierres: 5, prairie: 8, hotel: 12, banc: 10, mangeoire: 6, piege: 12, terreau: 3, alveoles: 8 };
 const SKILLS = {
   plantation: { n: 'Plantation', cat: 'culture', max: 5, req: 0, use: [10, 30, 60, 120], unit: 'plantes plantées', xpk: 5, d: ['Le jardinier plante une plante à la fois, environ 7 secondes (un peu plus pour un arbre).', 'Plantation plus rapide : 6 secondes par plante.', 'Il plante deux plantes à la fois, en 4,5 secondes.', 'Deux plantes à la fois, en 3 secondes.', 'Plantation experte : quatre plantes à la fois, en 2 secondes.'], how: 'Plante une carte.' },
   tonte: { n: 'Tonte', cat: 'entretien', max: 5, req: 0, use: [8, 25, 50, 90], unit: 'zones tondues', xpk: 8, d: ['Tondre l’herbe : +2 paillage par zone.', '+3 paillage par zone.', '+4 paillage par zone.', '+5 paillage par zone, et l’herbe repousse 3 jours plus vite.', '+6 paillage par zone.'], how: 'Tonds les zones d’herbe autour du jardin.' },
@@ -46,7 +46,7 @@ const MAT_UNLOCK = { savoir: 3, cuve: 4, plan: 5, ortie: 6, prele: 8, bocaux: 8,
 const EGG_CAP = 30, EGG_KCAL = 86, EGG_PROT = 7.5, EGG_G = 60;
 const NEWMATS = Object.keys(MAT_UNLOCK).concat(['grandeserre', 'hamac', 'boismort', 'pierres', 'prairie', 'hotel', 'banc', 'mangeoire']), JAR_KG = .5, DRY_CAP = 3;
 const JARKG = [0, .5, .7, 1], DRYCAP = [0, 3, 5, 8];
-const MAT_QTY = { chemin: 6, bocaux: 6, paillage: 5, compost: 3 };
+const MAT_QTY = { chemin: 6, bocaux: 6, paillage: 5, compost: 3, terreau: 6 };
 const COMPOST_RATE = .6, COMPOST_KG = 2.5;
 const NOT_EXO = new Set(['Maïs', 'Tournesol', 'Basilic vivace', 'Basilic']), EXO_EXTRA = new Set(['Curcuma', 'Poivre-cannelle', 'Thym antillais']);
 const isExo = p => !NOT_EXO.has(p.name) && p.gel >= -1 && (p.strate === "Arbre" || p.strate === "Arbuste" || EXO_EXTRA.has(p.name) || /^Bananier/.test(p.name));
@@ -1299,6 +1299,7 @@ function make(P) {
     if (!why && k === 'piege' && (s.mats.piege || 0) > 0) why = 'Déjà acheté : Guildéon te propose de le poser chaque jour';
     if (!why && k === 'cuve' && (s.cuves || 0) + (s.mats.cuve || 0) >= 4) why = 'Tu as déjà 4 cuves';
     if (!why && k === 'bocaux' && !s.atelier) why = 'Il faut d’abord un atelier';
+    if (!why && k === 'alveoles' && (s.mats.alveoles || 0) > 0) why = 'Tu as déjà ta plaque alvéolée (elle sert pour toujours)';
     return { price, qty: MAT_QTY[k] || 1, unlock: un, why, owned: s.mats[k] || 0, can: !why && (s.feves || 0) >= price };
   }
   const POCHETTE = 25, POCHETTE_UNLOCK = 8;
@@ -1371,6 +1372,7 @@ function make(P) {
     const p = P[c.pid]; if (!['vivace', 'continue'].includes(p.kind) || p.strate === 'Arbre') return { ok: false, msg: p.name + ' ne se bouture pas (annuelle ou arbre : essaie la greffe pour les arbres).' };
     const st = phase(c).stage; if (st === 'graine' || st === 'pousse') return { ok: false, msg: 'Trop jeune : attends qu’elle ait grandi.' };
     const gap = [0, 45, 30, 20][lv], left = gap - (s.day - (c.cutDay == null ? -999 : c.cutDay)); if (left > 0) return { ok: false, msg: 'Elle se remet de la dernière bouture : encore ' + left + ' jours.' };
+    if (!((s.mats.alveoles || 0) > 0)) return { ok: false, msg: 'Il te faut une plaque alvéolée (boutique, « Atelier et serres »).' }; if (!((s.mats.terreau || 0) > 0)) return { ok: false, msg: 'Il te faut du terreau à semis (boutique, « Matériaux »).' };
     return { ok: true, lv };
   }
   /* boutures : le brin met plusieurs jours à raciner dans la serre, puis on le récupère en pot */
@@ -1378,7 +1380,7 @@ function make(P) {
   function cutsOf(s) { if (!s.cuts) s.cuts = []; return s.cuts; }
   function cutReady(s, c) { return s.day >= c.ready; }
   function cutsReady(s) { return cutsOf(s).filter(c => cutReady(s, c)).length; }
-  function bouturer(s, i) { const ck = boutureCheck(s, i); if (!ck.ok) return ck; if (cutsOf(s).length >= CUT_MAX) return { ok: false, msg: 'Les ' + CUT_MAX + ' places de bouturage sont occupées : récupère celles qui sont prêtes.' }; const c = s.grid[i], p = P[c.pid], n = ck.lv >= 3 ? 2 : 1, days = CUT_DAYS[ck.lv]; c.cutDay = s.day; c.health = Math.max(40, c.health - 6); cutsOf(s).push({ pid: p.id, n, day: s.day, ready: s.day + days }); { const g = gqInit(s); g.cnt.cut = (g.cnt.cut || 0) + 1; } log(s, 'good', 'Bouture de ' + p.name.toLowerCase() + ' mise en pot dans la serre : prête dans ' + days + ' jours.'); gainSkill(s, 'bouture', 3); bump(s, 'bouture'); return { ok: true, n, name: p.name, days }; }
+  function bouturer(s, i) { const ck = boutureCheck(s, i); if (!ck.ok) return ck; if (cutsOf(s).length >= CUT_MAX) return { ok: false, msg: 'Les ' + CUT_MAX + ' places de bouturage sont occupées : récupère celles qui sont prêtes.' }; const c = s.grid[i], p = P[c.pid], n = ck.lv >= 3 ? 2 : 1, days = CUT_DAYS[ck.lv]; s.mats.terreau--; c.cutDay = s.day; c.health = Math.max(40, c.health - 6); cutsOf(s).push({ pid: p.id, n, day: s.day, ready: s.day + days }); { const g = gqInit(s); g.cnt.cut = (g.cnt.cut || 0) + 1; } log(s, 'good', 'Bouture de ' + p.name.toLowerCase() + ' mise en pot dans la serre : prête dans ' + days + ' jours.'); gainSkill(s, 'bouture', 3); bump(s, 'bouture'); return { ok: true, n, name: p.name, days }; }
   function collectCut(s, k) { const L = cutsOf(s), c = L[k]; if (!c) return { ok: false, msg: 'Introuvable.' }; if (!cutReady(s, c)) return { ok: false, msg: 'Elle n’a pas encore raciné : encore ' + (c.ready - s.day) + ' jour' + (c.ready - s.day > 1 ? 's' : '') + '.' }; L.splice(k, 1); s.cards[c.pid] = (s.cards[c.pid] || 0) + c.n; log(s, 'good', 'Bouture prête : ' + c.n + ' carte' + (c.n > 1 ? 's' : '') + ' de ' + P[c.pid].name.toLowerCase() + ' en pot.'); return { ok: true, n: c.n, name: P[c.pid].name, pid: c.pid }; }
   function collectCuts(s) { let n = 0; for (let k = cutsOf(s).length - 1; k >= 0; k--) { if (cutReady(s, s.cuts[k])) { const r = collectCut(s, k); if (r.ok) n += r.n; } } return n; }
   /* semis : 3 godets à la fois dans la serre, bien plus lents que les boutures */
@@ -1390,11 +1392,12 @@ function make(P) {
     const c = s.grid[i]; if (!c || c.treille || !P[c.pid]) return { ok: false, msg: 'Choisis une plante.' };
     const p = P[c.pid], st = phase(c).stage; if (st === 'graine' || st === 'pousse') return { ok: false, msg: 'Trop jeune : attends qu’elle ait grandi pour récolter des graines.' };
     const left = 25 - (s.day - (c.semDay == null ? -999 : c.semDay)); if (left > 0) return { ok: false, msg: 'Graines déjà prélevées : encore ' + left + ' jours.' };
+    if (!((s.mats.alveoles || 0) > 0)) return { ok: false, msg: 'Il te faut une plaque alvéolée (boutique, « Atelier et serres »).' }; if (!((s.mats.terreau || 0) > 0)) return { ok: false, msg: 'Il te faut du terreau à semis (boutique, « Matériaux »).' };
     return { ok: true, days: SEM_DAYS(p) };
   }
   function semer(s, i) {
     const ck = semisCheck(s, i); if (!ck.ok) return ck; if (semsOf(s).length >= SEM_MAX) return { ok: false, msg: 'Les ' + SEM_MAX + ' godets de semis sont occupés : récupère ceux qui sont prêts.' };
-    const c = s.grid[i], p = P[c.pid]; c.semDay = s.day; semsOf(s).push({ pid: p.id, n: 1, day: s.day, ready: s.day + ck.days }); log(s, 'good', 'Semis de ' + p.name.toLowerCase() + ' en godet dans la serre : levée dans ' + ck.days + ' jours.'); gainXp(s, 4); bump(s, 'semis'); return { ok: true, name: p.name, days: ck.days };
+    const c = s.grid[i], p = P[c.pid]; s.mats.terreau--; c.semDay = s.day; semsOf(s).push({ pid: p.id, n: 1, day: s.day, ready: s.day + ck.days }); log(s, 'good', 'Semis de ' + p.name.toLowerCase() + ' en godet dans la serre : levée dans ' + ck.days + ' jours.'); gainXp(s, 4); bump(s, 'semis'); return { ok: true, name: p.name, days: ck.days };
   }
   function collectSem(s, k) { const L = semsOf(s), c = L[k]; if (!c) return { ok: false, msg: 'Introuvable.' }; if (!semReady(s, c)) return { ok: false, msg: 'Ça n’a pas encore levé : encore ' + (c.ready - s.day) + ' jour' + (c.ready - s.day > 1 ? 's' : '') + '.' }; L.splice(k, 1); s.cards[c.pid] = (s.cards[c.pid] || 0) + c.n; log(s, 'good', 'Semis levé : ' + c.n + ' carte de ' + P[c.pid].name.toLowerCase() + ' en pot.'); return { ok: true, n: c.n, name: P[c.pid].name, pid: c.pid }; }
   function collectSems(s) { let n = 0; for (let k = semsOf(s).length - 1; k >= 0; k--) if (semReady(s, s.sems[k])) { const r = collectSem(s, k); if (r.ok) n += r.n; } return n; }

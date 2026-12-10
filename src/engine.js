@@ -293,7 +293,7 @@ function make(P) {
   function harvest(s, i) {
     const c = s.grid[i]; if (!ready(s, c)) return { ok: false };
     const p = P[c.pid], kg = yieldKg(s, i);
-    s.waste = r2((s.waste || 0) + kg * .6); s.stock.push({ pid: p.id, kg, day: s.day }); (s.prod = s.prod || []).push({ day: s.day, kcal: Math.round(kg * 10 * p.kcal) });
+    s.waste = r2((s.waste || 0) + kg * .6); s.stock.push({ pid: p.id, kg, day: s.day }); macAdd(s, p.id, kg); (s.prod = s.prod || []).push({ day: s.day, kcal: Math.round(kg * 10 * p.kcal) });
     if (p.kind === 'annuelle') { s.grid[i] = null; s.soil = clamp(s.soil + .3, 0, 100); }
     else c.lastPick = s.day;
     const lateD = c.readyDay != null ? s.day - c.readyDay : 0; c.readyDay = null; c.ready = false;
@@ -388,7 +388,7 @@ function make(P) {
     const cr = FCROPS[f.crop]; let kg = cr.kg, notes = [];
     if (f.last === f.crop) { kg *= .72; notes.push('Même culture que la dernière fois : le sol s’appauvrit (−28 %). Pense à la rotation.'); }
     if (xr(s.day, 300 + k) < .22) { kg *= .6; notes.push('Les ravageurs ont profité de la monoculture : −40 % de récolte.'); }
-    kg = Math.round(kg * 10) / 10; s.stock.push({ pid: cr.pid, kg, day: s.day }); (s.prod = s.prod || []).push({ day: s.day, kcal: Math.round(kg * ((P[cr.pid] || {}).kcal || 300) / 10) });
+    kg = Math.round(kg * 10) / 10; s.stock.push({ pid: cr.pid, kg, day: s.day }); macAdd(s, cr.pid, kg); (s.prod = s.prod || []).push({ day: s.day, kcal: Math.round(kg * ((P[cr.pid] || {}).kcal || 300) / 10) });
     f.last = f.crop; f.crop = null; f.day = 0; s.harvested = (s.harvested || 0) + kg; log(s, 'good', 'Récolte du champ ' + (k + 1) + ' : ' + kg.toFixed(1).replace('.', ',') + ' kg de ' + cr.n.toLowerCase() + '.'); gainXp(s, 12); bump(s);
     return { ok: true, kg, name: cr.n, notes };
   }
@@ -579,7 +579,7 @@ function make(P) {
   function cutTrogne(s, k) { if (!treeReady(s, k)) return false; s.trees[k].last = s.day; trogneReward(s); gainSkill(s, 'trogne', 3); bump(s, 'trogne'); return true; }
   function honeyReady(s, i) { const c = s.grid[i], m = dateOf(s.day).m; return !!(c && c.furn === 'ruche' && m >= 4 && m <= 8 && s.day - (c.honeyDay == null ? -999 : c.honeyDay) >= 45); }
   function honeyKg(s) { let nm = 0; s.grid.forEach(c => { if (c && !c.treille && P[c.pid].tags.includes('mellifere')) nm++; }); return r2(1 + Math.min(3, nm * .15)); }
-  function harvestHoney(s, i) { if (!honeyReady(s, i)) return { ok: false }; const kg = honeyKg(s); s.grid[i].honeyDay = s.day; s.honey = r2((s.honey || 0) + kg); (s.prod = s.prod || []).push({ day: s.day, kcal: Math.round(kg * 3000) }); log(s, 'good', 'Miel récolté : ' + kg + ' kg.'); bump(s, 'honey'); return { ok: true, kg }; }
+  function harvestHoney(s, i) { if (!honeyReady(s, i)) return { ok: false }; const kg = honeyKg(s); s.grid[i].honeyDay = s.day; s.honey = r2((s.honey || 0) + kg); macAdd(s, 'honey', kg); (s.prod = s.prod || []).push({ day: s.day, kcal: Math.round(kg * 3000) }); log(s, 'good', 'Miel récolté : ' + kg + ' kg.'); bump(s, 'honey'); return { ok: true, kg }; }
   /* prairies fleuries : elles se sèment uniquement sur les zones d'herbe derrière le jardin */
   function meadowOf(s) { if (!s.meadow) s.meadow = Array(LAWN_N).fill(null); return s.meadow; }
   function sowMeadow(s, k) { const m = meadowOf(s); if (!(k >= 0 && k < LAWN_N)) return { ok: false, msg: 'Zone inconnue.' }; if (m[k]) return { ok: false, msg: 'Cette zone est déjà une prairie fleurie.' }; if (!(s.mats.prairie > 0)) return { ok: false, msg: 'Plus de graines de prairie fleurie.' }; s.mats.prairie--; m[k] = { fl: .35, flDay: -1 }; log(s, 'good', 'Prairie fleurie semée : les fleurs arrivent.'); bump(s); return { ok: true }; }
@@ -835,15 +835,25 @@ function make(P) {
     return cards;
   }
 
+  // ----- macronutriments : protéines, lipides, glucides -----
+  const MACRO = { p: { n: 'Protéines', day: 55 }, l: { n: 'Lipides', day: 75 }, g: { n: 'Glucides', day: 275 } }, MAC_SHARE = .25, MAC_DAYS = 7;
+  function macroPer100(p) { const pr = p.prot || 0; const lip = p.kcal >= 500 ? Math.max(0, (p.kcal - 4 * pr - 60) / 9) : p.kcal >= 300 ? 2.5 : .3; return { p: pr, l: lip, g: Math.max(0, (p.kcal - 4 * pr - 9 * lip) / 4) }; }
+  function macroGroup(p) { if (p.grp) return p.grp; const m = macroPer100(p); return m.l >= 15 ? 'l' : m.p >= 8 ? 'p' : 'g'; }
+  function macAdd(s, pid, kg) { const m = pid === 'honey' ? { p: .3, l: 0, g: 82 } : macroPer100(P[pid]); (s.mac = s.mac || []).push({ day: s.day, p: Math.round(kg * 10 * m.p), l: Math.round(kg * 10 * m.l), g: Math.round(kg * 10 * m.g) }); if (s.mac.length > 400) s.mac = s.mac.filter(x => s.day - x.day <= 14); }
+  function macroStats(s) { const fam = Math.max(1, (s.family || []).length), out = {}; for (const k of ['p', 'l', 'g']) { const tot = (s.mac || []).filter(x => s.day - x.day < MAC_DAYS).reduce((a, x) => a + (x[k] || 0), 0), target = Math.round(MACRO[k].day * fam * MAC_DAYS * MAC_SHARE); out[k] = { n: MACRO[k].n, g: tot, target, pct: Math.min(100, Math.round(tot / target * 100)) }; } return out; }
+  function balanceOf(used, prot) {
+    const sp = new Set(['Miel', 'Œuf', 'Fleur']), strata = new Set(used.filter(p => !sp.has(p.strate)).map(p => p.strate)).size, groups = new Set(used.filter(p => p.strate !== 'Fleur').map(macroGroup)).size;
+    return clamp((strata - 1) * 20 + (groups - 1) * 30 + (prot > 8 ? 15 : prot > 4 ? 8 : 0) + (used.length >= 3 ? 10 : 0), 0, 100);
+  }
   // ----- cuisine -----
   function stockTotals(s) { const t = {}; for (const it of s.stock) t[it.pid] = (t[it.pid] || 0) + it.kg; return t; }
   function cook(s, pids) {
     if (!pids.length) return { ok: false, msg: 'Choisis au moins un ingrédient.' };
     const t = stockTotals(s); let kcal = 0, prot = 0, grams = 0; const used = [];
     for (const pid of pids) {
-      if (pid === 'honey') { const g = Math.min(40 * ((s.family || []).length || 1), Math.round((s.honey || 0) * 1000)); if (g < 20) continue; s.honey = r2(s.honey - g / 1000); kcal += g * 3; prot += g * .003; grams += g; used.push({ name: 'miel', strate: 'Miel', kcal: 300 }); continue; }
+      if (pid === 'honey') { const g = Math.min(40 * ((s.family || []).length || 1), Math.round((s.honey || 0) * 1000)); if (g < 20) continue; s.honey = r2(s.honey - g / 1000); kcal += g * 3; prot += g * .003; grams += g; used.push({ name: 'miel', strate: 'Miel', kcal: 300, grp: 'g' }); continue; }
       if (pid === 'fleurs') { const g = Math.min(15 * ((s.family || []).length || 1), Math.round((s.fleurs || 0) * 1000)); if (g < 8) continue; s.fleurs = r2(s.fleurs - g / 1000); kcal += g * .3; grams += g; used.push({ name: 'fleurs comestibles', strate: 'Fleur', kcal: g * .3 }); continue; }
-      if (pid === 'eggs') { const n = Math.min(2 * ((s.family || []).length || 1), Math.floor(s.eggs || 0)); if (n < 1) continue; s.eggs = r2(s.eggs - n); kcal += n * EGG_KCAL; prot += n * EGG_PROT; grams += n * EGG_G; used.push({ name: 'œufs', strate: 'Œuf', kcal: n * EGG_KCAL }); continue; }
+      if (pid === 'eggs') { const n = Math.min(2 * ((s.family || []).length || 1), Math.floor(s.eggs || 0)); if (n < 1) continue; s.eggs = r2(s.eggs - n); kcal += n * EGG_KCAL; prot += n * EGG_PROT; grams += n * EGG_G; used.push({ name: 'œufs', strate: 'Œuf', kcal: n * EGG_KCAL, grp: 'p' }); continue; }
       const have = t[pid] || 0, g = Math.min(180 * (s.family || []).length || 180, Math.round(have * 1000)); if (g < 30) continue;
       let need = g / 1000;
       for (const it of [...s.stock].sort((a, b) => (a.keep ? 1 : 0) - (b.keep ? 1 : 0))) { if (it.pid !== pid || need <= 0) continue; const take = Math.min(it.kg, need); it.kg = r2(it.kg - take); need -= take; }
@@ -851,8 +861,7 @@ function make(P) {
     }
     s.stock = s.stock.filter(it => it.kg > 0.004);
     if (!used.length) return { ok: false, msg: 'Pas assez de récolte pour cuisiner.' };
-    const strata = new Set(used.filter(p => p.strate !== 'Miel' && p.strate !== 'Œuf' && p.strate !== 'Fleur').map(p => p.strate)).size, kinds = used.length;
-    const balance = clamp((strata - 1) * 34 + (prot > 8 ? 30 : prot > 4 ? 15 : 0) + (kinds >= 3 ? 12 : 0), 0, 100);
+    const balance = balanceOf(used, prot);
     s.eaten.push({ day: s.day, kcal: Math.round(kcal), prot: r1(prot) }); s.cookedDay = s.day; s.meals++;
     const fam = s.family || [], tn = famNeed(s), shares = [];
     for (const f of fam) { const sh = kcal * f.need / tn; f.hist.push({ day: s.day, kcal: Math.round(sh), bal: Math.round(balance) }); f.hist = f.hist.filter(x => s.day - x.day <= 6); shares.push({ n: f.n, ratio: Math.min(1.5, sh / (f.need * gshare(s))) }); f.joy = clamp(f.joy + Math.min(14, sh / (f.need * gshare(s)) * 22) * (.6 + balance / 250) * (1 + .05 * Math.max(0, skillLevel(s, 'cuisine') - 1)), 0, 100); }
@@ -1640,7 +1649,7 @@ function make(P) {
     Object.keys(byK).forEach((k, idx) => { const cs = byK[k].slice(), want = cs.length <= 3 ? 3 : 5, tot = GSL[want].length; for (let i = 0; i < NCELL && cs.length < tot; i++) if (isActive(s, i) && !used.has(i)) { cs.push(i); used.add(i); }
       s.spots.push({ id: (s.sid = (s.sid || 0) + 1), t: 'guild', n: want, x: ((idx % 4) - 1.5) * 5.2, z: (((idx / 4) | 0) - 1) * 5.2, a: 0, cells: cs }); });
   }
-  return { spotCands, TF, tfOptions, tfSlots, startJob, jobsReady, collectJobs, useCellar, OUTFIT, dailySeeds, scores, faunaShield, FAUNA, setRhythm(b) { RHYTHM = !!b; }, targetDays, discsOf, spotFx, cleanFurnSpots, adoptLegacy, addSpot, removeSpot, spotOf, cellPos, slotsOf, spotRadius, gkOf, gcells, GW, setGuild(s, k, x, z) { s.free = true; (s.gpos = s.gpos || {})[k] = [x, z]; }, guildEmpty(s, k) { return gcells(k).every(j => !s.grid[j]) && !(s.pq || []).some(q => gkOf(q.i) === k); }, XPM, gainXp, levelOf, xpNeed, xpInfo, skillState, skillUp, advList, advUp, advState, hasAdv, ADV, queuePlant, cancelPlant, finishPlant, flushPlantQueue, plantSpeed, forecastInfo, buildPoulailler, buildGrazer, henInfo, compostInfo, SKILLS, RECIPES, skillLevel, skillList, boutureCheck, bouturer, cutsOf, cutsReady, SEM_MAX, semsOf, semsReady, semisCheck, semer, collectSem, collectSems, collectCut, collectCuts, CUT_DAYS, CUT_MAX, craft, greffeCheck, greffer, takeNotes, SHOP, RECYCLE, shopInfo, shopBuy, shoot, mgToday, mgFinish, mgInfo, quiz, quizInfo, quizResult, pochetteInfo, pochetteBuy, recycleCards, recycleDoubles, recycleValue, hamacOk, useOrtie, usePrele, placeNichoir, useOya, useMycor, useCuve, buildAtelier, installSechoir, useSavoir, preserve, guildPlan, hasGS, isExo, MAT_UNLOCK, guildOf, moveCheck, movePlant, guilds, guildAt, quests, claimQuest, guildeon, P, byName, COLS, ROWS, NCELL, MONTHS, newGame, demo, nextDay, skip, plant, placeTreille, mulch, compost, remove, waterCells, harvest, mow, openBooster, cook, learn, tips,
+  return { MACRO, macroPer100, macroGroup, macroStats, balanceOf, spotCands, TF, tfOptions, tfSlots, startJob, jobsReady, collectJobs, useCellar, OUTFIT, dailySeeds, scores, faunaShield, FAUNA, setRhythm(b) { RHYTHM = !!b; }, targetDays, discsOf, spotFx, cleanFurnSpots, adoptLegacy, addSpot, removeSpot, spotOf, cellPos, slotsOf, spotRadius, gkOf, gcells, GW, setGuild(s, k, x, z) { s.free = true; (s.gpos = s.gpos || {})[k] = [x, z]; }, guildEmpty(s, k) { return gcells(k).every(j => !s.grid[j]) && !(s.pq || []).some(q => gkOf(q.i) === k); }, XPM, gainXp, levelOf, xpNeed, xpInfo, skillState, skillUp, advList, advUp, advState, hasAdv, ADV, queuePlant, cancelPlant, finishPlant, flushPlantQueue, plantSpeed, forecastInfo, buildPoulailler, buildGrazer, henInfo, compostInfo, SKILLS, RECIPES, skillLevel, skillList, boutureCheck, bouturer, cutsOf, cutsReady, SEM_MAX, semsOf, semsReady, semisCheck, semer, collectSem, collectSems, collectCut, collectCuts, CUT_DAYS, CUT_MAX, craft, greffeCheck, greffer, takeNotes, SHOP, RECYCLE, shopInfo, shopBuy, shoot, mgToday, mgFinish, mgInfo, quiz, quizInfo, quizResult, pochetteInfo, pochetteBuy, recycleCards, recycleDoubles, recycleValue, hamacOk, useOrtie, usePrele, placeNichoir, useOya, useMycor, useCuve, buildAtelier, installSechoir, useSavoir, preserve, guildPlan, hasGS, isExo, MAT_UNLOCK, guildOf, moveCheck, movePlant, guilds, guildAt, quests, claimQuest, guildeon, P, byName, COLS, ROWS, NCELL, MONTHS, newGame, demo, nextDay, skip, plant, placeTreille, mulch, compost, remove, waterCells, harvest, mow, openBooster, cook, learn, tips,
     harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, weather, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
 }
 const api = { make, MONTHS, COLS, ROWS };

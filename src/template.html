@@ -741,6 +741,21 @@ body:not(.v3d-on) [data-act="view3d"]{opacity:.7}
 .seachip{border:0;font:inherit;cursor:pointer;position:relative;display:inline-flex;align-items:center;gap:5px;padding-bottom:6px}.seachip small{font-size:.85em;opacity:.8}
 .seabar{position:absolute;left:8px;right:8px;bottom:2px;height:3px;border-radius:3px;background:rgba(90,61,28,.18);overflow:hidden}.seabar b{display:block;height:100%;border-radius:3px}
 .seabar.big{position:static;height:10px;margin:6px 0 12px}.seasons{display:grid;gap:8px}.seas{background:var(--fm-cream2,#ecdcb4);border-radius:10px;padding:8px 12px;display:grid;gap:2px}.seas b{font-size:15px}.seas span{font-size:13px;color:#5a3d1c}.seas small{font-size:12px;opacity:.8}
+/* rail en bois sombre + macros */
+.rb .rc,.rb.pri .rc{background:var(--fm-wood)!important;color:#ffe9a8!important;border:2px solid rgba(255,240,205,.5)!important;border-radius:20px!important;box-shadow:0 3px 8px rgba(40,30,10,.3)!important}
+.rb:active .rc{transform:translateY(1px)}
+.rb .bdg{border-color:rgba(255,240,205,.8)}
+.macrow{display:flex;gap:5px;width:100%;pointer-events:none;flex-wrap:nowrap}
+.hud-tl .pill.mac{pointer-events:auto;flex-direction:column;align-items:stretch;gap:2px;padding:4px 9px 5px;border-radius:16px;min-width:0;flex:0 1 auto;position:relative;display:inline-grid;grid-template-columns:auto auto;align-items:center;column-gap:5px}
+.pill.mac svg{width:18px!important;height:18px!important}.pill.mac b{font-size:13px;font-weight:800}.pill.mac b small{font-size:10px;opacity:.8;margin-left:1px}
+.pill.mac .mbar{grid-column:1/-1;height:5px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}.pill.mac .mbar i,.mbar.big i{display:block;height:100%;border-radius:4px}
+.mac-p .mbar i,.macb.mac-p .mbar i{background:#f08a6c}.mac-l .mbar i,.macb.mac-l .mbar i{background:#f2c14e}.mac-g .mbar i,.macb.mac-g .mbar i{background:#e3a93b}
+.macs{display:grid;gap:10px;margin:8px 0}.macb{background:var(--fm-cream2,#ecdcb4);border-radius:12px;padding:10px 12px;display:grid;gap:4px}.macb .mh{display:flex;align-items:center;gap:8px}.macb .mh span{margin-left:auto;font-weight:700}.macb small{font-size:12px;opacity:.85}
+.mbar.big{position:static;height:10px;border-radius:6px;background:rgba(90,61,28,.18);overflow:hidden}
+.kgrp{margin:8px 0}.kgrp h4{display:flex;align-items:center;gap:6px;margin:0 0 4px;font-size:15px}.kgrp h4 small{font-weight:500;opacity:.7;font-size:12px}.kgrp h4 svg{width:18px;height:18px}
+.kgrp.mac-p{border-left:4px solid #f08a6c;padding-left:8px}.kgrp.mac-l{border-left:4px solid #f2c14e;padding-left:8px}.kgrp.mac-g{border-left:4px solid #e3a93b;padding-left:8px}.kgrp.mac-f{border-left:4px solid #b99a62;padding-left:8px}
+@media (max-width:420px){.hud-tl .pill.mac{padding:3px 7px 4px}.pill.mac b{font-size:12px}}
+@media (max-height:520px) and (orientation:landscape){.camfab{top:calc(50% + 88px)!important}.hud-tl .pill.mac{padding:2px 6px 3px}.pill.mac svg{width:15px!important;height:15px!important}.pill.mac b{font-size:11.5px}}
 </style>
 
 <div class="app">

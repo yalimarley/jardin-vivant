@@ -542,6 +542,7 @@ function furn(k, cell) {
     [[-.3, .15, .95], [.4, -.3, .8]].forEach(q => { const n = dcMesh('nenuphar', dcSolidMat, false); n.position.set(q[0], .09, q[1]); n.scale.setScalar(q[2]); n.rotation.y = q[0] * 5; g.add(n); });
     if (cell && cell.ducks) { const ds = []; [[-.35, .25], [.4, -.2]].forEach((p, i) => { const du = dcMesh(DC.canard2 ? 'canard2' : 'canard', dcSolidMat); du.position.set(p[0], .08, p[1]); g.add(du); ds.push({ m: du, x: p[0], z: p[1], tx: p[0], tz: p[1], wait: Math.random() * 2, ph: Math.random() * 6, h: Math.random() * 6, sp: 0 }); }); g.userData.ducks = ds; }
   }
+  else if (k === 'poulailler') { g.add(dcMesh('poulailler', dcHouseMat)); }
   else if (k === 'ruche') {
     g.add(dcMesh('ruche', dcHouseMat)); g.userData.bees = true;
   }
@@ -603,13 +604,12 @@ function composter(f) {
 }
 function poulailler() {
   const g = new T.Group(), c = dcMesh('poulailler', dcHouseMat); c.position.x = .8; g.add(c);
-  [[1.6, .3, 2.2, 1], [2.1, -.4, .6, .9]].forEach(h => { const hen = dcMesh('poule', dcSolidMat); hen.position.set(h[0], .02, h[1]); hen.rotation.y = h[2]; hen.scale.setScalar(h[3]); g.add(hen); });
   return g;
 }
 function atelier() { const g = new T.Group(); g.add(dcMesh('atelier', dcHouseMat)); return g; }
 
 /* ---------- prairie : clôture, brebis, tondeuse ---------- */
-let gMow = null, mowerO = null, sheep = [], sheepN = 0;
+let gMow = null, mowerO = null, sheep = [], sheepN = '';
 const woodM = new T.MeshLambertMaterial({ color: 0x9a6b3c }), woolM = new T.MeshLambertMaterial({ color: 0xf3efe6 }), darkM = new T.MeshLambertMaterial({ color: 0x3a312c });
 function fenceG(x0, x1, z0, z1, gate) {
   const g = new T.Group(), post = (x, z) => { const m = mesh(geo.box(.13, 1.0, .13), woodM, x, hAt(x, z) + .5, z); g.add(m); };
@@ -630,6 +630,27 @@ function sheepM() {
   [[-.22, .2], [.22, .2], [-.2, -.38], [.2, -.38]].forEach(p => { const w = mesh(new T.SphereGeometry(.2, 8, 6), woolM, p[0], .82, p[1]); body.add(w); });
   const head = new T.Group(); head.position.set(0, .86, .62); head.add(mesh(new T.SphereGeometry(.2, 8, 6), darkM, 0, 0, 0)); [-1, 1].forEach(sx => { const e = mesh(new T.SphereGeometry(.09, 6, 4), darkM, sx * .2, .02, -.02); e.scale.set(1, .5, 1.5); head.add(e); }); head.add(mesh(new T.SphereGeometry(.17, 8, 6), woolM, 0, .17, -.06)); body.add(head);
   [[-.2, .4], [.2, .4], [-.2, -.4], [.2, -.4]].forEach(p => body.add(mesh(new T.CylinderGeometry(.045, .04, .5, 5), darkM, p[0], .25, p[1])));
+  g.add(body); g.userData.head = head; g.userData.body = body; return g;
+}
+const cowW = new T.MeshLambertMaterial({ color: 0xf6f2ea }), goatC = new T.MeshLambertMaterial({ color: 0xe6dcc6 }), pinkM = new T.MeshLambertMaterial({ color: 0xe9a99a }), hornM = new T.MeshLambertMaterial({ color: 0x6b5238 });
+function cowM() {
+  const g = new T.Group(), body = new T.Group();
+  const b = mesh(new T.SphereGeometry(.5, 10, 8), cowW, 0, 1.0, 0); b.scale.set(1.05, .95, 1.9); body.add(b);
+  [[.3, 1.15, .2, .3], [-.35, 1.05, -.4, .25], [.2, 1.2, -.6, .22]].forEach(p => { const s = mesh(new T.SphereGeometry(p[3], 8, 6), darkM, p[0], p[1], p[2]); s.scale.set(1, .5, 1.2); body.add(s); });
+  body.add(mesh(new T.SphereGeometry(.17, 8, 6), pinkM, 0, .62, -.5));
+  const head = new T.Group(); head.position.set(0, 1.12, .95); const hh = mesh(new T.SphereGeometry(.26, 8, 6), cowW, 0, 0, 0); hh.scale.set(.9, .95, 1.15); head.add(hh); head.add(mesh(new T.SphereGeometry(.15, 8, 6), pinkM, 0, -.08, .26));
+  [-1, 1].forEach(sx => { head.add(mesh(new T.ConeGeometry(.04, .2, 5), hornM, sx * .2, .24, -.02)); const e = mesh(new T.SphereGeometry(.09, 6, 4), darkM, sx * .27, .1, -.08); e.scale.set(1, .4, 1.4); head.add(e); }); body.add(head);
+  [[-.32, .7], [.32, .7], [-.32, -.7], [.32, -.7]].forEach(p => body.add(mesh(new T.CylinderGeometry(.075, .065, .8, 6), cowW, p[0], .4, p[1])));
+  g.add(body); g.userData.head = head; g.userData.body = body; return g;
+}
+function goatM() {
+  const g = new T.Group(), body = new T.Group();
+  const b = mesh(new T.SphereGeometry(.4, 10, 8), goatC, 0, .72, 0); b.scale.set(.8, .75, 1.5); body.add(b);
+  const head = new T.Group(); head.position.set(0, .92, .55); const hh = mesh(new T.SphereGeometry(.17, 8, 6), goatC, 0, 0, 0); hh.scale.set(.85, 1, 1.15); head.add(hh);
+  head.add(mesh(new T.ConeGeometry(.04, .14, 5), hornM, -.07, .2, -.04)); head.add(mesh(new T.ConeGeometry(.04, .14, 5), hornM, .07, .2, -.04)); head.add(mesh(new T.SphereGeometry(.05, 6, 4), cowW, 0, -.16, .1));
+  [-1, 1].forEach(sx => { const e = mesh(new T.SphereGeometry(.07, 6, 4), goatC, sx * .17, .02, -.05); e.scale.set(1, .35, 1.4); head.add(e); }); body.add(head);
+  body.add(mesh(new T.ConeGeometry(.05, .2, 5), goatC, 0, .88, -.55));
+  [[-.16, .4], [.16, .4], [-.16, -.4], [.16, -.4]].forEach(p => body.add(mesh(new T.CylinderGeometry(.04, .035, .5, 5), goatC, p[0], .25, p[1])));
   g.add(body); g.userData.head = head; g.userData.body = body; return g;
 }
 function mowerM() {
@@ -1711,7 +1732,24 @@ function syncWild(S) {
   });
   wild = wilds[0] || null;
 }
-function wildTick(t, dt) { wilds.forEach(wd => wildOne(wd, t, dt)); }
+function wildTick(t, dt) { wilds.forEach(wd => wildOne(wd, t, dt)); ambTick(t, dt); }
+/* visiteurs ambiants : passent régulièrement dans la forêt (décoratifs, sans dégâts) */
+let gVis = null, ambs = [], ambT = 8;
+function ambTick(t, dt) {
+  const S = A.S(); if (!S) return;
+  if (!gVis) { gVis = new T.Group(); scene.add(gVis); }
+  ambT -= dt;
+  if (ambT <= 0 && !ambs.length) {
+    ambT = 25 + Math.random() * 25;
+    const sea = season, pool = [['chevreuil', 30], ['renard', 20], ['sanglier', 8], ['belette', 10]]; if (sea !== 'winter') pool.push(['herisson', 20]);
+    let tot = 0; pool.forEach(p => tot += p[1]); let r = Math.random() * tot, k = pool[0][0]; for (const p of pool) { if ((r -= p[1]) < 0) { k = p[0]; break; } }
+    const side = Math.random() < .5 ? -1 : 1, onX = Math.random() < .5, E = (sd, o) => onX ? [sd * (HW + 3.5), (Math.random() * 2 - 1) * HH] : [(Math.random() * 2 - 1) * HW, sd * (HH + 3.5)];
+    const en = E(side), ex = E(-side), g = mkWild(k); g.scale.setScalar(DC['an_' + k] ? 1 : ({ chevreuil: 1.25, sanglier: 1.3, renard: 1.5, belette: 1.8, herisson: 1.6 }[k] || 1.3)); g.position.set(en[0], hAt(en[0], en[1]), en[1]); gVis.add(g);
+    const tg = []; for (let n = 0; n < 3; n++) tg.push([(Math.random() * 2 - 1) * HW * .75, (Math.random() * 2 - 1) * HH * .75]); tg.push(ex);
+    ambs.push({ g, k, i: -1, st: 'go', ti: 0, tg, ex: en[0], ez: en[1], wait: 0, flee: false, leaveAt: tg.length - 1 });
+  }
+  ambs.forEach(a => wildOne(a, t, dt)); ambs = ambs.filter(a => { if (a.st === 'gone') { gVis.remove(a.g); return false; } return true; });
+}
 function wildOne(wild, t, dt) {
   const S = A.S(), w = (S.wilds || [])[wild.i], u = wild.g.userData, g = wild.g;
   if (w && w.scared && wild.st !== 'flee' && wild.st !== 'gone') { wild.st = 'flee'; wild.tg = [[wild.ex * 1.3, wild.ez * 1.3]]; wild.ti = 0; }
@@ -1720,7 +1758,7 @@ function wildOne(wild, t, dt) {
   let moving = false, graze = false;
   if (wild.st === 'graze') { wild.wait -= dt; graze = true; if (wild.wait <= 0) { wild.st = 'go'; wild.ti = (wild.ti + 1) % wild.tg.length; } }
   else if (d > .2) { const nx = px + (tgp[0] - px) / d * sp * dt, nz = pz + (tgp[1] - pz) / d * sp * dt; faceTo(u, Math.atan2(tgp[0] - px, tgp[1] - pz), dt, flee ? 12 : 5); g.position.set(nx, hAt(nx, nz), nz); moving = true; }
-  else if (flee) wild.st = 'gone'; else { wild.st = 'graze'; wild.wait = 5 + Math.random() * 4; }
+  else if (flee || (wild.leaveAt != null && wild.ti >= wild.leaveAt)) wild.st = 'gone'; else { wild.st = 'graze'; wild.wait = 5 + Math.random() * 4; }
   g.rotation.y = u.heading;
   const sw = moving ? Math.sin(t * (flee ? 16 : 8) * (wild.k === 'belette' ? 1.4 : 1)) : 0;
   u.legs.forEach((l, i) => { l.rotation.x = (i % 3 ? -1 : 1) * sw * (flee ? .9 : .55); });
@@ -1728,6 +1766,29 @@ function wildOne(wild, t, dt) {
   const gz = graze ? .75 + Math.sin(t * 4) * .1 : 0; u.head.rotation.x = graze ? (wild.k === 'herisson' || wild.k === 'belette' ? .3 : gz) : (moving ? .1 : Math.sin(t * 1.2) * .08);
   if (!u.legs.length) { u.body.rotation.z = moving ? sw * .07 : 0; u.body.rotation.x = graze ? .32 + Math.sin(t * 4) * .06 : (moving ? Math.abs(sw) * .04 : Math.sin(t * 1.2) * .02); }
   if (u.tail) { if (wild.k === 'renard') u.tail.rotation.y = Math.sin(t * 3) * .3; else u.tail.rotation.z = Math.sin(t * 6) * .25; }
+}
+/* poules libres : se promènent dans la forêt, grimpent aux arbres devant un prédateur */
+let gHen = null, hens = [], henSig = '', henTrees = [], henTreeT = 0, henSafe = 0;
+function henCoop(S) { const i = S.grid.findIndex(c => c && c.furn === 'poulailler'); return i >= 0 ? cellXZ(i) : [HW + 3.4, -HH * .2]; }
+function henPredator() { return wilds.concat(ambs).some(w => (w.k === 'renard' || w.k === 'belette') && w.st !== 'gone' && w.g.visible && !(w.i >= 0 && ((A.S().wilds || [])[w.i] || {}).scared)); }
+function henTick(t, dt) {
+  const S = A.S(); if (!S) return;
+  if (!gHen) { gHen = new T.Group(); scene.add(gHen); }
+  const co = S.poulailler ? henCoop(S) : null, n = co ? Math.min(6, Math.max(1, S.poules || 3)) : 0, sg = n + (co ? Math.round(co[0] * 10) + ',' + Math.round(co[1] * 10) : '');
+  if (sg !== henSig) { henSig = sg; while (gHen.children.length) gHen.remove(gHen.children[0]); hens = []; for (let i = 0; i < n; i++) { const m = dcMesh('poule', dcSolidMat); m.scale.setScalar(1.25); const x = co[0] + (Math.random() - .5) * 3, z = co[1] + 1.6 + Math.random() * 1.5; m.position.set(x, hAt(x, z), z); gHen.add(m); hens.push({ m, st: 'wander', tx: x, tz: z, wait: Math.random() * 3, y: 0, tree: null }); } }
+  if (!hens.length) return;
+  henTreeT -= dt; if (henTreeT <= 0) { henTreeT = 2; henTrees = []; S.grid.forEach((c, i) => { if (c && !c.treille && c.pid != null && A.P[c.pid] && A.P[c.pid].strate === 'Arbre') henTrees.push(cellXZ(i)); }); for (let k = 0; k < 8; k++) if (deco['T' + k]) henTrees.push(deco['T' + k]); }
+  const danger = henPredator(); henSafe = danger ? 0 : henSafe + dt;
+  hens.forEach((h, i) => { const m = h.m; let px = m.position.x, pz = m.position.z;
+    if (danger && (h.st === 'wander' || h.st === 'down')) { let best = null, bd = 1e9; henTrees.forEach(q => { const d = Math.hypot(q[0] - px, q[1] - pz); if (d < bd) { bd = d; best = q; } }); if (best) { h.st = 'run'; h.tree = [best[0] + (i % 3 - 1) * .35, best[1] + .3]; } }
+    if (h.st === 'run') { const d = Math.hypot(h.tree[0] - px, h.tree[1] - pz); if (d < .3) h.st = 'climb'; else { const sp = 3.4 * dt, a = Math.atan2(h.tree[0] - px, h.tree[1] - pz); px += Math.sin(a) * sp; pz += Math.cos(a) * sp; m.rotation.y = a; m.rotation.x = 0; } }
+    else if (h.st === 'climb') { h.y = Math.min(1.9, h.y + 1.5 * dt); if (h.y >= 1.9) h.st = 'perch'; m.rotation.x = -.5; }
+    else if (h.st === 'perch') { m.rotation.x = 0; if (henSafe > 5) h.st = 'down'; }
+    else if (h.st === 'down') { h.y = Math.max(0, h.y - 2.2 * dt); if (h.y <= 0) { h.st = 'wander'; h.wait = 1; } }
+    else { m.rotation.x = 0; h.wait -= dt;
+      if (h.wait > 0) m.rotation.x = Math.max(0, Math.sin(t * 9 + i * 2)) * .55;
+      else { const d = Math.hypot(h.tx - px, h.tz - pz); if (d < .25) { h.wait = 1 + Math.random() * 3; const a = Math.random() * 6.28, r = 1 + Math.random() * 6; h.tx = Math.max(-HW + .5, Math.min(HW - .5, co[0] + Math.cos(a) * r)); h.tz = Math.max(-HH + .5, Math.min(HH - .5, co[1] + Math.sin(a) * r)); } else { const sp = .9 * dt, a = Math.atan2(h.tx - px, h.tz - pz); px += Math.sin(a) * sp; pz += Math.cos(a) * sp; m.rotation.y = a; m.position.y += 0; } } }
+    m.position.set(px, hAt(px, pz) + h.y, pz); });
 }
 let gSlug = null, slugs = [], slugSig = '';
 function syncSlugs(S) {
@@ -1838,20 +1899,21 @@ function syncDecor(S, sk) {
   for (let k = 0; k < Math.max(0, S.cuves || 0) && k < 3; k++) add(barrel(lvl), bp[0] + 1.1 * (k + 1), bp[1] + .3 * (k % 2 ? -1 : 1));
   add(puits(), hp[0] + 3.2, hp[1] + 5.2, 0);
   const cp = ypos(3, -1.6, -1.6) || [-HW - 5, -HH + 5]; add(composter(Math.min(1, (S.waste || 0) / 6)), cp[0], cp[1], .5, { t: 'deco', k: 'compost' });
-  if (S.poulailler) add(poulailler(), HW + 3.4, -HH * .2, -Math.PI / 2 + .2, { t: 'deco', k: 'poulailler' });
+  if (S.poulailler && !S.grid.some(c => c && c.furn === 'poulailler')) add(poulailler(), HW + 3.4, -HH * .2, -Math.PI / 2 + .2, { t: 'deco', k: 'poulailler' });
   if (S.atelier) { const w = workXZ(); add(atelier(), w[0] + 3.2, w[1] + 1.6, .6, { t: 'deco', k: 'atelier' }); }
   S.trees.forEach((t, k) => { const x = -HW + 1 + (HW * 2 + 10) * (k / 7), z = -HH - 3.4 - (k % 2) * 3.2; add(borderTree(t, A.G.treeReady(S, k)), x, z, k * 1.7, { t: 'tree', k }); });
   for (let k = 0; k < 8; k++) { const ready = A.G.lawnReady(S, k), bw = (2 * HW + 6) / 4, bd = 3.6, x = -HW - 3 + bw * (k % 4 + .5), z = -HH - 1.6 - bd * (Math.floor(k / 4) + .5); const mdw = S.meadow && S.meadow[k], lp = lawnPatch(ready, k, bw + .05, bd + .05, mdw ? Math.min(1, mdw.fl) : null); add(lp, x, z, 0, { t: 'lawn', k }); deco['L' + k] = [x, z]; deco['T' + k] = [-HW + 2 + (HW * 2 + 8) * (k / 4), -HH - 4 - (k % 2) * 1.5]; }
   { const bw = (2 * HW + 6) / 4, x0 = -HW - 3, x1 = x0 + bw * 4, z0 = -HH - 1.6, z1 = z0 - 3.6 * 2;
-    const hasG = S.graze && (S.graze.moutons || S.graze.oies);
+    const hasG = S.graze && (S.graze.moutons || S.graze.oies || S.graze.chevres || S.graze.vaches);
     if (hasG) { const fg = fenceG(x0, x1, z1, z1); add(fg, 0, 0, 0); const fe = new T.Group(); [[x1, z1, x1, z0], [x0, z1, x0, z0]].forEach(q => { const L2 = Math.hypot(q[2] - q[0], q[3] - q[1]), n = Math.max(1, Math.round(L2 / 1.5)); for (let i = 0; i <= n; i++) { const x = q[0], z = q[1] + (q[3] - q[1]) * i / n; fe.add(mesh(geo.box(.13, 1.0, .13), woodM, x, hAt(x, z) + .5, z)); } [.35, .75].forEach(h => { const m = mesh(geo.box(.06, .07, L2), woodM, q[0], hAt(q[0], (q[1] + q[3]) / 2) + h, (q[1] + q[3]) / 2); fe.add(m); }); }); add(fe, 0, 0, 0); add(fenceGate(x0, x1, z0, z1), 0, 0, 0); }
     /* tondeuse : garée dans l'angle de la prairie, côté jardin */
     if (!mowerO) { mowerO = mowerM(); mowerO.userData.pick = { t: 'deco', k: 'tondeuse' }; gMow.add(mowerO); }
     deco.mowerPark = [x1 - 1.2, z0 - .9]; if (!mowerO.userData.run) { mowerO.position.set(deco.mowerPark[0], hAt(deco.mowerPark[0], deco.mowerPark[1]), deco.mowerPark[1]); mowerO.rotation.y = -.5; }
     pickRoots.push(gMow);
     /* brebis */
-    const want = (S.graze && S.graze.moutons) ? 4 : 0;
-    if (want !== sheepN) { sheep.forEach(o => gMow.remove(o.m)); sheep = []; sheepN = want; for (let i = 0; i < want; i++) { const m = sheepM(); m.scale.setScalar(1.05); const sx = x0 + 2 + Math.random() * (x1 - x0 - 4), sz = z1 + 1 + Math.random() * (z0 - z1 - 2); m.position.set(sx, hAt(sx, sz), sz); gMow.add(m); sheep.push({ m, tx: sx, tz: sz, w: Math.random() * 3, graze: 0, h: Math.random() * 6 }); } }
+    const herd = []; if (S.graze) { if (S.graze.moutons) for (let n = 0; n < 4; n++) herd.push('m'); if (S.graze.chevres) for (let n = 0; n < 3; n++) herd.push('c'); if (S.graze.vaches) for (let n = 0; n < 2; n++) herd.push('v'); }
+    const want = herd.join('');
+    if (want !== sheepN) { sheep.forEach(o => gMow.remove(o.m)); sheep = []; sheepN = want; herd.forEach(kd => { const m = kd === 'c' ? goatM() : kd === 'v' ? cowM() : sheepM(); m.scale.setScalar(kd === 'm' ? 1.05 : 1); const sx = x0 + 2 + Math.random() * (x1 - x0 - 4), sz = z1 + 1 + Math.random() * (z0 - z1 - 2); m.position.set(sx, hAt(sx, sz), sz); gMow.add(m); sheep.push({ m, tx: sx, tz: sz, w: Math.random() * 3, graze: 0, h: Math.random() * 6 }); }); }
     deco.zone = [x0, x1, z1, z0];
     /* cueillette en forêt : touffes décoratives + positions des icônes */
     deco.FS = [-HW * .5, -HH - 12.6]; deco.FC = [HW * .55, -HH - 13.4]; add(forageDecor('sauv'), deco.FS[0], deco.FS[1], 0); add(forageDecor('champ'), deco.FC[0], deco.FC[1], 0);
@@ -2284,7 +2346,7 @@ function frame() {
   if (V.inForest) updForest(dt, t); const ag = A.agents; moveChar(gardener, ag.g, dt, t, 'g'); { const ic = gardener.userData.icon; if (ic) { const gu = gardener.userData, busy = window.__gBusy && window.__gBusy(); ic.visible = gardener.visible && !busy && !(A.ui().mode) && !(A.ui().tool && A.ui().tool !== 'select');
     ic.position.set(0, (gardener.userData.ball ? 2.8 : 3.0) + Math.sin(t * 2.6) * .12, 0); const ws = gardener.getWorldScale(new T.Vector3()).x || 1; ic.scale.set(2.3 / ws, 2.3 / ws, 1); } } moveChar(dogM, ag.d, dt, t, 'd'); updSheep(dt, t); [['f0', 'f0'], ['f1', 'f2']].forEach(([k, ak]) => { const q = ag[ak] || ag[k]; if (q) moveChar(fam[k], q, dt, t, 'f'); });
   for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; if (f.life <= 0) { gAmb.remove(f.m); fx.splice(i, 1); continue; } f.v.y -= 9 * (f.g == null ? 1 : f.g) * dt; f.m.position.addScaledVector(f.v, dt); if (f.s) { f.m.rotation.x += f.s * dt; f.m.rotation.z += f.s * .7 * dt; } if (f.life < .25) f.m.scale.multiplyScalar(Math.max(.2, 1 - dt * 5)); }
-  fauna(t); critters(t, dt); slugTick(t); wildTick(t, dt); smokeTick(dt);
+  fauna(t); critters(t, dt); slugTick(t); wildTick(t, dt); henTick(t, dt); smokeTick(dt);
   pulse.forEach((o, i) => { if (o.userData.bob) { o.position.y = (o.userData.by != null ? o.userData.by : .75) + Math.sin(t * 3 + i) * .1; o.rotation.y = t * 1.2; } else o.scale.setScalar(1 + Math.sin(t * 4) * .06); });
   if (cam.taz !== null) { cam.az += (cam.taz - cam.az) * Math.min(1, dt * 6); if (Math.abs(cam.taz - cam.az) < .003) { cam.az = cam.taz; cam.taz = null; } }
   if (cam.tdist !== null) { cam.dist += (cam.tdist - cam.dist) * Math.min(1, dt * 6); if (Math.abs(cam.tdist - cam.dist) < .05) { cam.tdist = null; } }

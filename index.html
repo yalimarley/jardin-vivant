@@ -1352,6 +1352,7 @@ function furn(k, cell) {
     [[-.3, .15, .95], [.4, -.3, .8]].forEach(q => { const n = dcMesh('nenuphar', dcSolidMat, false); n.position.set(q[0], .09, q[1]); n.scale.setScalar(q[2]); n.rotation.y = q[0] * 5; g.add(n); });
     if (cell && cell.ducks) { const ds = []; [[-.35, .25], [.4, -.2]].forEach((p, i) => { const du = dcMesh(DC.canard2 ? 'canard2' : 'canard', dcSolidMat); du.position.set(p[0], .08, p[1]); g.add(du); ds.push({ m: du, x: p[0], z: p[1], tx: p[0], tz: p[1], wait: Math.random() * 2, ph: Math.random() * 6, h: Math.random() * 6, sp: 0 }); }); g.userData.ducks = ds; }
   }
+  else if (k === 'poulailler') { g.add(dcMesh('poulailler', dcHouseMat)); }
   else if (k === 'ruche') {
     g.add(dcMesh('ruche', dcHouseMat)); g.userData.bees = true;
   }
@@ -1413,13 +1414,12 @@ function composter(f) {
 }
 function poulailler() {
   const g = new T.Group(), c = dcMesh('poulailler', dcHouseMat); c.position.x = .8; g.add(c);
-  [[1.6, .3, 2.2, 1], [2.1, -.4, .6, .9]].forEach(h => { const hen = dcMesh('poule', dcSolidMat); hen.position.set(h[0], .02, h[1]); hen.rotation.y = h[2]; hen.scale.setScalar(h[3]); g.add(hen); });
   return g;
 }
 function atelier() { const g = new T.Group(); g.add(dcMesh('atelier', dcHouseMat)); return g; }
 
 /* ---------- prairie : clôture, brebis, tondeuse ---------- */
-let gMow = null, mowerO = null, sheep = [], sheepN = 0;
+let gMow = null, mowerO = null, sheep = [], sheepN = '';
 const woodM = new T.MeshLambertMaterial({ color: 0x9a6b3c }), woolM = new T.MeshLambertMaterial({ color: 0xf3efe6 }), darkM = new T.MeshLambertMaterial({ color: 0x3a312c });
 function fenceG(x0, x1, z0, z1, gate) {
   const g = new T.Group(), post = (x, z) => { const m = mesh(geo.box(.13, 1.0, .13), woodM, x, hAt(x, z) + .5, z); g.add(m); };
@@ -1440,6 +1440,27 @@ function sheepM() {
   [[-.22, .2], [.22, .2], [-.2, -.38], [.2, -.38]].forEach(p => { const w = mesh(new T.SphereGeometry(.2, 8, 6), woolM, p[0], .82, p[1]); body.add(w); });
   const head = new T.Group(); head.position.set(0, .86, .62); head.add(mesh(new T.SphereGeometry(.2, 8, 6), darkM, 0, 0, 0)); [-1, 1].forEach(sx => { const e = mesh(new T.SphereGeometry(.09, 6, 4), darkM, sx * .2, .02, -.02); e.scale.set(1, .5, 1.5); head.add(e); }); head.add(mesh(new T.SphereGeometry(.17, 8, 6), woolM, 0, .17, -.06)); body.add(head);
   [[-.2, .4], [.2, .4], [-.2, -.4], [.2, -.4]].forEach(p => body.add(mesh(new T.CylinderGeometry(.045, .04, .5, 5), darkM, p[0], .25, p[1])));
+  g.add(body); g.userData.head = head; g.userData.body = body; return g;
+}
+const cowW = new T.MeshLambertMaterial({ color: 0xf6f2ea }), goatC = new T.MeshLambertMaterial({ color: 0xe6dcc6 }), pinkM = new T.MeshLambertMaterial({ color: 0xe9a99a }), hornM = new T.MeshLambertMaterial({ color: 0x6b5238 });
+function cowM() {
+  const g = new T.Group(), body = new T.Group();
+  const b = mesh(new T.SphereGeometry(.5, 10, 8), cowW, 0, 1.0, 0); b.scale.set(1.05, .95, 1.9); body.add(b);
+  [[.3, 1.15, .2, .3], [-.35, 1.05, -.4, .25], [.2, 1.2, -.6, .22]].forEach(p => { const s = mesh(new T.SphereGeometry(p[3], 8, 6), darkM, p[0], p[1], p[2]); s.scale.set(1, .5, 1.2); body.add(s); });
+  body.add(mesh(new T.SphereGeometry(.17, 8, 6), pinkM, 0, .62, -.5));
+  const head = new T.Group(); head.position.set(0, 1.12, .95); const hh = mesh(new T.SphereGeometry(.26, 8, 6), cowW, 0, 0, 0); hh.scale.set(.9, .95, 1.15); head.add(hh); head.add(mesh(new T.SphereGeometry(.15, 8, 6), pinkM, 0, -.08, .26));
+  [-1, 1].forEach(sx => { head.add(mesh(new T.ConeGeometry(.04, .2, 5), hornM, sx * .2, .24, -.02)); const e = mesh(new T.SphereGeometry(.09, 6, 4), darkM, sx * .27, .1, -.08); e.scale.set(1, .4, 1.4); head.add(e); }); body.add(head);
+  [[-.32, .7], [.32, .7], [-.32, -.7], [.32, -.7]].forEach(p => body.add(mesh(new T.CylinderGeometry(.075, .065, .8, 6), cowW, p[0], .4, p[1])));
+  g.add(body); g.userData.head = head; g.userData.body = body; return g;
+}
+function goatM() {
+  const g = new T.Group(), body = new T.Group();
+  const b = mesh(new T.SphereGeometry(.4, 10, 8), goatC, 0, .72, 0); b.scale.set(.8, .75, 1.5); body.add(b);
+  const head = new T.Group(); head.position.set(0, .92, .55); const hh = mesh(new T.SphereGeometry(.17, 8, 6), goatC, 0, 0, 0); hh.scale.set(.85, 1, 1.15); head.add(hh);
+  head.add(mesh(new T.ConeGeometry(.04, .14, 5), hornM, -.07, .2, -.04)); head.add(mesh(new T.ConeGeometry(.04, .14, 5), hornM, .07, .2, -.04)); head.add(mesh(new T.SphereGeometry(.05, 6, 4), cowW, 0, -.16, .1));
+  [-1, 1].forEach(sx => { const e = mesh(new T.SphereGeometry(.07, 6, 4), goatC, sx * .17, .02, -.05); e.scale.set(1, .35, 1.4); head.add(e); }); body.add(head);
+  body.add(mesh(new T.ConeGeometry(.05, .2, 5), goatC, 0, .88, -.55));
+  [[-.16, .4], [.16, .4], [-.16, -.4], [.16, -.4]].forEach(p => body.add(mesh(new T.CylinderGeometry(.04, .035, .5, 5), goatC, p[0], .25, p[1])));
   g.add(body); g.userData.head = head; g.userData.body = body; return g;
 }
 function mowerM() {
@@ -2521,7 +2542,24 @@ function syncWild(S) {
   });
   wild = wilds[0] || null;
 }
-function wildTick(t, dt) { wilds.forEach(wd => wildOne(wd, t, dt)); }
+function wildTick(t, dt) { wilds.forEach(wd => wildOne(wd, t, dt)); ambTick(t, dt); }
+/* visiteurs ambiants : passent régulièrement dans la forêt (décoratifs, sans dégâts) */
+let gVis = null, ambs = [], ambT = 8;
+function ambTick(t, dt) {
+  const S = A.S(); if (!S) return;
+  if (!gVis) { gVis = new T.Group(); scene.add(gVis); }
+  ambT -= dt;
+  if (ambT <= 0 && !ambs.length) {
+    ambT = 25 + Math.random() * 25;
+    const sea = season, pool = [['chevreuil', 30], ['renard', 20], ['sanglier', 8], ['belette', 10]]; if (sea !== 'winter') pool.push(['herisson', 20]);
+    let tot = 0; pool.forEach(p => tot += p[1]); let r = Math.random() * tot, k = pool[0][0]; for (const p of pool) { if ((r -= p[1]) < 0) { k = p[0]; break; } }
+    const side = Math.random() < .5 ? -1 : 1, onX = Math.random() < .5, E = (sd, o) => onX ? [sd * (HW + 3.5), (Math.random() * 2 - 1) * HH] : [(Math.random() * 2 - 1) * HW, sd * (HH + 3.5)];
+    const en = E(side), ex = E(-side), g = mkWild(k); g.scale.setScalar(DC['an_' + k] ? 1 : ({ chevreuil: 1.25, sanglier: 1.3, renard: 1.5, belette: 1.8, herisson: 1.6 }[k] || 1.3)); g.position.set(en[0], hAt(en[0], en[1]), en[1]); gVis.add(g);
+    const tg = []; for (let n = 0; n < 3; n++) tg.push([(Math.random() * 2 - 1) * HW * .75, (Math.random() * 2 - 1) * HH * .75]); tg.push(ex);
+    ambs.push({ g, k, i: -1, st: 'go', ti: 0, tg, ex: en[0], ez: en[1], wait: 0, flee: false, leaveAt: tg.length - 1 });
+  }
+  ambs.forEach(a => wildOne(a, t, dt)); ambs = ambs.filter(a => { if (a.st === 'gone') { gVis.remove(a.g); return false; } return true; });
+}
 function wildOne(wild, t, dt) {
   const S = A.S(), w = (S.wilds || [])[wild.i], u = wild.g.userData, g = wild.g;
   if (w && w.scared && wild.st !== 'flee' && wild.st !== 'gone') { wild.st = 'flee'; wild.tg = [[wild.ex * 1.3, wild.ez * 1.3]]; wild.ti = 0; }
@@ -2530,7 +2568,7 @@ function wildOne(wild, t, dt) {
   let moving = false, graze = false;
   if (wild.st === 'graze') { wild.wait -= dt; graze = true; if (wild.wait <= 0) { wild.st = 'go'; wild.ti = (wild.ti + 1) % wild.tg.length; } }
   else if (d > .2) { const nx = px + (tgp[0] - px) / d * sp * dt, nz = pz + (tgp[1] - pz) / d * sp * dt; faceTo(u, Math.atan2(tgp[0] - px, tgp[1] - pz), dt, flee ? 12 : 5); g.position.set(nx, hAt(nx, nz), nz); moving = true; }
-  else if (flee) wild.st = 'gone'; else { wild.st = 'graze'; wild.wait = 5 + Math.random() * 4; }
+  else if (flee || (wild.leaveAt != null && wild.ti >= wild.leaveAt)) wild.st = 'gone'; else { wild.st = 'graze'; wild.wait = 5 + Math.random() * 4; }
   g.rotation.y = u.heading;
   const sw = moving ? Math.sin(t * (flee ? 16 : 8) * (wild.k === 'belette' ? 1.4 : 1)) : 0;
   u.legs.forEach((l, i) => { l.rotation.x = (i % 3 ? -1 : 1) * sw * (flee ? .9 : .55); });
@@ -2538,6 +2576,29 @@ function wildOne(wild, t, dt) {
   const gz = graze ? .75 + Math.sin(t * 4) * .1 : 0; u.head.rotation.x = graze ? (wild.k === 'herisson' || wild.k === 'belette' ? .3 : gz) : (moving ? .1 : Math.sin(t * 1.2) * .08);
   if (!u.legs.length) { u.body.rotation.z = moving ? sw * .07 : 0; u.body.rotation.x = graze ? .32 + Math.sin(t * 4) * .06 : (moving ? Math.abs(sw) * .04 : Math.sin(t * 1.2) * .02); }
   if (u.tail) { if (wild.k === 'renard') u.tail.rotation.y = Math.sin(t * 3) * .3; else u.tail.rotation.z = Math.sin(t * 6) * .25; }
+}
+/* poules libres : se promènent dans la forêt, grimpent aux arbres devant un prédateur */
+let gHen = null, hens = [], henSig = '', henTrees = [], henTreeT = 0, henSafe = 0;
+function henCoop(S) { const i = S.grid.findIndex(c => c && c.furn === 'poulailler'); return i >= 0 ? cellXZ(i) : [HW + 3.4, -HH * .2]; }
+function henPredator() { return wilds.concat(ambs).some(w => (w.k === 'renard' || w.k === 'belette') && w.st !== 'gone' && w.g.visible && !(w.i >= 0 && ((A.S().wilds || [])[w.i] || {}).scared)); }
+function henTick(t, dt) {
+  const S = A.S(); if (!S) return;
+  if (!gHen) { gHen = new T.Group(); scene.add(gHen); }
+  const co = S.poulailler ? henCoop(S) : null, n = co ? Math.min(6, Math.max(1, S.poules || 3)) : 0, sg = n + (co ? Math.round(co[0] * 10) + ',' + Math.round(co[1] * 10) : '');
+  if (sg !== henSig) { henSig = sg; while (gHen.children.length) gHen.remove(gHen.children[0]); hens = []; for (let i = 0; i < n; i++) { const m = dcMesh('poule', dcSolidMat); m.scale.setScalar(1.25); const x = co[0] + (Math.random() - .5) * 3, z = co[1] + 1.6 + Math.random() * 1.5; m.position.set(x, hAt(x, z), z); gHen.add(m); hens.push({ m, st: 'wander', tx: x, tz: z, wait: Math.random() * 3, y: 0, tree: null }); } }
+  if (!hens.length) return;
+  henTreeT -= dt; if (henTreeT <= 0) { henTreeT = 2; henTrees = []; S.grid.forEach((c, i) => { if (c && !c.treille && c.pid != null && A.P[c.pid] && A.P[c.pid].strate === 'Arbre') henTrees.push(cellXZ(i)); }); for (let k = 0; k < 8; k++) if (deco['T' + k]) henTrees.push(deco['T' + k]); }
+  const danger = henPredator(); henSafe = danger ? 0 : henSafe + dt;
+  hens.forEach((h, i) => { const m = h.m; let px = m.position.x, pz = m.position.z;
+    if (danger && (h.st === 'wander' || h.st === 'down')) { let best = null, bd = 1e9; henTrees.forEach(q => { const d = Math.hypot(q[0] - px, q[1] - pz); if (d < bd) { bd = d; best = q; } }); if (best) { h.st = 'run'; h.tree = [best[0] + (i % 3 - 1) * .35, best[1] + .3]; } }
+    if (h.st === 'run') { const d = Math.hypot(h.tree[0] - px, h.tree[1] - pz); if (d < .3) h.st = 'climb'; else { const sp = 3.4 * dt, a = Math.atan2(h.tree[0] - px, h.tree[1] - pz); px += Math.sin(a) * sp; pz += Math.cos(a) * sp; m.rotation.y = a; m.rotation.x = 0; } }
+    else if (h.st === 'climb') { h.y = Math.min(1.9, h.y + 1.5 * dt); if (h.y >= 1.9) h.st = 'perch'; m.rotation.x = -.5; }
+    else if (h.st === 'perch') { m.rotation.x = 0; if (henSafe > 5) h.st = 'down'; }
+    else if (h.st === 'down') { h.y = Math.max(0, h.y - 2.2 * dt); if (h.y <= 0) { h.st = 'wander'; h.wait = 1; } }
+    else { m.rotation.x = 0; h.wait -= dt;
+      if (h.wait > 0) m.rotation.x = Math.max(0, Math.sin(t * 9 + i * 2)) * .55;
+      else { const d = Math.hypot(h.tx - px, h.tz - pz); if (d < .25) { h.wait = 1 + Math.random() * 3; const a = Math.random() * 6.28, r = 1 + Math.random() * 6; h.tx = Math.max(-HW + .5, Math.min(HW - .5, co[0] + Math.cos(a) * r)); h.tz = Math.max(-HH + .5, Math.min(HH - .5, co[1] + Math.sin(a) * r)); } else { const sp = .9 * dt, a = Math.atan2(h.tx - px, h.tz - pz); px += Math.sin(a) * sp; pz += Math.cos(a) * sp; m.rotation.y = a; m.position.y += 0; } } }
+    m.position.set(px, hAt(px, pz) + h.y, pz); });
 }
 let gSlug = null, slugs = [], slugSig = '';
 function syncSlugs(S) {
@@ -2648,20 +2709,21 @@ function syncDecor(S, sk) {
   for (let k = 0; k < Math.max(0, S.cuves || 0) && k < 3; k++) add(barrel(lvl), bp[0] + 1.1 * (k + 1), bp[1] + .3 * (k % 2 ? -1 : 1));
   add(puits(), hp[0] + 3.2, hp[1] + 5.2, 0);
   const cp = ypos(3, -1.6, -1.6) || [-HW - 5, -HH + 5]; add(composter(Math.min(1, (S.waste || 0) / 6)), cp[0], cp[1], .5, { t: 'deco', k: 'compost' });
-  if (S.poulailler) add(poulailler(), HW + 3.4, -HH * .2, -Math.PI / 2 + .2, { t: 'deco', k: 'poulailler' });
+  if (S.poulailler && !S.grid.some(c => c && c.furn === 'poulailler')) add(poulailler(), HW + 3.4, -HH * .2, -Math.PI / 2 + .2, { t: 'deco', k: 'poulailler' });
   if (S.atelier) { const w = workXZ(); add(atelier(), w[0] + 3.2, w[1] + 1.6, .6, { t: 'deco', k: 'atelier' }); }
   S.trees.forEach((t, k) => { const x = -HW + 1 + (HW * 2 + 10) * (k / 7), z = -HH - 3.4 - (k % 2) * 3.2; add(borderTree(t, A.G.treeReady(S, k)), x, z, k * 1.7, { t: 'tree', k }); });
   for (let k = 0; k < 8; k++) { const ready = A.G.lawnReady(S, k), bw = (2 * HW + 6) / 4, bd = 3.6, x = -HW - 3 + bw * (k % 4 + .5), z = -HH - 1.6 - bd * (Math.floor(k / 4) + .5); const mdw = S.meadow && S.meadow[k], lp = lawnPatch(ready, k, bw + .05, bd + .05, mdw ? Math.min(1, mdw.fl) : null); add(lp, x, z, 0, { t: 'lawn', k }); deco['L' + k] = [x, z]; deco['T' + k] = [-HW + 2 + (HW * 2 + 8) * (k / 4), -HH - 4 - (k % 2) * 1.5]; }
   { const bw = (2 * HW + 6) / 4, x0 = -HW - 3, x1 = x0 + bw * 4, z0 = -HH - 1.6, z1 = z0 - 3.6 * 2;
-    const hasG = S.graze && (S.graze.moutons || S.graze.oies);
+    const hasG = S.graze && (S.graze.moutons || S.graze.oies || S.graze.chevres || S.graze.vaches);
     if (hasG) { const fg = fenceG(x0, x1, z1, z1); add(fg, 0, 0, 0); const fe = new T.Group(); [[x1, z1, x1, z0], [x0, z1, x0, z0]].forEach(q => { const L2 = Math.hypot(q[2] - q[0], q[3] - q[1]), n = Math.max(1, Math.round(L2 / 1.5)); for (let i = 0; i <= n; i++) { const x = q[0], z = q[1] + (q[3] - q[1]) * i / n; fe.add(mesh(geo.box(.13, 1.0, .13), woodM, x, hAt(x, z) + .5, z)); } [.35, .75].forEach(h => { const m = mesh(geo.box(.06, .07, L2), woodM, q[0], hAt(q[0], (q[1] + q[3]) / 2) + h, (q[1] + q[3]) / 2); fe.add(m); }); }); add(fe, 0, 0, 0); add(fenceGate(x0, x1, z0, z1), 0, 0, 0); }
     /* tondeuse : garée dans l'angle de la prairie, côté jardin */
     if (!mowerO) { mowerO = mowerM(); mowerO.userData.pick = { t: 'deco', k: 'tondeuse' }; gMow.add(mowerO); }
     deco.mowerPark = [x1 - 1.2, z0 - .9]; if (!mowerO.userData.run) { mowerO.position.set(deco.mowerPark[0], hAt(deco.mowerPark[0], deco.mowerPark[1]), deco.mowerPark[1]); mowerO.rotation.y = -.5; }
     pickRoots.push(gMow);
     /* brebis */
-    const want = (S.graze && S.graze.moutons) ? 4 : 0;
-    if (want !== sheepN) { sheep.forEach(o => gMow.remove(o.m)); sheep = []; sheepN = want; for (let i = 0; i < want; i++) { const m = sheepM(); m.scale.setScalar(1.05); const sx = x0 + 2 + Math.random() * (x1 - x0 - 4), sz = z1 + 1 + Math.random() * (z0 - z1 - 2); m.position.set(sx, hAt(sx, sz), sz); gMow.add(m); sheep.push({ m, tx: sx, tz: sz, w: Math.random() * 3, graze: 0, h: Math.random() * 6 }); } }
+    const herd = []; if (S.graze) { if (S.graze.moutons) for (let n = 0; n < 4; n++) herd.push('m'); if (S.graze.chevres) for (let n = 0; n < 3; n++) herd.push('c'); if (S.graze.vaches) for (let n = 0; n < 2; n++) herd.push('v'); }
+    const want = herd.join('');
+    if (want !== sheepN) { sheep.forEach(o => gMow.remove(o.m)); sheep = []; sheepN = want; herd.forEach(kd => { const m = kd === 'c' ? goatM() : kd === 'v' ? cowM() : sheepM(); m.scale.setScalar(kd === 'm' ? 1.05 : 1); const sx = x0 + 2 + Math.random() * (x1 - x0 - 4), sz = z1 + 1 + Math.random() * (z0 - z1 - 2); m.position.set(sx, hAt(sx, sz), sz); gMow.add(m); sheep.push({ m, tx: sx, tz: sz, w: Math.random() * 3, graze: 0, h: Math.random() * 6 }); }); }
     deco.zone = [x0, x1, z1, z0];
     /* cueillette en forêt : touffes décoratives + positions des icônes */
     deco.FS = [-HW * .5, -HH - 12.6]; deco.FC = [HW * .55, -HH - 13.4]; add(forageDecor('sauv'), deco.FS[0], deco.FS[1], 0); add(forageDecor('champ'), deco.FC[0], deco.FC[1], 0);
@@ -3094,7 +3156,7 @@ function frame() {
   if (V.inForest) updForest(dt, t); const ag = A.agents; moveChar(gardener, ag.g, dt, t, 'g'); { const ic = gardener.userData.icon; if (ic) { const gu = gardener.userData, busy = window.__gBusy && window.__gBusy(); ic.visible = gardener.visible && !busy && !(A.ui().mode) && !(A.ui().tool && A.ui().tool !== 'select');
     ic.position.set(0, (gardener.userData.ball ? 2.8 : 3.0) + Math.sin(t * 2.6) * .12, 0); const ws = gardener.getWorldScale(new T.Vector3()).x || 1; ic.scale.set(2.3 / ws, 2.3 / ws, 1); } } moveChar(dogM, ag.d, dt, t, 'd'); updSheep(dt, t); [['f0', 'f0'], ['f1', 'f2']].forEach(([k, ak]) => { const q = ag[ak] || ag[k]; if (q) moveChar(fam[k], q, dt, t, 'f'); });
   for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; if (f.life <= 0) { gAmb.remove(f.m); fx.splice(i, 1); continue; } f.v.y -= 9 * (f.g == null ? 1 : f.g) * dt; f.m.position.addScaledVector(f.v, dt); if (f.s) { f.m.rotation.x += f.s * dt; f.m.rotation.z += f.s * .7 * dt; } if (f.life < .25) f.m.scale.multiplyScalar(Math.max(.2, 1 - dt * 5)); }
-  fauna(t); critters(t, dt); slugTick(t); wildTick(t, dt); smokeTick(dt);
+  fauna(t); critters(t, dt); slugTick(t); wildTick(t, dt); henTick(t, dt); smokeTick(dt);
   pulse.forEach((o, i) => { if (o.userData.bob) { o.position.y = (o.userData.by != null ? o.userData.by : .75) + Math.sin(t * 3 + i) * .1; o.rotation.y = t * 1.2; } else o.scale.setScalar(1 + Math.sin(t * 4) * .06); });
   if (cam.taz !== null) { cam.az += (cam.taz - cam.az) * Math.min(1, dt * 6); if (Math.abs(cam.taz - cam.az) < .003) { cam.az = cam.taz; cam.taz = null; } }
   if (cam.tdist !== null) { cam.dist += (cam.tdist - cam.dist) * Math.min(1, dt * 6); if (Math.abs(cam.tdist - cam.dist) < .05) { cam.tdist = null; } }
@@ -3144,9 +3206,9 @@ const EVAP = [2,2.5,4,6,8,11,14,13,9,6,3,2];
 const SEASONF = [.15,.2,.5,.85,1,1,1,1,.9,.7,.35,.15];
 const NEEDF = {1:.7, 2:1, 3:1.4};
 const UNLOCK = {'Arbuste':2, 'Grimpante':4, 'Arbre':6};
-const FURN = ['treille', 'pergola', 'serre', 'mare', 'ruche', 'grandeserre', 'hamac', 'boismort', 'pierres', 'prairie', 'hotel', 'banc', 'mangeoire'];
+const FURN = ['poulailler', 'treille', 'pergola', 'serre', 'mare', 'ruche', 'grandeserre', 'hamac', 'boismort', 'pierres', 'prairie', 'hotel', 'banc', 'mangeoire'];
 const FURN_UNLOCK = { chemin: 0, treille: 3, pergola: 5, mare: 6, serre: 8, ruche: 12, trogne: 8, canard: 6, grandeserre: 20, hamac: 8, boismort: 2, pierres: 3, prairie: 4, hotel: 5, banc: 3, mangeoire: 4 };
-const SHOP = { paillage: 3, compost: 4, ortie: 6, prele: 6, bocaux: 8, savoir: 8, plan: 10, nichoir: 8, oya: 12, cuve: 15, mycor: 20, treille: 12, hamac: 20, pergola: 30, serre: 30, canard: 20, sechoir: 25, mare: 30, ruche: 40, atelier: 45, poulailler: 40, oies: 35, moutons: 80, grandeserre: 120, boismort: 5, pierres: 5, prairie: 8, hotel: 12, banc: 10, mangeoire: 6, piege: 12, terreau: 3, alveoles: 8 };
+const SHOP = { paillage: 3, compost: 4, ortie: 6, prele: 6, bocaux: 8, savoir: 8, plan: 10, nichoir: 8, oya: 12, cuve: 15, mycor: 20, treille: 12, hamac: 20, pergola: 30, serre: 30, canard: 20, sechoir: 25, mare: 30, ruche: 40, atelier: 45, poulailler: 40, oies: 35, moutons: 80, grandeserre: 120, boismort: 5, pierres: 5, prairie: 8, hotel: 12, banc: 10, mangeoire: 6, piege: 12, terreau: 3, alveoles: 8, chevres: 60, vaches: 100 };
 const SKILLS = {
   plantation: { n: 'Plantation', cat: 'culture', max: 5, req: 0, use: [10, 30, 60, 120], unit: 'plantes plantées', xpk: 5, d: ['Le jardinier plante une plante à la fois, environ 7 secondes (un peu plus pour un arbre).', 'Plantation plus rapide : 6 secondes par plante.', 'Il plante deux plantes à la fois, en 4,5 secondes.', 'Deux plantes à la fois, en 3 secondes.', 'Plantation experte : quatre plantes à la fois, en 2 secondes.'], how: 'Plante une carte.' },
   tonte: { n: 'Tonte', cat: 'entretien', max: 5, req: 0, use: [8, 25, 50, 90], unit: 'zones tondues', xpk: 8, d: ['Tondre l’herbe : +2 paillage par zone.', '+3 paillage par zone.', '+4 paillage par zone.', '+5 paillage par zone, et l’herbe repousse 3 jours plus vite.', '+6 paillage par zone.'], how: 'Tonds les zones d’herbe autour du jardin.' },
@@ -3173,7 +3235,7 @@ function levelOf(xp) { let L = 1, r = xp || 0; while (r >= xpNeed(L)) { r -= xpN
 const OUTFIT = { tenue: { n: 'Tenue', o: [['auto', 'Selon la saison'], ['printemps', 'Printemps'], ['ete', 'Été'], ['automne', 'Automne'], ['hiver', 'Hiver']] } };
 const RECIPES = { ortie: { lvl: 1, paillage: 2, compost: 1 }, prele: { lvl: 1, paillage: 2, compost: 1 }, nichoir: { lvl: 2, paillage: 3 }, oya: { lvl: 2, paillage: 4, compost: 1 }, cuve: { lvl: 3, paillage: 6, compost: 3 } };
 const RECYCLE = { 'Commune': 2, 'Peu commune': 3, 'Rare': 6 };
-const MAT_UNLOCK = { savoir: 3, cuve: 4, plan: 5, ortie: 6, prele: 8, bocaux: 8, atelier: 10, poulailler: 12, oies: 9, moutons: 18, nichoir: 10, oya: 10, sechoir: 12, mycor: 14, piege: 4 };
+const MAT_UNLOCK = { savoir: 3, cuve: 4, plan: 5, ortie: 6, prele: 8, bocaux: 8, atelier: 10, poulailler: 12, oies: 9, moutons: 18, nichoir: 10, oya: 10, sechoir: 12, mycor: 14, piege: 4, chevres: 14, vaches: 22 };
 const EGG_CAP = 30, EGG_KCAL = 86, EGG_PROT = 7.5, EGG_G = 60;
 const NEWMATS = Object.keys(MAT_UNLOCK).concat(['grandeserre', 'hamac', 'boismort', 'pierres', 'prairie', 'hotel', 'banc', 'mangeoire']), JAR_KG = .5, DRY_CAP = 3;
 const JARKG = [0, .5, .7, 1], DRYCAP = [0, 3, 5, 8];
@@ -3690,7 +3752,7 @@ function make(P) {
     return { ok: pl >= rq.plant && sp >= rq.species, plant: [Math.min(pl, rq.plant), rq.plant], species: [Math.min(sp, rq.species), rq.species], to: SIZES[n] };
   }
   function expand(s) { const c = canExpand(s); if (!c.ok) return false; s.size = (s.size || 0) + 1; log(s, 'good', 'Terrain agrandi : ' + SIZES[s.size][0] + ' × ' + SIZES[s.size][1] + ' parcelles.'); bump(s); return true; }
-  function placeFurn(s, i, k) { if (k === 'prairie' || !FURN.includes(k) || !isActive(s, i) || s.grid[i] || !(s.mats[k] > 0) || (s.spots && !spotOf(s, i))) return false; s.mats[k]--; s.grid[i] = { treille: true, furn: k }; if (k === 'ruche') s.grid[i].honeyDay = s.day; bump(s); return true; }
+  function placeFurn(s, i, k) { if (k === 'prairie' || !FURN.includes(k) || !isActive(s, i) || s.grid[i] || !(s.mats[k] > 0) || (s.spots && !spotOf(s, i))) return false; if (k === 'poulailler' && s.poulailler) return false; s.mats[k]--; s.grid[i] = { treille: true, furn: k }; if (k === 'ruche') s.grid[i].honeyDay = s.day; if (k === 'poulailler') { const hk = s.henKeep || { poules: 3, eggs: 0 }; s.poulailler = true; s.poules = hk.poules; s.eggs = hk.eggs; s.henKeep = null; log(s, 'good', 'Poulailler installé : les poules se promènent dans la forêt.'); } bump(s); return true; }
   function placeTreille(s, i) { return placeFurn(s, i, 'treille'); }
   function migrateGrid(s) { if (!s.grid || s.grid.length === NCELL) return s; const oc = s.grid.length === 120 ? OLD_COLS : s.grid.length === 48 ? 8 : 0; if (!oc) return s; const mv = i => ((i / oc) | 0) * COLS + (i % oc), g = Array(NCELL).fill(null); s.grid.forEach((c, i) => { if (c) g[mv(i)] = c; }); s.grid = g; if (Array.isArray(s.pq)) s.pq.forEach(q => { q.i = mv(q.i); }); return s; }
   function fixSave(s) { migrateGrid(s); fieldsOf(s); forestOf(s); mushOf(s); faunaOf(s); if (s.mats && s.grid) moveOldMeadows(s); gqInit(s); if (!s.skillNotes) s.skillNotes = []; if (!Array.isArray(s.paths)) s.paths = []; if (!s.disc) s.disc = { plant: {}, harvest: {} };
@@ -3973,7 +4035,7 @@ function make(P) {
   function macAdd(s, pid, kg) { const m = pid === 'honey' ? { p: .3, l: 0, g: 82 } : macroPer100(P[pid]); (s.mac = s.mac || []).push({ day: s.day, p: Math.round(kg * 10 * m.p), l: Math.round(kg * 10 * m.l), g: Math.round(kg * 10 * m.g) }); if (s.mac.length > 400) s.mac = s.mac.filter(x => s.day - x.day <= 14); }
   function macroStats(s) { const fam = Math.max(1, (s.family || []).length), out = {}; for (const k of ['p', 'l', 'g']) { const tot = (s.mac || []).filter(x => s.day - x.day < MAC_DAYS).reduce((a, x) => a + (x[k] || 0), 0), target = Math.round(MACRO[k].day * fam * MAC_DAYS * MAC_SHARE); out[k] = { n: MACRO[k].n, g: tot, target, pct: Math.min(100, Math.round(tot / target * 100)) }; } return out; }
   function balanceOf(used, prot) {
-    const sp = new Set(['Miel', 'Œuf', 'Fleur']), strata = new Set(used.filter(p => !sp.has(p.strate)).map(p => p.strate)).size, groups = new Set(used.filter(p => p.strate !== 'Fleur').map(macroGroup)).size;
+    const sp = new Set(['Miel', 'Œuf', 'Fleur', 'Fromage']), strata = new Set(used.filter(p => !sp.has(p.strate)).map(p => p.strate)).size, groups = new Set(used.filter(p => p.strate !== 'Fleur').map(macroGroup)).size;
     return clamp((strata - 1) * 20 + (groups - 1) * 30 + (prot > 8 ? 15 : prot > 4 ? 8 : 0) + (used.length >= 3 ? 10 : 0), 0, 100);
   }
   // ----- cuisine -----
@@ -3983,6 +4045,7 @@ function make(P) {
     const t = stockTotals(s); let kcal = 0, prot = 0, grams = 0; const used = [];
     for (const pid of pids) {
       if (pid === 'honey') { const g = Math.min(40 * ((s.family || []).length || 1), Math.round((s.honey || 0) * 1000)); if (g < 20) continue; s.honey = r2(s.honey - g / 1000); kcal += g * 3; prot += g * .003; grams += g; used.push({ name: 'miel', strate: 'Miel', kcal: 300, grp: 'g' }); continue; }
+      if (typeof pid === 'string' && pid.slice(0, 3) === 'ch_') { const ck = pid.slice(3), C = CHEESE[ck], have = ((s.cheese || {})[ck] || 0) * 1000, g = Math.min(40 * ((s.family || []).length || 1), Math.round(have)); if (!C || g < 20) continue; s.cheese[ck] = r2(s.cheese[ck] - g / 1000); kcal += g * C.kcal / 100; prot += g * C.prot / 100; grams += g; used.push({ name: C.n, strate: 'Fromage', kcal: C.kcal, grp: 'p' }); continue; }
       if (pid === 'fleurs') { const g = Math.min(15 * ((s.family || []).length || 1), Math.round((s.fleurs || 0) * 1000)); if (g < 8) continue; s.fleurs = r2(s.fleurs - g / 1000); kcal += g * .3; grams += g; used.push({ name: 'fleurs comestibles', strate: 'Fleur', kcal: g * .3 }); continue; }
       if (pid === 'eggs') { const n = Math.min(2 * ((s.family || []).length || 1), Math.floor(s.eggs || 0)); if (n < 1) continue; s.eggs = r2(s.eggs - n); kcal += n * EGG_KCAL; prot += n * EGG_PROT; grams += n * EGG_G; used.push({ name: 'œufs', strate: 'Œuf', kcal: n * EGG_KCAL, grp: 'p' }); continue; }
       const have = t[pid] || 0, g = Math.min(180 * (s.family || []).length || 180, Math.round(have * 1000)); if (g < 30) continue;
@@ -4396,9 +4459,15 @@ function make(P) {
   }
   function buildPoulailler(s) { if (s.poulailler) return { ok: false, msg: 'Le poulailler est déjà construit.' }; if (!(s.mats.poulailler > 0)) return { ok: false, msg: 'Pas de carte Poulailler.' }; s.mats.poulailler--; s.poulailler = true; s.poules = 3; s.eggs = 0; log(s, 'good', 'Poulailler construit : trois poules s’installent près de la maison.'); bump(s); return { ok: true }; }
   function henInfo(s) { return { on: !!s.poulailler, poules: s.poules || 0, eggs: Math.floor(s.eggs || 0), made: s.eggsMade || 0, cap: EGG_CAP }; }
-  function buildGrazer(s, k) { if (k !== 'oies' && k !== 'moutons') return { ok: false, msg: 'Animal inconnu.' }; s.graze = s.graze || {}; if (s.graze[k]) return { ok: false, msg: 'Ils sont déjà sur ta pelouse.' }; if (!(s.mats[k] > 0)) return { ok: false, msg: 'Pas de carte ' + (k === 'oies' ? 'Oies' : 'Moutons') + '.' }; s.mats[k]--; s.graze[k] = true; log(s, 'good', k === 'oies' ? 'Des oies s’installent sur la pelouse : elles la broutent à ta place.' : 'Un petit troupeau de moutons broute désormais ta pelouse.'); bump(s); return { ok: true }; }
+  const GRAZ = { oies: ['Oies', 'Des oies s’installent sur la pelouse : elles la broutent à ta place.'], moutons: ['Moutons', 'Un petit troupeau de moutons broute désormais ta pelouse : leur lait de brebis servira à faire du fromage.'], chevres: ['Chèvres', 'Trois chèvres s’installent sur la prairie : elles broutent l’herbe et donnent du lait pour le fromage.'], vaches: ['Vaches', 'Deux vaches s’installent sur la prairie : elles broutent l’herbe et donnent beaucoup de lait.'] };
+  function buildGrazer(s, k) { if (!GRAZ[k]) return { ok: false, msg: 'Animal inconnu.' }; s.graze = s.graze || {}; if (s.graze[k]) return { ok: false, msg: 'Ils sont déjà sur ta pelouse.' }; if (!(s.mats[k] > 0)) return { ok: false, msg: 'Pas de carte ' + GRAZ[k][0] + '.' }; s.mats[k]--; s.graze[k] = true; log(s, 'good', GRAZ[k][1]); bump(s); return { ok: true }; }
   // Animaux de tonte : ils broutent les zones d'herbe prêtes à être tondues (les oies +1 paillage par zone, les moutons +2).
-  function grazeLawn(s, ev) { if (!s.graze || !(s.graze.oies || s.graze.moutons)) return; const per = s.graze.moutons ? LAWN_MULCH : 1; let n = 0; for (let k = 0; k < LAWN_N; k++) if (lawnReady(s, k)) { s.lawn[k] = s.day; n++; } if (n) { s.mats.paillage += n * per; ev.push({ t: 'good', text: (s.graze.moutons ? 'Les moutons ont brouté ' : 'Les oies ont brouté ') + n + ' zone' + (n > 1 ? 's' : '') + ' d’herbe : +' + n * per + ' paillage.' }); } }
+  const MILK = { chevres: ['chevre', 1.5], moutons: ['brebis', .6], vaches: ['vache', 4] }, MILK_CAP = 20, CHEESE = { chevre: { n: 'fromage de chèvre', kcal: 270, prot: 18, lip: 21 }, brebis: { n: 'fromage de brebis', kcal: 360, prot: 22, lip: 30 }, vache: { n: 'fromage de vache', kcal: 350, prot: 25, lip: 28 } }, MILK_PER_KG = 10;
+  function grazeLawn(s, ev) { const gz = s.graze || {}; if (!(gz.oies || gz.moutons || gz.vaches || gz.chevres)) return; const herd = gz.moutons || gz.vaches || gz.chevres, per = herd ? LAWN_MULCH : 1; let n = 0; for (let k = 0; k < LAWN_N; k++) if (lawnReady(s, k)) { s.lawn[k] = s.day; n++; } if (n) { s.mats.paillage += n * per; ev.push({ t: 'good', text: (herd ? 'Le troupeau a brouté ' : 'Les oies ont brouté ') + n + ' zone' + (n > 1 ? 's' : '') + ' d’herbe : +' + n * per + ' paillage.' }); }
+    s.milk = s.milk || {}; for (const k in MILK) if (gz[k]) { const m = MILK[k]; s.milk[m[0]] = r2(Math.min(MILK_CAP, (s.milk[m[0]] || 0) + m[1])); } }
+  function milkInfo(s) { const m = s.milk || {}, c = s.cheese || {}; return Object.keys(CHEESE).map(k => ({ k, n: CHEESE[k].n, milk: r2(m[k] || 0), cheese: r2(c[k] || 0), has: !!(s.graze && s.graze[{ chevre: 'chevres', brebis: 'moutons', vache: 'vaches' }[k]]), can: (m[k] || 0) >= MILK_PER_KG * .4 })); }
+  function makeCheese(s, k) { const C = CHEESE[k]; if (!C) return { ok: false, msg: 'Fromage inconnu.' }; if (!s.atelier) return { ok: false, msg: 'Construis d’abord l’atelier.' }; const need = MILK_PER_KG * .4; if (((s.milk || {})[k] || 0) < need) return { ok: false, msg: 'Il faut ' + need + ' L de lait pour une tomme : le troupeau en donne un peu chaque jour.' }; s.milk[k] = r2(s.milk[k] - need); s.cheese = s.cheese || {}; s.cheese[k] = r2((s.cheese[k] || 0) + .4); (s.mac = s.mac || []).push({ day: s.day, p: Math.round(400 * C.prot / 100), l: Math.round(400 * C.lip / 100), g: 0 }); gainXp(s, 8); gainSkill(s, 'cuisine', 2); log(s, 'good', 'Atelier : une tomme de ' + C.n.replace('fromage de ', '') + ' (0,4 kg) est prête.'); bump(s); return { ok: true, name: C.n }; }
+  function releaseCoop(s) { if (!s.poulailler) return { ok: false }; s.henKeep = { poules: s.poules || 3, eggs: s.eggs || 0 }; s.grid.forEach((c, i) => { if (c && c.furn === 'poulailler') s.grid[i] = null; }); s.poulailler = false; s.poules = 0; s.eggs = 0; s.mats.poulailler = (s.mats.poulailler || 0) + 1; bump(s); return { ok: true }; }
   function buildAtelier(s) { if (s.atelier) return { ok: false, msg: 'L’atelier est déjà construit.' }; if (!(s.mats.atelier > 0)) return { ok: false, msg: 'Pas de carte Atelier.' }; s.mats.atelier--; s.atelier = true; log(s, 'good', 'Atelier de transformation construit à côté de la maison.'); bump(s); return { ok: true }; }
   function installSechoir(s) { if (!s.atelier) return { ok: false, msg: 'Construis d’abord l’atelier.' }; if (s.sechoir) return { ok: false, msg: 'Le séchoir est déjà installé.' }; if (!(s.mats.sechoir > 0)) return { ok: false, msg: 'Pas de carte Séchoir.' }; s.mats.sechoir--; s.sechoir = true; log(s, 'good', 'Séchoir installé dans l’atelier.'); bump(s); return { ok: true }; }
   function compostInfo(s) { return { hens: s.poulailler ? (s.poules || 3) : 0, waste: r2(s.waste || 0), pts: r2(s.compostPts || 0), kg: COMPOST_KG, rate: COMPOST_RATE, made: s.compostMade || 0, ducks: s.grid.filter(c => c && c.furn === 'mare' && c.ducks).length }; }
@@ -4435,7 +4504,7 @@ function make(P) {
   function hamacOk(s) { return s.grid.some((c, i) => c && c.treille && c.furn === 'hamac' && neigh(i, s).filter(j => s.grid[j] && !s.grid[j].treille && s.grid[j].health > 60).length >= 3); }
   function shopInfo(s, k) {
     const price = SHOP[k], un = (MAT_UNLOCK[k] != null ? MAT_UNLOCK[k] : FURN_UNLOCK[k]) || 0;
-    let why = null; if (s.maxPlantings < un) why = 'Débloqué après ' + un + ' plantations'; else if (k === 'poulailler' && (s.poulailler || s.mats.poulailler > 0)) why = s.poulailler ? 'Déjà construit' : 'Déjà en réserve'; else if ((k === 'oies' || k === 'moutons') && ((s.graze && s.graze[k]) || s.mats[k] > 0)) why = (s.graze && s.graze[k]) ? 'Déjà sur ta pelouse' : 'Déjà en réserve'; else if (k === 'atelier' && (s.atelier || s.mats.atelier > 0)) why = s.atelier ? 'Déjà construit' : 'Déjà en réserve'; else if (k === 'sechoir' && (s.sechoir || s.mats.sechoir > 0)) why = s.sechoir ? 'Déjà installé' : 'Déjà en réserve'; else if (k === 'sechoir' && !s.atelier && !(s.mats.atelier > 0)) why = 'Il faut d’abord un atelier';
+    let why = null; if (s.maxPlantings < un) why = 'Débloqué après ' + un + ' plantations'; else if (k === 'poulailler' && (s.poulailler || s.mats.poulailler > 0)) why = s.poulailler ? 'Déjà construit' : 'Déjà en réserve'; else if ((k === 'oies' || k === 'moutons' || k === 'chevres' || k === 'vaches') && ((s.graze && s.graze[k]) || s.mats[k] > 0)) why = (s.graze && s.graze[k]) ? 'Déjà sur ta pelouse' : 'Déjà en réserve'; else if (k === 'atelier' && (s.atelier || s.mats.atelier > 0)) why = s.atelier ? 'Déjà construit' : 'Déjà en réserve'; else if (k === 'sechoir' && (s.sechoir || s.mats.sechoir > 0)) why = s.sechoir ? 'Déjà installé' : 'Déjà en réserve'; else if (k === 'sechoir' && !s.atelier && !(s.mats.atelier > 0)) why = 'Il faut d’abord un atelier';
     if (!why && k === 'piege' && (s.mats.piege || 0) > 0) why = 'Déjà acheté : Guildéon te propose de le poser chaque jour';
     if (!why && k === 'cuve' && (s.cuves || 0) + (s.mats.cuve || 0) >= 4) why = 'Tu as déjà 4 cuves';
     if (!why && k === 'bocaux' && !s.atelier) why = 'Il faut d’abord un atelier';
@@ -4780,7 +4849,7 @@ function make(P) {
     Object.keys(byK).forEach((k, idx) => { const cs = byK[k].slice(), want = cs.length <= 3 ? 3 : 5, tot = GSL[want].length; for (let i = 0; i < NCELL && cs.length < tot; i++) if (isActive(s, i) && !used.has(i)) { cs.push(i); used.add(i); }
       s.spots.push({ id: (s.sid = (s.sid || 0) + 1), t: 'guild', n: want, x: ((idx % 4) - 1.5) * 5.2, z: (((idx / 4) | 0) - 1) * 5.2, a: 0, cells: cs }); });
   }
-  return { MACRO, macroPer100, macroGroup, macroStats, balanceOf, spotCands, TF, tfOptions, tfSlots, startJob, jobsReady, collectJobs, useCellar, OUTFIT, dailySeeds, scores, faunaShield, FAUNA, setRhythm(b) { RHYTHM = !!b; }, targetDays, discsOf, spotFx, cleanFurnSpots, adoptLegacy, addSpot, removeSpot, spotOf, cellPos, slotsOf, spotRadius, gkOf, gcells, GW, setGuild(s, k, x, z) { s.free = true; (s.gpos = s.gpos || {})[k] = [x, z]; }, guildEmpty(s, k) { return gcells(k).every(j => !s.grid[j]) && !(s.pq || []).some(q => gkOf(q.i) === k); }, XPM, gainXp, levelOf, xpNeed, xpInfo, skillState, skillUp, advList, advUp, advState, hasAdv, ADV, queuePlant, cancelPlant, finishPlant, flushPlantQueue, plantSpeed, forecastInfo, buildPoulailler, buildGrazer, henInfo, compostInfo, SKILLS, RECIPES, skillLevel, skillList, boutureCheck, bouturer, cutsOf, cutsReady, SEM_MAX, semsOf, semsReady, semisCheck, semer, collectSem, collectSems, collectCut, collectCuts, CUT_DAYS, CUT_MAX, craft, greffeCheck, greffer, takeNotes, SHOP, RECYCLE, shopInfo, shopBuy, shoot, mgToday, mgFinish, mgInfo, quiz, quizInfo, quizResult, pochetteInfo, pochetteBuy, recycleCards, recycleDoubles, recycleValue, hamacOk, useOrtie, usePrele, placeNichoir, useOya, useMycor, useCuve, buildAtelier, installSechoir, useSavoir, preserve, guildPlan, hasGS, isExo, MAT_UNLOCK, guildOf, moveCheck, movePlant, guilds, guildAt, quests, claimQuest, guildeon, P, byName, COLS, ROWS, NCELL, MONTHS, newGame, demo, nextDay, skip, plant, placeTreille, mulch, compost, remove, waterCells, harvest, mow, openBooster, cook, learn, tips,
+  return { GRAZ, CHEESE, milkInfo, makeCheese, releaseCoop, MACRO, macroPer100, macroGroup, macroStats, balanceOf, spotCands, TF, tfOptions, tfSlots, startJob, jobsReady, collectJobs, useCellar, OUTFIT, dailySeeds, scores, faunaShield, FAUNA, setRhythm(b) { RHYTHM = !!b; }, targetDays, discsOf, spotFx, cleanFurnSpots, adoptLegacy, addSpot, removeSpot, spotOf, cellPos, slotsOf, spotRadius, gkOf, gcells, GW, setGuild(s, k, x, z) { s.free = true; (s.gpos = s.gpos || {})[k] = [x, z]; }, guildEmpty(s, k) { return gcells(k).every(j => !s.grid[j]) && !(s.pq || []).some(q => gkOf(q.i) === k); }, XPM, gainXp, levelOf, xpNeed, xpInfo, skillState, skillUp, advList, advUp, advState, hasAdv, ADV, queuePlant, cancelPlant, finishPlant, flushPlantQueue, plantSpeed, forecastInfo, buildPoulailler, buildGrazer, henInfo, compostInfo, SKILLS, RECIPES, skillLevel, skillList, boutureCheck, bouturer, cutsOf, cutsReady, SEM_MAX, semsOf, semsReady, semisCheck, semer, collectSem, collectSems, collectCut, collectCuts, CUT_DAYS, CUT_MAX, craft, greffeCheck, greffer, takeNotes, SHOP, RECYCLE, shopInfo, shopBuy, shoot, mgToday, mgFinish, mgInfo, quiz, quizInfo, quizResult, pochetteInfo, pochetteBuy, recycleCards, recycleDoubles, recycleValue, hamacOk, useOrtie, usePrele, placeNichoir, useOya, useMycor, useCuve, buildAtelier, installSechoir, useSavoir, preserve, guildPlan, hasGS, isExo, MAT_UNLOCK, guildOf, moveCheck, movePlant, guilds, guildAt, quests, claimQuest, guildeon, P, byName, COLS, ROWS, NCELL, MONTHS, newGame, demo, nextDay, skip, plant, placeTreille, mulch, compost, remove, waterCells, harvest, mow, openBooster, cook, learn, tips,
     harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, weather, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
 }
 const api = { make, MONTHS, COLS, ROWS };
@@ -5092,6 +5161,8 @@ function cardHtml(p, o) {
 }
 const GK = (z) => '<svg class="gk" width="' + (z || 16) + '" height="' + (z || 16) + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 23.2V19.5" stroke="#a8730d" stroke-width="1.6" stroke-linecap="round"/><path d="M12 19.5L1.7 15.7A11 11 0 0 1 11.4 8.5L12 10.7L12.6 8.5A11 11 0 0 1 22.3 15.7Z" fill="#f0b92e" stroke="#a8730d" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 19.5L3.6 12.4M12 19.5L7.0 9.7M12 19.5L17.0 9.7M12 19.5L20.4 12.4" stroke="#fff3b8" stroke-width=".9" stroke-linecap="round" opacity=".9"/></svg>';
 const MATS = {
+  chevres: { n: 'Chèvres', d: 'Trois chèvres broutent la prairie et donnent du lait pour le fromage.', svg: '<ellipse cx="40" cy="70" rx="28" ry="5" fill="#000" opacity=".15"/><g stroke="#8a7a62" stroke-width="1.6"><ellipse cx="38" cy="46" rx="20" ry="11" fill="#f3ecdc"/><path d="M24 54v14M32 56v13M46 56v13M54 54v14" stroke-width="3.4" stroke-linecap="round" fill="none"/><path d="M54 40l8-12" stroke-width="5" stroke-linecap="round" stroke="#f3ecdc"/><ellipse cx="64" cy="26" rx="8" ry="6" fill="#f3ecdc" transform="rotate(-20 64 26)"/><path d="M62 21l-2-9M67 21l4-8" stroke="#8a6b4a" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M69 30l2 6" stroke="#f3ecdc" stroke-width="2.6"/></g>' },
+  vaches: { n: 'Vaches', d: 'Deux vaches broutent la prairie et donnent beaucoup de lait pour le fromage.', svg: '<ellipse cx="40" cy="70" rx="30" ry="5" fill="#000" opacity=".15"/><g stroke="#6a5a48" stroke-width="1.6"><rect x="14" y="30" width="42" height="24" rx="10" fill="#fbf7ee"/><path d="M20 54v14M30 54v14M44 54v14M52 54v14" stroke-width="4" stroke-linecap="round" fill="none"/><rect x="52" y="28" width="16" height="16" rx="6" fill="#fbf7ee"/><ellipse cx="62" cy="41" rx="6" ry="4" fill="#f0b9a8"/><path d="M54 28l-3-6M66 28l3-6" stroke-width="2.4" fill="none"/><ellipse cx="26" cy="38" rx="6" ry="5" fill="#3a312c"/><ellipse cx="42" cy="46" rx="5" ry="4" fill="#3a312c"/></g>' },
   terreau: { n: 'Terreau à semis', d: 'Fin et léger : indispensable pour bouturer et semer (1 par godet).', svg: '<path d="M18 30h44l-4 38H22z" fill="#5b4129"/><path d="M14 30h52" stroke="#8a6b4a" stroke-width="5" stroke-linecap="round"/><path d="M34 22c2-8 10-8 12 0" stroke="#6f9a52" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="32" cy="48" r="3" fill="#3d2b1a"/><circle cx="46" cy="56" r="3" fill="#3d2b1a"/>' },
   alveoles: { n: 'Plaque alvéolée', d: 'Sert à bouturer et à semer : à acheter une seule fois.', svg: '<rect x="10" y="28" width="60" height="36" rx="4" fill="#4a3a2a"/><g fill="#2b2118"><rect x="15" y="33" width="10" height="11" rx="2"/><rect x="29" y="33" width="10" height="11" rx="2"/><rect x="43" y="33" width="10" height="11" rx="2"/><rect x="57" y="33" width="9" height="11" rx="2"/><rect x="15" y="48" width="10" height="11" rx="2"/><rect x="29" y="48" width="10" height="11" rx="2"/><rect x="43" y="48" width="10" height="11" rx="2"/><rect x="57" y="48" width="9" height="11" rx="2"/></g><path d="M32 30c0-6 4-6 4-10M48 30c0-6 4-6 4-10" stroke="#6f9a52" stroke-width="2.5" fill="none" stroke-linecap="round"/>' },
   paillage: { n: 'Paillage', d: 'Couvre le sol : garde l’eau.', svg: '<path d="M10 62c10-8 14-8 24 0s14 8 24 0M6 48c10-8 14-8 24 0s14 8 24 0M14 34c10-8 14-8 24 0s14 8 24 0" stroke="#b08a4a" stroke-width="5" fill="none" stroke-linecap="round"/>' },
@@ -5283,13 +5354,14 @@ const FURN_INFO = {
   prairie: { n: 'Prairie fleurie', d: 'Un coin laissé aux fleurs sauvages : abeilles et papillons y viennent. Augmente la biodiversité.' },
   hotel: { n: 'Hôtel à insectes', d: 'Abeilles solitaires, coccinelles et perce-oreilles y nichent. Augmente la biodiversité.' },
   banc: { n: 'Banc', d: 'Un banc pour souffler et regarder les animaux passer. Prendre un moment au jardin y est plus reposant, et ça compte pour l’esthétique.' },
+  poulailler: { n: 'Poulailler', d: 'Les poules se promènent dans toute la forêt et grimpent aux arbres si un renard rôde. Touche-le pour voir les œufs.' },
   mangeoire: { n: 'Mangeoire à oiseaux', d: 'Remplis-la tous les trois jours : les oiseaux viennent et se laissent observer.' },
   hamac: { n: 'Hamac', d: 'Un coin de repos entre deux poteaux. Tant qu’il est posé à côté d’au moins 3 plantes en bonne santé, la famille est plus heureuse (+10 de bonheur visé). Un jardin qu’on a envie d’habiter.' },
   ruche: { n: 'Ruche', d: 'Les abeilles pollinisent les fleurs voisines : plus de fruits pour les vivaces et les plantes gourmandes proches. Compte aussi dans la biodiversité.' }
 };
-const FURNK = ['treille', 'pergola', 'serre', 'grandeserre', 'mare', 'ruche', 'hamac', 'boismort', 'pierres', 'prairie', 'hotel', 'banc', 'mangeoire'];
-const TARGET = { chemin: '<b>Sentier :</b> glisse depuis le bord du jardin (ou depuis un sentier) pour le tracer. Touche un tronçon pour le retirer. Les cercles orange marquent les plantes encore sans sentier.', ortie: 'Touche une plante : le purin agit sur elle et ses voisines.', prele: 'Touche une plante : la décoction protège elle et ses voisines.', oya: 'Touche la plante à arroser en continu.', mycor: 'Touche un arbre ou un arbuste.', nichoir: 'Touche un arbre pour y fixer le nichoir.' };
-const INSTANT = ['atelier', 'poulailler', 'oies', 'moutons', 'sechoir', 'cuve', 'savoir', 'plan', 'bocaux'];
+const FURNK = ['poulailler', 'treille', 'pergola', 'serre', 'grandeserre', 'mare', 'ruche', 'hamac', 'boismort', 'pierres', 'prairie', 'hotel', 'banc', 'mangeoire'];
+const TARGET = { poulailler: '<b>Poulailler :</b> touche l’endroit du jardin où tu veux l’installer. Les poules se baladeront ensuite partout dans la forêt.', chemin: '<b>Sentier :</b> glisse depuis le bord du jardin (ou depuis un sentier) pour le tracer. Touche un tronçon pour le retirer. Les cercles orange marquent les plantes encore sans sentier.', ortie: 'Touche une plante : le purin agit sur elle et ses voisines.', prele: 'Touche une plante : la décoction protège elle et ses voisines.', oya: 'Touche la plante à arroser en continu.', mycor: 'Touche un arbre ou un arbuste.', nichoir: 'Touche un arbre pour y fixer le nichoir.' };
+const INSTANT = ['atelier', 'oies', 'moutons', 'chevres', 'vaches', 'sechoir', 'cuve', 'savoir', 'plan', 'bocaux'];
 const dia = (cx, cy, k) => [(cx).toFixed(1) + ',' + (cy - TH * k).toFixed(1), (cx + TW * k).toFixed(1) + ',' + cy.toFixed(1), (cx).toFixed(1) + ',' + (cy + TH * k).toFixed(1), (cx - TW * k).toFixed(1) + ',' + cy.toFixed(1)];
 function furnTile(k, cx, cy, m, seed, cell) {
   const R = rnd(seed * 11 + 3); let s = '';
@@ -5349,6 +5421,7 @@ function furnTile(k, cx, cy, m, seed, cell) {
     s += '<path d="M' + (cx - 24) + ' ' + (cy + 6) + 'V' + (cy - 8) + 'M' + (cx + 24) + ' ' + (cy + 6) + 'V' + (cy - 8) + '" stroke="#8a6240" stroke-width="4.5" stroke-linecap="round"/><rect x="' + (cx - 32) + '" y="' + (cy - 12) + '" width="64" height="7" rx="2" fill="#b98a4c"/><rect x="' + (cx - 32) + '" y="' + (cy - 30) + '" width="64" height="5" rx="2" fill="#b98a4c"/><rect x="' + (cx - 32) + '" y="' + (cy - 22) + '" width="64" height="5" rx="2" fill="#b98a4c"/>';
     return s;
   }
+  if (k === 'poulailler') return decorPoulailler(cx, cy + 6);
   if (k === 'mangeoire') {
     s += poly(dia(cx, cy + 4, .98), '#7d9a52') + poly(dia(cx, cy + 3, .9), '#8fae5f');
     s += '<path d="M' + cx + ' ' + (cy + 6) + 'V' + (cy - 30) + '" stroke="#8a6240" stroke-width="5" stroke-linecap="round"/><rect x="' + (cx - 22) + '" y="' + (cy - 34) + '" width="44" height="6" rx="2" fill="#b98a4c"/><path d="M' + (cx - 20) + ' ' + (cy - 34) + 'V' + (cy - 48) + 'h40v14" fill="#d9b88a" stroke="#8a6240" stroke-width="2.4"/><path d="M' + (cx - 26) + ' ' + (cy - 46) + 'l26-16 26 16z" fill="#b5503c" stroke="#7a3322" stroke-width="2.4" stroke-linejoin="round"/>';
@@ -5723,7 +5796,7 @@ function renderGarden() {
   LAWNS.forEach(([x, y], k) => { h += mv(x, y, lawnPatch(k, x, y, G.lawnReady(S, k), gc)); });
   TREES.forEach(([x, y, sc, sd], k) => { const t = S.trees[k], pick = ui.mode && ui.mode.k === 'trogne' && !t.formed; h += '<g class="tree' + (pick ? ' pick' : '') + '" data-tree="' + k + '" role="button" tabindex="0" aria-label="' + (t.formed ? 'Trogne' : 'Arbre') + '"' + (VROT ? ' transform="translate(' + (wpos(x, y)[0] - x).toFixed(1) + ' ' + (wpos(x, y)[1] - y).toFixed(1) + ')"' : '') + '>' + (t.formed ? trogneArt(x, y, sc, m, k, t) : decorTree(x, y, sc, m, sd, sd % 2 ? '#d9383a' : '#e8a43a')) + (pick ? '<circle cx="' + x + '" cy="' + (y - 60 * sc) + '" r="13" fill="var(--leaf)" opacity=".92"/><path d="M' + x + ' ' + (y - 60 * sc - 7) + 'v14M' + (x - 7) + ' ' + (y - 60 * sc) + 'h14" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' : '') + '</g>'; });
   [[250, 118], [292, 128], [210, 132], [610, 108], [650, 130]].forEach(([x, y], k) => { h += mv(x, y, decorBush(x, y, .56, m, k)); });
-  h += decorExtras(m) + mv(104, 176, decorHouse(104, 176, m)) + mv(170, 192, decorBarrel(170, 192, S.tank / S.tankMax)) + [[198, 202], [152, 206], [218, 214]].slice(0, Math.max(0, S.cuves || 0)).map(([bx, by]) => mv(bx, by, decorBarrel(bx, by, S.tank / S.tankMax))).join('') + mv(236, 178, decorCompost(236, 178, Math.min(1, (S.waste || 0) / 6))) + (S.poulailler ? mv(PLX, PLY, decorPoulailler(PLX, PLY)) : '') + (S.atelier ? mv(ATX, ATY, decorAtelier(ATX, ATY, S.sechoir, (S.mats.bocaux || 0) > 0 || S.stock.some(it => it.keep === 'bocal'))) : '');
+  h += decorExtras(m) + mv(104, 176, decorHouse(104, 176, m)) + mv(170, 192, decorBarrel(170, 192, S.tank / S.tankMax)) + [[198, 202], [152, 206], [218, 214]].slice(0, Math.max(0, S.cuves || 0)).map(([bx, by]) => mv(bx, by, decorBarrel(bx, by, S.tank / S.tankMax))).join('') + mv(236, 178, decorCompost(236, 178, Math.min(1, (S.waste || 0) / 6))) + (S.poulailler && !S.grid.some(c => c && c.furn === 'poulailler') ? mv(PLX, PLY, decorPoulailler(PLX, PLY)) : '') + (S.atelier ? mv(ATX, ATY, decorAtelier(ATX, ATY, S.sechoir, (S.mats.bocaux || 0) > 0 || S.stock.some(it => it.keep === 'bocal'))) : '');
   // plateforme graviers
   const cs = [[-.4, -.4], [COLS + .4, -.4], [COLS + .4, ROWS + .4], [-.4, ROWS + .4]];
   h += '<g id="gGrid" transform="translate(380 311) scale(' + KS.toFixed(4) + ') translate(' + (-CGx).toFixed(1) + ' ' + (-CGy).toFixed(1) + ')">';
@@ -5942,7 +6015,7 @@ function spadeTap(x, z, a, bounds) {
 function rotSpot(id, da, fin) { const sp = (S.spots || []).find(o => o.id === id); if (!sp) return; sp.a = (sp.a || 0) + da; if (fin) { save(); render(); } else if (window.V3D && V3D.sync) V3D.sync(); }
 function furnTap(x, z, bounds) {
   if (!(ui.mode && ui.mode.type === 'mat' && FURNK.includes(ui.mode.k))) return false; const k = ui.mode.k;
-  const FR = { boismort: 1.1, pierres: 1.0, hotel: 1.0, prairie: 1.5, hamac: 1.7, banc: 1.2, mangeoire: .9 }, r = G.addSpot(S, 'single', 1, x, z, 0, { f: 1, b: bounds, r: FR[k] }); if (!r.ok) { toast(r.msg); return true; }
+  const FR = { poulailler: 1.6, boismort: 1.1, pierres: 1.0, hotel: 1.0, prairie: 1.5, hamac: 1.7, banc: 1.2, mangeoire: .9 }, r = G.addSpot(S, 'single', 1, x, z, 0, { f: 1, b: bounds, r: FR[k] }); if (!r.ok) { toast(r.msg); return true; }
   const ci = r.spot.cells[0]; if (!G.placeFurn(S, ci, k)) { G.removeSpot(S, r.spot.id); toast('Impossible de poser cet aménagement ici.'); return true; }
   if (!(S.mats[k] > 0)) ui.mode = null; ui.sel = ci; save(); render(); return true;
 }
@@ -6361,24 +6434,25 @@ function kitGroups(t, ids, hasE, hasF, hasH) {
   if (hasE) L.p.push('<label class="ing"><input type="checkbox" data-pid="eggs"><span><b>Œufs</b> <span class="k">· des poules du poulailler</span></span><span class="k">' + Math.floor(S.eggs) + '</span></label>');
   if (hasF) L.f.push('<label class="ing"><input type="checkbox" data-pid="fleurs"><span><b>Fleurs comestibles</b> <span class="k">· salade ou tisane</span></span><span class="k">' + Math.round(S.fleurs * 1000) + ' g</span></label>');
   if (hasH) L.g.push('<label class="ing"><input type="checkbox" data-pid="honey"><span><b>Miel</b> <span class="k">· ne se perd pas</span></span><span class="k">' + fmt(S.honey, 2) + ' kg</span></label>');
+  Object.keys(G.CHEESE).forEach(k => { const kg = (S.cheese || {})[k] || 0; if (kg > .02) L.p.push('<label class="ing"><input type="checkbox" data-pid="ch_' + k + '"><span><b>' + G.CHEESE[k].n.replace('fromage', 'Fromage') + '</b> <span class="k">· de l’atelier</span></span><span class="k">' + fmt(kg, 2) + ' kg</span></label>'); });
   ids.forEach(id => { const p = P[id], it = S.stock.filter(x => x.pid === id), kp = it.filter(x => x.keep).reduce((a, b) => a + b.kg, 0), age = S.day - Math.min(...it.map(x => x.day)); L[G.macroGroup(p)].push('<label class="ing"><input type="checkbox" data-pid="' + id + '"><span><b>' + p.name + '</b> <span class="k">· ' + p.strate.toLowerCase() + (p.cons ? ' · se garde ' + p.cons + ' j (récolté il y a ' + age + ' j)' : '') + (kp > .01 ? ' · dont ' + fmt(kp, 2) + ' kg en conserve' : '') + '</span></span><span class="k">' + fmt(t[id], 2) + ' kg</span></label>'); });
   return ['p', 'l', 'g', 'f'].filter(k => L[k].length).map(k => '<div class="kgrp mac-' + k + '"><h4>' + (MAC_ICO[k] || '') + GRPN[k][0] + ' <small>' + GRPN[k][1] + '</small></h4>' + L[k].join('') + '</div>').join('');
 }
 function openKitchen(res) {
-  const t = G.stockTotals(S), ids = Object.keys(t).map(Number).filter(id => t[id] > .03), hasH = (S.honey || 0) > .02, hasE = (S.eggs || 0) >= 1, hasF = (S.fleurs || 0) > .01;
+  const t = G.stockTotals(S), ids = Object.keys(t).map(Number).filter(id => t[id] > .03), hasH = (S.honey || 0) > .02, hasE = (S.eggs || 0) >= 1, hasF = (S.fleurs || 0) > .01, hasC = Object.values(S.cheese || {}).some(v => v > .02);
   let h = '';
   if (res) h += '<div class="fam fam-res">' + S.family.map((m, k) => face(k, m.joy, 40)).join('') + '</div><div class="note-p">' + S.family.map(m => m.n).join(', ') + ' : ' + (res.kcal / res.need >= .6 ? 'ils se régalent.' : 'c’est un peu léger pour toute la famille.') + '</div><div class="sum"><div class="nm">' + res.name + '</div><div>' + res.kcal + ' kcal · ' + fmt(res.prot) + ' g de protéines · ' + res.grams + ' g de récolte</div><div class="bar"><i style="width:' + res.balance + '%"></i></div><div class="note-p">Équilibre du repas : ' + res.balance + ' %. ' + (res.balance < 60 ? 'Mélange des strates (racine, feuille, fruit) pour l’améliorer.' : 'Un repas varié, bien joué.') + '</div></div>';
   { const L = G.basketSummary(S); if (L.length) h += '<h3 class="gh">Champignons cueillis</h3><div class="kit">' + L.map(r => { const M = G.MUSH[r.sp]; return '<div class="ing"><span><b>' + (r.known ? esc(M.n) : 'Champignon inconnu') + '</b> <span class="k">× ' + r.n + '</span>' + (r.known ? ' ' + mushVerdict(M) : '<br><span class="k">' + esc(M.t[0]) + '</span>') + '</span></div>'; }).join('') + '</div><div class="acts" style="justify-content:flex-start"><button type="button" class="btn primary" data-act="basket-check">Faire contrôler à la pharmacie (gratuit)</button><button type="button" class="btn" data-act="basket-cook">Cuisiner sans contrôle</button></div>'; }
-  if (!ids.length && !hasH && !hasE && !hasF) h += '<p class="empty-f">Le garde-manger est vide. Récolte d’abord quelques cultures.</p>';
+  if (!ids.length && !hasH && !hasE && !hasF && !hasC) h += '<p class="empty-f">Le garde-manger est vide. Récolte d’abord quelques cultures.</p>';
   else h += '<p class="note-p">Choisis les ingrédients du repas de la famille (jusqu’à 180 g par personne et par ingrédient). Les fruits et légumes frais se gardent peu de temps.</p><div class="acts" style="justify-content:flex-start;margin:0 0 6px"><button type="button" class="btn sm" data-act="kall">Tout sélectionner</button><button type="button" class="btn sm" data-act="knone">Tout désélectionner</button></div><div class="kit" id="kit">' + kitGroups(t, ids, hasE, hasF, hasH) + '</div><div class="sum" id="kprev"><div class="nm">Aucun ingrédient choisi</div></div><div class="acts" style="justify-content:flex-end"><button type="button" class="btn" data-act="cookall">' + ico('pot') + 'Tout cuisiner d’un coup</button><button type="button" class="btn primary" id="cookBtn" data-act="cook" disabled>' + ico('pot') + 'Cuisiner la sélection</button></div>';
   modal('Garde-manger et cuisine', h);
   const kit = $('kit'); if (kit) kit.addEventListener('change', kitchenPreview);
 }
-const pidOf = x => (x.dataset.pid === 'honey' || x.dataset.pid === 'eggs' || x.dataset.pid === 'fleurs') ? x.dataset.pid : +x.dataset.pid;
+const pidOf = x => (x.dataset.pid === 'honey' || x.dataset.pid === 'eggs' || x.dataset.pid === 'fleurs' || x.dataset.pid.slice(0, 3) === 'ch_') ? x.dataset.pid : +x.dataset.pid;
 function kitchenPreview() {
   const t = G.stockTotals(S), sel = [...document.querySelectorAll('#kit input:checked')].map(pidOf);
   let kcal = 0, prot = 0; const used = [];
-  sel.forEach(id => { if (id === 'eggs') { const n = Math.min(2 * S.family.length, Math.floor(S.eggs || 0)); kcal += n * 86; prot += n * 7.5; used.push({ strate: 'Œuf' }); return; } if (id === 'fleurs') { const g = Math.min(15 * S.family.length, Math.round(S.fleurs * 1000)); kcal += g * .3; used.push({ strate: 'Fleur' }); return; } if (id === 'honey') { const g = Math.min(40 * S.family.length, Math.round(S.honey * 1000)); kcal += g * 3; used.push({ strate: 'Miel' }); return; } const g = Math.min(180 * S.family.length, Math.round(t[id] * 1000)), p = P[id]; kcal += g * p.kcal / 100; prot += g * p.prot / 100; used.push(p); });
+  sel.forEach(id => { if (typeof id === 'string' && id.slice(0, 3) === 'ch_') { const ck = id.slice(3), C = G.CHEESE[ck], g = Math.min(40 * S.family.length, Math.round(((S.cheese || {})[ck] || 0) * 1000)); kcal += g * C.kcal / 100; prot += g * C.prot / 100; used.push({ strate: 'Fromage', grp: 'p' }); return; } if (id === 'eggs') { const n = Math.min(2 * S.family.length, Math.floor(S.eggs || 0)); kcal += n * 86; prot += n * 7.5; used.push({ strate: 'Œuf', grp: 'p' }); return; } if (id === 'fleurs') { const g = Math.min(15 * S.family.length, Math.round(S.fleurs * 1000)); kcal += g * .3; used.push({ strate: 'Fleur' }); return; } if (id === 'honey') { const g = Math.min(40 * S.family.length, Math.round(S.honey * 1000)); kcal += g * 3; used.push({ strate: 'Miel', grp: 'g' }); return; } const g = Math.min(180 * S.family.length, Math.round(t[id] * 1000)), p = P[id]; kcal += g * p.kcal / 100; prot += g * p.prot / 100; used.push(p); });
   const bal = G.balanceOf(used, prot), grpset = new Set(used.filter(p => p.strate !== 'Fleur').map(G.macroGroup)), miss = ['p', 'l', 'g'].filter(k => !grpset.has(k)).map(k => G.MACRO[k].n.toLowerCase());
   const fn = G.famNeed(S);
   $('kprev').innerHTML = sel.length ? '<div class="nm">' + Math.round(kcal) + ' kcal · ' + fmt(prot) + ' g de protéines</div><div class="note-p">La famille a besoin d’environ ' + fn + ' kcal par jour (le jardin vise un quart : fruits, légumes, aromatiques) : ce repas en couvre ' + Math.round(kcal / fn * 100) + ' %.</div><div class="bar"><i style="width:' + bal + '%"></i></div><div class="note-p">Équilibre estimé : ' + bal + ' %. ' + (miss.length ? 'Il manque ' + (miss.length === 1 ? 'des ' : 'des ') + miss.join(' et des ') + ' pour un plat complet.' : 'Protéines, lipides et glucides sont réunis : plat équilibré !') + '</div>' : '<div class="nm">Aucun ingrédient choisi</div>';
@@ -6410,7 +6484,7 @@ function useInstant(k) {
   let r;
   if (k === 'atelier') { r = G.buildAtelier(S); if (!r.ok) { toast(r.msg); return; } toast('Atelier construit à côté de la maison. Touche-le pour transformer ta récolte.'); }
   else if (k === 'poulailler') { r = G.buildPoulailler(S); if (!r.ok) { toast(r.msg); return; } toast('Poulailler construit : trois poules, des œufs au garde-manger.'); }
-  else if (k === 'oies' || k === 'moutons') { r = G.buildGrazer(S, k); if (!r.ok) { toast(r.msg); return; } toast(k === 'oies' ? 'Oies installées : elles broutent la pelouse.' : 'Moutons installés : ils broutent la pelouse.'); }
+  else if (k === 'oies' || k === 'moutons' || k === 'chevres' || k === 'vaches') { r = G.buildGrazer(S, k); if (!r.ok) { toast(r.msg); return; } toast(({ oies: 'Oies installées : elles broutent la pelouse.', moutons: 'Moutons installés : ils broutent la pelouse et donnent du lait de brebis.', chevres: 'Chèvres installées sur la prairie : elles donnent du lait pour le fromage.', vaches: 'Vaches installées sur la prairie : beaucoup de lait pour le fromage.' })[k]); }
   else if (k === 'sechoir') { r = G.installSechoir(S); if (!r.ok) { toast(r.msg); return; } toast('Séchoir installé à l’atelier : 3 kg par jour.'); }
   else if (k === 'cuve') { r = G.useCuve(S); if (!r.ok) { toast(r.msg); return; } toast('Cuve installée : réserve d’eau +150 L.'); }
   else if (k === 'bocaux') { if (!S.atelier) { toast('Construis d’abord l’atelier : les bocaux se remplissent là-bas.'); return; } save(); render(); openAtelier(); return; }
@@ -6444,6 +6518,7 @@ function openAtelier() {
     h += Object.keys(G.TF).map(k => { const t = G.TF[k], L = byK[k] || []; return '<div class="tf-row"><div class="tf-h"><b>' + t.e + ' ' + t.n + '</b> <span class="k">· ' + t.d + ' · ' + fmt(t.kg, 2) + ' kg' + (t.jar ? ' + 1 bocal' : '') + '</span></div>' + (L.length ? '<div class="wd-opts">' + L.map(o => '<button type="button" class="btn sm" data-act="tf-start" data-k="' + k + '" data-pid="' + o.pid + '"' + (o.why ? ' disabled title="' + o.why + '"' : '') + '>' + o.name + (o.why ? ' · ' + o.why : '') + '</button>').join('') + '</div>' : '<span class="k">Rien de frais qui convient pour l’instant.</span>') + '</div>'; }).join(''); }
   h += '<h3 style="margin:10px 0 6px">À transformer</h3>' + (fid.length ? '<div class="kit">' + fid.map(id => '<div class="ing"><span><b>' + P[id].name + '</b> <span class="k">· ' + fmt(fresh[id], 2) + ' kg frais</span></span><span class="acts" style="margin:0;gap:6px"><button type="button" class="btn sm" data-act="preserve" data-pid="' + id + '" data-kind="bocal"' + (jars > 0 ? '' : ' disabled') + '>Bocaux</button><button type="button" class="btn sm" data-act="preserve" data-pid="' + id + '" data-kind="sec"' + (S.sechoir && dried < DCAP ? '' : ' disabled') + '>Sécher</button></span></div>').join('') + '</div>' : '<p class="empty-f">Rien de frais pour l’instant. Récolte d’abord.</p>');
   if (kid.length) h += '<h3 style="margin:12px 0 6px">En conserve</h3><p class="note-p">' + kid.map(id => P[id].name + ' ' + fmt(kept[id], 2) + ' kg').join(' · ') + '</p><p class="note-p">La cuisine utilise d’abord le frais, puis la conserve : rien ne se perd pendant l’hiver.</p>';
+  { const MI = G.milkInfo(S); h += '<h3 style="margin:12px 0 6px">Fromagerie</h3>'; if (!MI.some(x => x.has) && !MI.some(x => x.milk > 0 || x.cheese > 0)) h += '<p class="note-p">Installe des chèvres, des moutons ou des vaches sur la prairie (boutique, « Faune ») : elles broutent l’herbe et donnent du lait. Ici, 4 L de lait font une tomme de 0,4 kg.</p>'; else h += '<p class="note-p">4 L de lait font une tomme de 0,4 kg, riche en protéines et en lipides. Le troupeau donne du lait chaque jour.</p><div class="kit">' + MI.filter(x => x.has || x.milk > 0 || x.cheese > 0).map(x => '<div class="ing"><span><b>' + x.n.replace('fromage', 'Fromage') + '</b> <span class="k">· lait : ' + fmt(x.milk, 1) + ' L · en réserve : ' + fmt(x.cheese, 1) + ' kg</span></span><button type="button" class="btn sm primary" data-act="cheese-make" data-k="' + x.k + '"' + (x.can ? '' : ' disabled') + '>Faire une tomme</button></div>').join('') + '</div>'; }
   modal('Atelier de transformation', roomImg('cellier') + h);
 }
 function decorAtelier(x, y, sech, jars) {
@@ -6469,7 +6544,7 @@ function shopCard(k) {
 const SHOPCAT = [
   { id: 'base', n: 'Matériaux', d: 'Paillage et compost : la base d’un sol vivant. Tu en gagnes aussi en tondant, en taillant des trognes et avec ton composteur.', ks: ['paillage', 'compost', 'terreau'] },
   { id: 'soin', n: 'Soins, eau et savoir', d: 'Purin, prêle, eau et connaissances. Purin, prêle, nichoir, oya et cuve se fabriquent aussi avec la compétence Fabrication.', ks: ['ortie', 'prele', 'mycor', 'oya', 'cuve', 'plan', 'savoir'] },
-  { id: 'faune', n: 'Faune et observation', d: 'Attire les animaux, puis observe-les : piège photo, mangeoire, abris et animaux de la ferme.', ks: ['piege', 'mangeoire', 'nichoir', 'hotel', 'boismort', 'pierres', 'mare', 'ruche', 'canard', 'poulailler', 'oies', 'moutons'] },
+  { id: 'faune', n: 'Faune et observation', d: 'Attire les animaux, puis observe-les : piège photo, mangeoire, abris et animaux de la ferme.', ks: ['piege', 'mangeoire', 'nichoir', 'hotel', 'boismort', 'pierres', 'mare', 'ruche', 'canard', 'poulailler', 'oies', 'moutons', 'chevres', 'vaches'] },
   { id: 'detente', n: 'Détente et décor', d: 'Aménage des coins agréables : on s’y repose, la famille est plus heureuse et le jardin plus beau.', ks: ['banc', 'treille', 'hamac', 'pergola'] },
   { id: 'atelier', n: 'Atelier et serres', d: 'Transformer et conserver la récolte, cultiver à l’abri.', ks: ['atelier', 'bocaux', 'sechoir', 'serre', 'alveoles', 'grandeserre'] },
   { id: 'cartes', n: 'Cartes', d: 'Pochette découverte et recyclage des doubles.', ks: [] }
@@ -6503,7 +6578,7 @@ function decorPoulailler(x, y) {
 }
 function openPoulailler() {
   const c = G.henInfo(S), pc = Math.round(c.eggs / c.cap * 100), m = G.dateOf(S.day).m, season = (m >= 3 && m <= 8) ? 'pleine ponte' : (m === 2 || m === 9) ? 'ponte ralentie' : 'ponte au plus bas (l’hiver, les jours courts)';
-  modal('Poulailler', '<p class="note-p">Trois poules vivent près de la maison. Elles mangent les restes du jardin (déchets en attente au composteur), pondent des œufs qui arrivent au garde-manger et laissent de la fiente qui va au composteur. Leur présence réduit un peu les attaques de limaces.</p><div class="sum"><div class="nm">Œufs au garde-manger : ' + c.eggs + ' / ' + c.cap + '</div><div class="bar"><i style="width:' + pc + '%"></i></div><div class="note-p">Saison : ' + season + ' · œufs pondus depuis le début : ' + Math.round(c.made) + '. Sans assez de restes à picorer, elles pondent deux fois moins.</div></div><p class="note-p">Utilise les œufs dans le garde-manger : ils apportent des protéines au repas (2 par personne et par repas au maximum).</p><div class="acts"><button type="button" class="btn sm primary" data-act="kitchen">Ouvrir le garde-manger</button></div>');
+  modal('Poulailler', '<p class="note-p">' + (S.poulailler ? 'Les poules se baladent dans toute la forêt comestible ; si un renard rôde, elles grimpent aux arbres pour se mettre à l’abri. ' : '') + 'Elles mangent les restes du jardin (déchets en attente au composteur), pondent des œufs qui arrivent au garde-manger et laissent de la fiente qui va au composteur. Leur présence réduit un peu les attaques de limaces.</p><div class="sum"><div class="nm">Œufs au garde-manger : ' + c.eggs + ' / ' + c.cap + '</div><div class="bar"><i style="width:' + pc + '%"></i></div><div class="note-p">Saison : ' + season + ' · œufs pondus depuis le début : ' + Math.round(c.made) + '. Sans assez de restes à picorer, elles pondent deux fois moins.</div></div><p class="note-p">Utilise les œufs dans le garde-manger : ils apportent des protéines au repas (2 par personne et par repas au maximum).</p><div class="acts"><button type="button" class="btn sm" data-act="coop-move">Déplacer le poulailler</button><button type="button" class="btn sm primary" data-act="kitchen">Ouvrir le garde-manger</button></div>');
 }
 function decorCompost(x, y, level) {
   const w = 22, h = 16, f = Math.min(1, level);
@@ -7214,6 +7289,8 @@ document.addEventListener('click', e => {
     case 'recycle1': { const r = G.recycleCards(S, +a.dataset.pid, 1); if (r.ok) toast('+' + r.gain + ' ginkgo' + (r.gain > 1 ? 's' : '') + '.'); save(); render(); openShop(); break; }
     case 'recycle-all': { const r = G.recycleDoubles(S); toast(r.ok ? '+' + r.gain + ' ginkgos : ' + r.n + ' carte' + (r.n > 1 ? 's' : '') + ' recyclée' + (r.n > 1 ? 's' : '') + '.' : 'Rien à recycler.'); save(); render(); openShop(); break; }
     case 'atelier': openAtelier(); break;
+    case 'coop-move': { const r = G.releaseCoop(S); if (!r.ok) break; closeModal(); ui.mode = { type: 'mat', k: 'poulailler' }; ui.sel = null; save(); render(); toast('Touche le nouvel emplacement du poulailler.'); break; }
+    case 'cheese-make': { const r = G.makeCheese(S, a.dataset.k); if (!r.ok) { toast(r.msg); break; } toast('Une tomme est prête : ' + r.name + ' (0,4 kg) au garde-manger.'); save(); render(); openAtelier(); break; }
     case 'inst-sechoir': useInstant('sechoir'); openAtelier(); break;
     case 'preserve': { const r = G.preserve(S, +a.dataset.pid, a.dataset.kind); if (!r.ok) toast(r.msg); else { toast((a.dataset.kind === 'bocal' ? 'Mise en bocaux lancée : ' : 'Séchage lancé : ') + fmt(r.kg, 2) + ' kg de ' + r.name.toLowerCase() + '. Prêt dans ' + r.days + ' jours.'); } save(); render(); openAtelier(); break; }
     case 'journal': openJournal(); break;

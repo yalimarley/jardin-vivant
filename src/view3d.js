@@ -2218,10 +2218,20 @@ function scytheM() {
   const bl = new T.Mesh(new T.BoxGeometry(.04, .012, .62), st); bl.position.set(-.05, -.84, 1.28); bl.rotation.y = .5; g.add(bl);
   g.visible = false; return g;
 }
+function rotofilM() {
+  const g = new T.Group(), met = L(0x3a3f48), org = L(0xe0742a);
+  const pole = new T.Mesh(geo.cyl(.018, .018, 1.55, 6), L(0xb9c0c6)); pole.rotation.x = Math.PI / 2 - .55; pole.position.set(0, -.34, .62); g.add(pole);
+  const mot = new T.Mesh(new T.BoxGeometry(.14, .16, .26), org); mot.position.set(0, -.02, -.12); g.add(mot);
+  const hd = new T.Mesh(new T.BoxGeometry(.1, .1, .14), met); hd.position.set(0, -.82, 1.25); g.add(hd);
+  const disc = new T.Mesh(geo.cyl(.2, .2, .012, 14), L(0xcfd5d9)); disc.position.set(0, -.88, 1.25); g.add(disc); g.userData.disc = disc;
+  g.visible = false; return g;
+}
 function scyTick(obj, u, sc, dt, moving, px, pz) {
-  if (!u.scy) { u.scy = scytheM(); obj.add(u.scy); }
+  const tool = (A.S().mowTool === 'rotofil') ? 'rotofil' : 'faux';
+  if (u.scyT !== tool) { if (u.scy) obj.remove(u.scy); u.scy = tool === 'rotofil' ? rotofilM() : scytheM(); u.scyT = tool; obj.add(u.scy); }
   u.scy.visible = true; u.scy.position.set(.18, .95, .1);
   sc.sp = (sc.sp || 0) + dt * (moving ? 2.3 : 1.1); const sw = Math.sin(sc.sp), cs = Math.cos(sc.sp);
+  if (tool === 'rotofil') { u.scy.userData.disc.rotation.y += dt * 40; u.scy.rotation.y = sw * .6; } else
   u.scy.rotation.y = sw * .85 - .1; u.scy.rotation.x = .08 + Math.max(0, cs) * .05;
   u.armR.rotation.x = -.85 + sw * .3; u.armL.rotation.x = -.75 - sw * .3; u.body.rotation.x = .3 + cs * .05;
   const hit = sw > .96 ? 1 : sw < -.96 ? -1 : 0; sc.fx = (sc.fx || 0) - dt;
@@ -2242,7 +2252,7 @@ V.fieldRun = function (kind, ks, step, done) {
   const bw = (2 * HW + 6) / 4, bd = 3.6, wps = [], pk = deco.mowerPark;
   const ctr = k => deco['L' + k];
   if (kind === 'mow') {
-    const sc0 = (A.S().mowTool || 'faux') !== 'tondeuse';
+    const sc0 = (A.S().mowTool || 'faux') !== 'tondeuse' || !A.S().mowTools || !A.S().mowTools.tondeuse;
     if (sc0) { ks.slice().sort((a, b) => a - b).forEach((k, q) => { const c = ctr(k); if (!c) return; const rows = 3, xa = c[0] - bw / 2 + .9, xb = c[0] + bw / 2 - .9; for (let j = 0; j < rows; j++) { const z = c[1] + (j - 1) * bd * .3, a = j % 2 ? xb : xa, b = j % 2 ? xa : xb; if (j === 0) wps.push({ x: a, z, scy: true }); wps.push({ x: b, z, cb: j === rows - 1 ? () => step(k) : null }); if (j < rows - 1) wps.push({ x: b, z: c[1] + (j - .5) * bd * .3 }); } }); wps.push({ x: ctr(ks[0])[0], z: ctr(ks[0])[1] + bd * .5, scy: false }); }
     else {
     wps.push({ x: pk[0] - .6, z: pk[1] + .9, attach: true });
@@ -2276,7 +2286,7 @@ function moveChar(obj, a, dt, t, kind) {
   if (sc) { sc.t = (sc.t || 0) + dt; if (A.agents.g) A.agents.g.pause = Math.max(A.agents.g.pause || 0, .5); if (sc.t > (sc.lim || 120)) scFinish(obj); else if (dist < .4) scArrive(obj, dt); }
   if (u.sp == null) { u.sp = 0; u.ph = Math.random() * 6; }
   if (!(tn && a.pause > 0) && dist > (tn ? .12 : .3)) {
-    const vmax = (kind === 'g' ? (sc && sc.scy ? .75 : sc && sc.mow ? .95 : dist > 11 ? 1.75 : 1.15) : .95) * (sc && window.__gspd || 1), brake = Math.min(1, .3 + dist / 1.4); speed = vmax * brake; u.sp += (speed - u.sp) * Math.min(1, dt * (speed > u.sp ? 5 : 9));
+    const vmax = (kind === 'g' ? (sc && sc.scy ? (A.S().mowTool === 'rotofil' ? 1.0 : .75) : sc && sc.mow ? .95 : dist > 11 ? 1.75 : 1.15) : .95) * (sc && window.__gspd || 1), brake = Math.min(1, .3 + dist / 1.4); speed = vmax * brake; u.sp += (speed - u.sp) * Math.min(1, dt * (speed > u.sp ? 5 : 9));
     const k0 = u.rt ? u.rt.k : 0, rt0 = u.rt, q0 = sc ? (() => { const d0 = Math.hypot(tx - px, tz - pz) || 1, st = Math.min(d0, Math.max(.25, u.sp) * dt); return [px + (tx - px) / d0 * st, pz + (tz - pz) / d0 * st]; })() : stepAlong(u, px, pz, tx, tz, Math.max(.25, u.sp), dt), q = (kind === 'd' || !AVOID_PLANTS) ? q0 : avoidPlants(px, pz, q0[0], q0[1], tx, tz), mvd = Math.hypot(q[0] - px, q[1] - pz);
     if (mvd > 1e-4) { const dir = Math.atan2(q[0] - px, q[1] - pz); let df = Math.atan2(Math.sin(dir - u.heading), Math.cos(dir - u.heading));
       if (Math.abs(df) > .7) { faceTo(u, dir, dt, 14); if (u.rt === rt0 && u.rt) u.rt.k = k0; u.sp *= .5; }  /* se retourne d'abord : jamais de marche de côté ou à reculons */

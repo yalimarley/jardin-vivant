@@ -852,7 +852,7 @@ function lawnClick(k, el) {
   const pos = el && badgePos(el), mm = S.meadow && S.meadow[k];
   if (ui.mode && ui.mode.type === 'mat' && ui.mode.k === 'prairie') { const r = G.sowMeadow(S, k); if (!r.ok) { toast(r.msg); return; } toast('Prairie fleurie semée sur cette zone : les fleurs arrivent dans quelques semaines.'); if (!(S.mats.prairie > 0)) ui.mode = null; save(); render(); return; }
   if (mm) { if (G.mReady(S, k)) fieldJob('pick', [k]); else toast(mm.flDay === S.day ? 'Tu as déjà cueilli ici aujourd’hui.' : 'La prairie fleurie reprend des forces : reviens dans quelques jours.'); return; }
-  if (G.lawnReady(S, k)) fieldJob('mow', [k]); else toast('L’herbe repousse : prête dans ' + Math.max(1, 14 - (S.day - S.lawn[k])) + ' jours. Pour une prairie fleurie, sème-la ici avec une carte Prairie.');
+  if (G.lawnReady(S, k)) fieldJob('mow', [k]); else toast('L’herbe est encore trop basse (' + Math.round(G.grassOf(S, k) * 100) + ' %) : elle repousse, lentement en été et en hiver. Laisse-la pousser pour la biodiversité, ou pour une prairie fleurie, sème-la ici avec une carte Prairie.');
 }
 function trogneJob(k, form, pos) {
   const t = S.trees[k], lv = G.skillLevel(S, 'trogne'), run = () => {

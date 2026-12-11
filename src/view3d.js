@@ -679,10 +679,11 @@ function borderTree(t, ready) {
 }
 function lawnPatch(ready, k, bw, bd, mead) {
   /* un morceau du grand pré : herbe haute / foin si prête à tondre, ras sinon */
-  const mw = mead != null, g = new T.Group(), r = rngMaker(k * 131 + 17), n = mw ? 1100 : ready ? 900 : 520, pos = [], col = [], cc = new T.Color();
+  const stg = ready === true ? 2 : ready === false ? 0 : ready | 0, mid = stg === 1; ready = stg === 2;
+  const mw = mead != null, g = new T.Group(), r = rngMaker(k * 131 + 17), n = mw ? 1100 : ready ? 900 : mid ? 700 : 520, pos = [], col = [], cc = new T.Color();
   const WN = season === 'winter', lo = WN ? [0x8f8460, 0x9b9068, 0x7d7352] : ready ? [0x5f9a3a, 0x6fae44, 0x7bb54a] : [0x78b04a, 0x86bc55, 0x91c45e], hi = WN ? [0xe9eef0, 0xd8d6bc, 0xc9bf94, 0xf2f5f6] : ready ? [0xc9c36a, 0xb7c35a, 0x9cc65a, 0xd9cf7a] : [0x8fc65a, 0x9ccf65, 0xa6d46c];
   for (let i = 0; i < n; i++) {
-    const x = (r() - .5) * bw, z = (r() - .5) * bd, h = (mw ? .4 + r() * .5 : ready ? .55 + r() * .55 : .12 + r() * .1) * (WN ? .55 : 1), w = ready || mw ? .1 : .07, a = r() * 6.28, lx = (r() - .5) * (ready || mw ? .5 : .12), lz = (r() - .5) * (ready || mw ? .5 : .12), c0 = new T.Color(lo[i % 3]), c1 = new T.Color(hi[i % hi.length]);
+    const x = (r() - .5) * bw, z = (r() - .5) * bd, h = (mw ? .4 + r() * .5 : ready ? .55 + r() * .55 : mid ? .28 + r() * .2 : .12 + r() * .1) * (WN ? .55 : 1), w = ready || mw ? .1 : mid ? .085 : .07, a = r() * 6.28, lx = (r() - .5) * (ready || mw ? .5 : .12), lz = (r() - .5) * (ready || mw ? .5 : .12), c0 = new T.Color(lo[i % 3]), c1 = new T.Color(hi[i % hi.length]);
     const dx = Math.cos(a) * w, dz = Math.sin(a) * w, y0 = hAt(g.position.x + x, g.position.z + z) - hAt(g.position.x, g.position.z);
     pos.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x + lx, h, z + lz); col.push(c0.r, c0.g, c0.b, c0.r, c0.g, c0.b, c1.r, c1.g, c1.b);
     if (!WN && mw && i % 3 === 0 && r() < Math.min(1, .25 + mead * .85)) { const fc = new T.Color([0xf5f0e6, 0xe9b949, 0xd9658a, 0x8b7bd1, 0xe8745a, 0xf6c24b][i % 6]); pos.push(x - .07, h, z, x + .07, h, z, x + lx, h + .16, z + lz); col.push(fc.r, fc.g, fc.b, fc.r, fc.g, fc.b, fc.r, fc.g, fc.b); }
@@ -690,7 +691,7 @@ function lawnPatch(ready, k, bw, bd, mead) {
   }
   const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); bg.setAttribute('color', new T.BufferAttribute(new Float32Array(col), 3)); bg.computeVertexNormals();
   const bl = new T.Mesh(bg, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })); bl.position.y = .04; g.add(bl);
-  const base = new T.Mesh(new T.PlaneGeometry(bw, bd), new T.MeshLambertMaterial({ color: WN ? 0xd9dfd8 : ready ? 0x7aa646 : 0x8cc055 })); base.rotation.x = -Math.PI / 2; base.position.y = .03; g.add(base);
+  const base = new T.Mesh(new T.PlaneGeometry(bw, bd), new T.MeshLambertMaterial({ color: WN ? 0xd9dfd8 : ready ? 0x7aa646 : mid ? 0x82b84e : 0x8cc055 })); base.rotation.x = -Math.PI / 2; base.position.y = .03; g.add(base);
   return g;
 }
 
@@ -1885,7 +1886,7 @@ let sigDec = '';
 function workXZ() { return [-HW * .4, HH + 8.4]; }
 function ypos(k, dx, dz) { const N = A.walk().N, n = N['y' + k]; if (!n) return null; const q = cr2xz(n.c, n.r); return [q[0] + (dx || 0), q[1] + (dz || 0)]; }
 function syncDecor(S, sk) {
-  const tr = S.trees.map((t, k) => t.formed ? (A.G.treeReady(S, k) ? 2 : 1) : 0).join('')+season, lw = [0, 1, 2, 3, 4, 5, 6, 7].map(k => A.G.lawnReady(S, k) ? 1 : 0).join('');
+  const tr = S.trees.map((t, k) => t.formed ? (A.G.treeReady(S, k) ? 2 : 1) : 0).join('')+season, lw = [0, 1, 2, 3, 4, 5, 6, 7].map(k => A.G.grassStage(S, k)).join('');
   const sg = [COLS, ROWS, S.cuves | 0, S.poulailler ? 1 : 0, S.atelier ? 1 : 0, Math.round(S.tank / S.tankMax * 8), Math.round(Math.min(1, (S.waste || 0) / 6) * 6), Math.min(4, Math.floor((S.wood || 0) / 6)), tr, lw, sk, A.walk().N.y0 ? 1 : 0, (S.graze && S.graze.moutons) ? 1 : 0, (S.graze && S.graze.oies) ? 1 : 0, (S.meadow || []).map(m => m ? Math.round(m.fl * 4) : 0).join('')].join('|');
   if (sg === sigDec) return; sigDec = sg;
   while (gDecor.children.length) gDecor.remove(gDecor.children[0]); pickRoots.length = 0; pickRoots.push(gBeds, gDecor, terrain); rng = rngMaker(4242);
@@ -1902,7 +1903,7 @@ function syncDecor(S, sk) {
   if (S.poulailler && !S.grid.some(c => c && c.furn === 'poulailler')) add(poulailler(), HW + 3.4, -HH * .2, -Math.PI / 2 + .2, { t: 'deco', k: 'poulailler' });
   if (S.atelier) { const w = workXZ(); add(atelier(), w[0] + 3.2, w[1] + 1.6, .6, { t: 'deco', k: 'atelier' }); }
   S.trees.forEach((t, k) => { const x = -HW + 1 + (HW * 2 + 10) * (k / 7), z = -HH - 3.4 - (k % 2) * 3.2; add(borderTree(t, A.G.treeReady(S, k)), x, z, k * 1.7, { t: 'tree', k }); });
-  for (let k = 0; k < 8; k++) { const ready = A.G.lawnReady(S, k), bw = (2 * HW + 6) / 4, bd = 3.6, x = -HW - 3 + bw * (k % 4 + .5), z = -HH - 1.6 - bd * (Math.floor(k / 4) + .5); const mdw = S.meadow && S.meadow[k], lp = lawnPatch(ready, k, bw + .05, bd + .05, mdw ? Math.min(1, mdw.fl) : null); add(lp, x, z, 0, { t: 'lawn', k }); deco['L' + k] = [x, z]; deco['T' + k] = [-HW + 2 + (HW * 2 + 8) * (k / 4), -HH - 4 - (k % 2) * 1.5]; }
+  for (let k = 0; k < 8; k++) { const ready = A.G.grassStage(S, k), bw = (2 * HW + 6) / 4, bd = 3.6, x = -HW - 3 + bw * (k % 4 + .5), z = -HH - 1.6 - bd * (Math.floor(k / 4) + .5); const mdw = S.meadow && S.meadow[k], lp = lawnPatch(ready, k, bw + .05, bd + .05, mdw ? Math.min(1, mdw.fl) : null); add(lp, x, z, 0, { t: 'lawn', k }); deco['L' + k] = [x, z]; deco['T' + k] = [-HW + 2 + (HW * 2 + 8) * (k / 4), -HH - 4 - (k % 2) * 1.5]; }
   { const bw = (2 * HW + 6) / 4, x0 = -HW - 3, x1 = x0 + bw * 4, z0 = -HH - 1.6, z1 = z0 - 3.6 * 2;
     const hasG = S.graze && (S.graze.moutons || S.graze.oies || S.graze.chevres || S.graze.vaches);
     if (hasG) { const fg = fenceG(x0, x1, z1, z1); add(fg, 0, 0, 0); const fe = new T.Group(); [[x1, z1, x1, z0], [x0, z1, x0, z0]].forEach(q => { const L2 = Math.hypot(q[2] - q[0], q[3] - q[1]), n = Math.max(1, Math.round(L2 / 1.5)); for (let i = 0; i <= n; i++) { const x = q[0], z = q[1] + (q[3] - q[1]) * i / n; fe.add(mesh(geo.box(.13, 1.0, .13), woodM, x, hAt(x, z) + .5, z)); } [.35, .75].forEach(h => { const m = mesh(geo.box(.06, .07, L2), woodM, q[0], hAt(q[0], (q[1] + q[3]) / 2) + h, (q[1] + q[3]) / 2); fe.add(m); }); }); add(fe, 0, 0, 0); add(fenceGate(x0, x1, z0, z1), 0, 0, 0); }
@@ -2210,29 +2211,49 @@ function avoidPlants(px, pz, qx, qz, tx, tz) {
 }
 
 /* ---------- le jardinier tond / cueille dans la prairie (déplacements scénarisés) ---------- */
-function scFinish(obj) { const u = obj.userData, sc = u.sc; if (!sc) return; u.sc = null; if (mowerO) { mowerO.userData.run = false; const pk = deco.mowerPark; if (pk) { mowerO.position.set(pk[0], hAt(pk[0], pk[1]), pk[1]); mowerO.rotation.y = -.5; } } fieldBusy = false; try { sc.done && sc.done(); } catch (e) { } }
+function scytheM() {
+  const g = new T.Group(), wd = L(0x8a6a44), st = L(0xb9c0c6);
+  const pole = new T.Mesh(geo.cyl(.022, .026, 1.7, 6), wd); pole.rotation.x = Math.PI / 2 - .62; pole.position.set(0, -.36, .6); g.add(pole);
+  const h1 = new T.Mesh(geo.cyl(.018, .018, .22, 6), wd); h1.rotation.z = Math.PI / 2; h1.position.set(.1, -.02, .12); g.add(h1);
+  const bl = new T.Mesh(new T.BoxGeometry(.04, .012, .62), st); bl.position.set(-.05, -.84, 1.28); bl.rotation.y = .5; g.add(bl);
+  g.visible = false; return g;
+}
+function scyTick(obj, u, sc, dt, moving, px, pz) {
+  if (!u.scy) { u.scy = scytheM(); obj.add(u.scy); }
+  u.scy.visible = true; u.scy.position.set(.18, .95, .1);
+  sc.sp = (sc.sp || 0) + dt * (moving ? 2.3 : 1.1); const sw = Math.sin(sc.sp), cs = Math.cos(sc.sp);
+  u.scy.rotation.y = sw * .85 - .1; u.scy.rotation.x = .08 + Math.max(0, cs) * .05;
+  u.armR.rotation.x = -.85 + sw * .3; u.armL.rotation.x = -.75 - sw * .3; u.body.rotation.x = .3 + cs * .05;
+  const hit = sw > .96 ? 1 : sw < -.96 ? -1 : 0; sc.fx = (sc.fx || 0) - dt;
+  if (moving && sc.fx <= 0 && Math.abs(sw) > .8) { sc.fx = .32; const fx = Math.sin(u.heading), fz = Math.cos(u.heading), mx = px + fx * 1.0 + Math.cos(u.heading) * sw * .5, mz = pz + fz * 1.0 - Math.sin(u.heading) * sw * .5; burst('mow', [mx, mz]); }
+}
+function scFinish(obj) { const u = obj.userData, sc = u.sc; if (!sc) return; u.sc = null; if (u.scy) u.scy.visible = false; if (mowerO) { mowerO.userData.run = false; const pk = deco.mowerPark; if (pk) { mowerO.position.set(pk[0], hAt(pk[0], pk[1]), pk[1]); mowerO.rotation.y = -.5; } } fieldBusy = false; try { sc.done && sc.done(); } catch (e) { } }
 function scArrive(obj, dt) {
   const u = obj.userData, sc = u.sc, w = sc.wps[sc.i]; if (!w) { scFinish(obj); return; }
-  if (!w.arrived) { w.arrived = true; sc.act = w.act || null; sc.hold = w.hold || 0; sc.face = w.face || null; if (w.attach) { sc.mow = true; if (mowerO) mowerO.userData.run = true; } if (w.detach) { sc.mow = false; if (mowerO) mowerO.userData.run = false; } }
+  if (!w.arrived) { w.arrived = true; sc.act = w.act || null; sc.hold = w.hold || 0; sc.face = w.face || null; if (w.scy != null) sc.scy = w.scy; if (w.attach) { sc.mow = true; if (mowerO) mowerO.userData.run = true; } if (w.detach) { sc.mow = false; if (mowerO) mowerO.userData.run = false; } }
   if (sc.hold > 0) { sc.hold -= dt; return; }
   try { w.cb && w.cb(); } catch (e) { }
   sc.i++; sc.act = null; sc.face = null; const n = sc.wps[sc.i]; if (!n) { scFinish(obj); return; } sc.tx = n.x; sc.tz = n.z; if (u.rt) u.rt = null;
 }
 let fieldBusy = false;
-V.fieldBusy = () => fieldBusy; V.cam = cam;
+V.fieldBusy = () => fieldBusy; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.cam = cam;
 V.fieldRun = function (kind, ks, step, done) {
   if (fieldBusy || !gardener || !deco.zone) { ks.forEach(step); done && done(); return; }
   const bw = (2 * HW + 6) / 4, bd = 3.6, wps = [], pk = deco.mowerPark;
   const ctr = k => deco['L' + k];
   if (kind === 'mow') {
+    const sc0 = (A.S().mowTool || 'faux') !== 'tondeuse';
+    if (sc0) { ks.slice().sort((a, b) => a - b).forEach((k, q) => { const c = ctr(k); if (!c) return; const rows = 3, xa = c[0] - bw / 2 + .9, xb = c[0] + bw / 2 - .9; for (let j = 0; j < rows; j++) { const z = c[1] + (j - 1) * bd * .3, a = j % 2 ? xb : xa, b = j % 2 ? xa : xb; if (j === 0) wps.push({ x: a, z, scy: true }); wps.push({ x: b, z, cb: j === rows - 1 ? () => step(k) : null }); if (j < rows - 1) wps.push({ x: b, z: c[1] + (j - .5) * bd * .3 }); } }); wps.push({ x: ctr(ks[0])[0], z: ctr(ks[0])[1] + bd * .5, scy: false }); }
+    else {
     wps.push({ x: pk[0] - .6, z: pk[1] + .9, attach: true });
     ks.slice().sort((a, b) => a - b).forEach(k => { const c = ctr(k); if (!c) return; const xa = c[0] - bw / 2 + .7, xb = c[0] + bw / 2 - .7; [-1, 0, 1].forEach((j, n) => { const z = c[1] + j * bd * .3, a = n % 2 ? xb : xa, b = n % 2 ? xa : xb; if (n === 0) wps.push({ x: a, z }); wps.push({ x: b, z, cb: n === 2 ? () => step(k) : null }); if (n < 2) wps.push({ x: b, z: c[1] + (j + 1) * bd * .3 }); }); });
     wps.push({ x: pk[0] - .6, z: pk[1] + .9, detach: true });
+    }
   } else {
     ks.slice().sort((a, b) => a - b).forEach(k => { const c = ctr(k); if (!c) return; wps.push({ x: c[0] - .6, z: c[1] + bd * .3, act: 'harvest', hold: 2.4, face: [c[0], c[1] - 1], cb: () => { step(k); burst('fleurs', [c[0], c[1]]); } }); });
   }
   if (!wps.length) { done && done(); return; }
-  fieldBusy = true; gardener.userData.sc = { wps, i: 0, tx: wps[0].x, tz: wps[0].z, act: null, mow: false, done };
+  fieldBusy = true; gardener.userData.sc = { lim: 120 + ks.length * 45, wps, i: 0, tx: wps[0].x, tz: wps[0].z, act: null, mow: false, done };
 };
 
 function updSheep(dt, t) {
@@ -2252,10 +2273,10 @@ function moveChar(obj, a, dt, t, kind) {
   const tn = a.path && a.path.length ? N[a.path[a.path.length - 1]] : null, tq = tn ? cr2xz(tn.c, tn.r) : xz0, sc = kind === 'g' ? u.sc : null; let tx = tq[0], tz = tq[1]; if (sc) { tx = sc.tx; tz = sc.tz; }
   if (!u.init || a.inside) { px = tx; pz = tz; u.init = 1; }
   let moving = false, speed = 0; const dist = Math.hypot(tx - px, tz - pz);
-  if (sc) { sc.t = (sc.t || 0) + dt; if (A.agents.g) A.agents.g.pause = Math.max(A.agents.g.pause || 0, .5); if (sc.t > 120) scFinish(obj); else if (dist < .4) scArrive(obj, dt); }
+  if (sc) { sc.t = (sc.t || 0) + dt; if (A.agents.g) A.agents.g.pause = Math.max(A.agents.g.pause || 0, .5); if (sc.t > (sc.lim || 120)) scFinish(obj); else if (dist < .4) scArrive(obj, dt); }
   if (u.sp == null) { u.sp = 0; u.ph = Math.random() * 6; }
   if (!(tn && a.pause > 0) && dist > (tn ? .12 : .3)) {
-    const vmax = (kind === 'g' ? (sc && sc.mow ? .95 : dist > 11 ? 1.75 : 1.15) : .95) * (sc && window.__gspd || 1), brake = Math.min(1, .3 + dist / 1.4); speed = vmax * brake; u.sp += (speed - u.sp) * Math.min(1, dt * (speed > u.sp ? 5 : 9));
+    const vmax = (kind === 'g' ? (sc && sc.scy ? .75 : sc && sc.mow ? .95 : dist > 11 ? 1.75 : 1.15) : .95) * (sc && window.__gspd || 1), brake = Math.min(1, .3 + dist / 1.4); speed = vmax * brake; u.sp += (speed - u.sp) * Math.min(1, dt * (speed > u.sp ? 5 : 9));
     const k0 = u.rt ? u.rt.k : 0, rt0 = u.rt, q0 = sc ? (() => { const d0 = Math.hypot(tx - px, tz - pz) || 1, st = Math.min(d0, Math.max(.25, u.sp) * dt); return [px + (tx - px) / d0 * st, pz + (tz - pz) / d0 * st]; })() : stepAlong(u, px, pz, tx, tz, Math.max(.25, u.sp), dt), q = (kind === 'd' || !AVOID_PLANTS) ? q0 : avoidPlants(px, pz, q0[0], q0[1], tx, tz), mvd = Math.hypot(q[0] - px, q[1] - pz);
     if (mvd > 1e-4) { const dir = Math.atan2(q[0] - px, q[1] - pz); let df = Math.atan2(Math.sin(dir - u.heading), Math.cos(dir - u.heading));
       if (Math.abs(df) > .7) { faceTo(u, dir, dt, 14); if (u.rt === rt0 && u.rt) u.rt.k = k0; u.sp *= .5; }  /* se retourne d'abord : jamais de marche de côté ou à reculons */
@@ -2280,6 +2301,7 @@ function moveChar(obj, a, dt, t, kind) {
     else if (a.act === 'harvest') { u.bask.visible = true; u.armR.rotation.x = -2.5 + Math.sin(t * 9) * .35; u.armL.rotation.x = -.5; u.body.rotation.x = .25; }
     else { u.body.rotation.x = .55; u.armR.rotation.x = -1.1 + Math.sin(t * 14) * .5; u.armL.rotation.x = -.6; if (Math.random() < dt * 4) { const f = new T.Vector3(Math.sin(u.heading), 0, Math.cos(u.heading)), p = obj.position.clone().addScaledVector(f, .7); p.y += .2; for (let i = 0; i < 3; i++) spawn(dropGeo, mat.soil, p, new T.Vector3((Math.random() - .5) * 1.2, 1.6 + Math.random(), (Math.random() - .5) * 1.2), .5); } }
   }
+  if (sc && sc.scy) scyTick(obj, u, sc, dt, moving, px, pz); else if (u.scy && u.scy.visible) u.scy.visible = false;
   if (sc && sc.mow && mowerO) { const fx = Math.sin(u.heading), fz = Math.cos(u.heading), mx = px + fx * .95, mz = pz + fz * .95; mowerO.position.set(mx, hAt(mx, mz), mz); mowerO.rotation.y = u.heading; if (!u.rig) { u.armR.rotation.x = -1.15; u.armL.rotation.x = -1.15; u.body.rotation.x = .12; } sc.fx = (sc.fx || 0) - dt; if (moving && sc.fx <= 0) { sc.fx = .28; burst('mow', [mx - fx * .2, mz - fz * .2]); } }
   if (u.rig && kind === 'f' && obj === fam.f1) lilyPlay(obj, a, dt, t, moving, px, pz);
   if (u.rig) rigTick(obj, dt, u.sp, 0);

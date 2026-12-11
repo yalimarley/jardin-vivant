@@ -773,6 +773,16 @@ body:not(.v3d-on) [data-act="view3d"]{opacity:.7}
 .sk-head svg{width:76px!important;height:84px!important}
 body:has(#layer .veil) .toast{bottom:12px!important;max-width:calc(100vw - 24px)}
 .hud-tr{display:none!important}
+@media (orientation:landscape) and (max-height:520px){
+  .hud-tl .res{position:fixed!important;right:72px;top:6px;align-items:flex-end!important;max-width:calc(100vw - 84px - max(250px,100vw - 480px));width:max-content}
+  .hud-tl .res .items{justify-content:flex-end!important}
+  .hud-tl{max-width:max(250px,calc(100vw - 480px))!important}
+  .hud-tc{top:132px!important}
+  .app .guil{top:132px!important;bottom:auto!important;right:8px!important;height:50px!important;flex-direction:column!important}
+  .app .guil .gcard{top:0!important;bottom:auto!important;right:56px!important}
+  .app .gsay{top:4px!important;bottom:auto!important;right:56px!important;border-radius:14px 4px 14px 14px!important}
+}
+@media (orientation:landscape) and (max-height:380px){.camfab{top:calc(50% + 64px)!important}}
 </style>
 
 <div class="app">

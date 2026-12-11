@@ -772,6 +772,7 @@ body:not(.v3d-on) [data-act="view3d"]{opacity:.7}
 .sk-top svg{width:56px!important;height:56px!important;border-radius:14px!important}.sk-card h4{font-size:18px}
 .sk-head svg{width:76px!important;height:84px!important}
 body:has(#layer .veil) .toast{bottom:12px!important;max-width:calc(100vw - 24px)}
+.hud-tr{display:none!important}
 </style>
 
 <div class="app">
@@ -5267,7 +5268,7 @@ function renderRes() {
   const rb = (act, icon, label, bdg, cl) => '<button type="button" class="rb' + (cl || '') + '" data-act="' + act + '" title="' + label + '" aria-label="' + label + '"><span class="rc">' + icon + (bdg ? '<em class="bdg">' + bdg + '</em>' : '') + '</span><small>' + label + '</small></button>';
   const SV = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
   const rv = progReveal, RB = (k, ...a) => rv(k) ? rb(k, ...a) : '';
-  $('rail').innerHTML = RB('kitchen', ico('pot'), 'Garde-manger', kg >= .05 ? fmt(kg, kg < 10 ? 1 : 0) + ' kg' : '') + RB('skills', ico('leaf'), 'Compétences', S.pts > 0 ? S.pts : '') + rb('menu', SV('M4 7h16M4 12h16M4 17h16'), 'Menu');
+  $('rail').innerHTML = RB('kitchen', ico('pot'), 'Garde-manger', kg >= .05 ? fmt(kg, kg < 10 ? 1 : 0) + ' kg' : '') + rb('menu', SV('M4 7h16M4 12h16M4 17h16'), 'Menu');
   const gd = G.guildeon(S);
   const tile = (act, icon, label) => '<button type="button" class="tile" data-act="' + act + '" title="' + label + '"><span class="ti">' + icon + '</span><small>' + label + '</small></button>';
   const lt = $('lefttiles'); if (lt) lt.innerHTML = tile('journal', ico('leaf'), 'Carnet') + tile('herbier', ico('leaf'), 'Herbier');
@@ -6955,7 +6956,7 @@ async function accountAfterLogin() {
 }
 function openMenu() {
   const b = (act, icn, l) => '<button type="button" class="btn" data-act="' + act + '">' + (icn ? ico(icn) : '') + l + '</button>';
-  modal('Menu', '<div class="menu" style="gap:10px">' + b('herbier', 'leaf', 'Herbier') + b('journal', 'book', 'Carnet') + b('album', 'leaf', 'Album de la faune') + b('mglist', 'leaf', 'Mini-jeux') + (LIVE ? '' : b('time', 'clock', 'Temps')) + b('famille', 'leaf', 'Famille') + b('compte', 'leaf', CLOUD.sess ? 'Mon compte' : 'Compte en ligne') + '</div><div class="sep" style="height:1px;background:var(--line);margin:16px 0"></div><div class="menu" style="gap:10px">' + b('tuto-restart', '', 'Revoir le tutoriel') + b('gardens', '', 'Mes jardins') + '</div>');
+  modal('Menu', '<div class="menu" style="gap:10px">' + b('herbier', 'leaf', 'Herbier') + b('journal', 'book', 'Carnet') + b('album', 'leaf', 'Album de la faune') + b('mglist', 'leaf', 'Mini-jeux') + (LIVE ? '' : b('time', 'clock', 'Temps')) + b('famille', 'leaf', 'Famille') + b('compte', 'leaf', CLOUD.sess ? 'Mon compte' : 'Compte en ligne') + '</div><h3 style="margin:16px 0 6px">État du jardin</h3><div class="gauges" style="flex-wrap:wrap">' + $('gauges').innerHTML + '</div><div class="sep" style="height:1px;background:var(--line);margin:16px 0"></div><div class="menu" style="gap:10px">' + b('tuto-restart', '', 'Revoir le tutoriel') + b('gardens', '', 'Mes jardins') + '</div>');
 }
 function applyHud() {
   const tl = document.querySelector('.tools'); if (tl) { tl.classList.toggle('shut', !ui.toolsOpen); tl.classList.toggle('act', !!ui.tool && ui.tool !== 'select'); }

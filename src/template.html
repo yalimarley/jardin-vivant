@@ -783,6 +783,16 @@ body:has(#layer .veil) .toast{bottom:12px!important;max-width:calc(100vw - 24px)
   .app .gsay{top:4px!important;bottom:auto!important;right:56px!important;border-radius:14px 4px 14px 14px!important}
 }
 @media (orientation:landscape) and (max-height:380px){.camfab{top:calc(50% + 64px)!important}}
+
+/* v196 : dock unique en bas + marges de sécurité */
+.brtiles{left:50%!important;right:auto!important;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom))!important;gap:4px!important;padding:6px 8px;border-radius:26px;background:var(--fm-wood);border:2px solid rgba(255,230,170,.35);box-shadow:0 6px 16px rgba(30,20,8,.35)}
+.brtiles .tile{background:transparent!important;border:0!important;box-shadow:none!important;color:#fff4d8!important;width:64px!important;padding:3px 2px!important}
+.brtiles .tile small{color:#fff4d8!important;font-weight:700}
+.hud-tl{left:max(8px,env(safe-area-inset-left))!important;top:max(8px,env(safe-area-inset-top))!important}
+.rail{right:max(8px,env(safe-area-inset-right))!important;top:max(8px,env(safe-area-inset-top))!important}
+.app .guil{right:max(8px,env(safe-area-inset-right))!important}
+.camfab,#tools,.spadefab{margin-left:env(safe-area-inset-left)}
+@media (orientation:landscape) and (max-height:520px){.hud-tl .res{right:calc(72px + env(safe-area-inset-right))!important}.brtiles{bottom:max(8px,env(safe-area-inset-bottom))!important}.brtiles .tile{width:56px!important}}
 </style>
 
 <div class="app">

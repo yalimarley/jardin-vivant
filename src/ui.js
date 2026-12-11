@@ -2079,7 +2079,7 @@ async function accountAfterLogin() {
 }
 function openMenu() {
   const b = (act, icn, l) => '<button type="button" class="btn" data-act="' + act + '">' + (icn ? ico(icn) : '') + l + '</button>';
-  modal('Menu', '<div class="menu" style="gap:10px">' + b('herbier', 'leaf', 'Herbier') + b('journal', 'book', 'Carnet') + b('album', 'leaf', 'Album de la faune') + b('mglist', 'leaf', 'Mini-jeux') + (LIVE ? '' : b('time', 'clock', 'Temps')) + b('famille', 'leaf', 'Famille') + b('compte', 'leaf', CLOUD.sess ? 'Mon compte' : 'Compte en ligne') + '</div><h3 style="margin:16px 0 6px">État du jardin</h3><div class="gauges" style="flex-wrap:wrap">' + $('gauges').innerHTML + '</div><div class="sep" style="height:1px;background:var(--line);margin:16px 0"></div><div class="menu" style="gap:10px">' + b('tuto-restart', '', 'Revoir le tutoriel') + b('gardens', '', 'Mes jardins') + '</div>');
+  modal('Menu', '<div class="menu" style="gap:10px">' + b('herbier', 'leaf', 'Herbier') + b('journal', 'book', 'Carnet') + b('album', 'leaf', 'Album de la faune') + b('mglist', 'leaf', 'Mini-jeux') + (LIVE ? '' : b('time', 'clock', 'Temps')) + b('famille', 'leaf', 'Famille') + b('compte', 'leaf', CLOUD.sess ? 'Mon compte' : 'Compte en ligne') + '</div><div class="sep" style="height:1px;background:var(--line);margin:16px 0"></div><div class="menu" style="gap:10px">' + b('tuto-restart', '', 'Revoir le tutoriel') + b('gardens', '', 'Mes jardins') + '</div>');
 }
 function applyHud() {
   const tl = document.querySelector('.tools'); if (tl) { tl.classList.toggle('shut', !ui.toolsOpen); tl.classList.toggle('act', !!ui.tool && ui.tool !== 'select'); }
@@ -2508,7 +2508,6 @@ document.addEventListener('click', e => {
     case 'team-cancel': ui.teamEdit = null; openSerre('jardinier'); break;
     case 'team-save': { const k = a.dataset.k, f = $('t-first'), l = $('t-last'), fv = f ? f.value.trim() : ''; S.team = S.team || {}; if (k === 'guil') S.team.guil = { name: fv || 'Guildéon' }; else { S.team[k] = { first: fv, last: l ? l.value.trim() : '' }; if (k === (S.gardener && S.gardener.g === 'f' ? 'f' : 'm') && S.gardener) S.gardener = Object.assign({}, S.gardener, { first: fv, last: l ? l.value.trim() : '' }); } ui.teamEdit = null; save(); render(); openSerre('jardinier'); break; }
     case 'team-pick': { S.team = Object.assign({}, S.team, { act: a.dataset.k }); save(); if (window.V3D && V3D.setWorker) V3D.setWorker(a.dataset.k); render(); toast(wName(a.dataset.k) + ' est au jardin.'); openSerre('jardinier'); break; }
-    case 'skills': openSkills(); break;
     case 'skill-tab': ui.skTab = a.dataset.t; openSkills(); break;
     case 'skill-up': { const r = G.skillUp(S, a.dataset.k); if (r.ok) toast('Compétence « ' + r.name + ' » : niveau ' + r.lv + '.'); else toast(r.msg); save(); render(); openSkills(); break; }
     case 'adv-up': { const r = G.advUp(S, a.dataset.k); if (r.ok) toast('Spécialisation « ' + r.name + ' » acquise !'); else toast(r.msg); save(); render(); openSkills(); break; }

@@ -756,6 +756,22 @@ body:not(.v3d-on) [data-act="view3d"]{opacity:.7}
 .kgrp.mac-p{border-left:4px solid #f08a6c;padding-left:8px}.kgrp.mac-l{border-left:4px solid #f2c14e;padding-left:8px}.kgrp.mac-g{border-left:4px solid #e3a93b;padding-left:8px}.kgrp.mac-f{border-left:4px solid #b99a62;padding-left:8px}
 @media (max-width:420px){.hud-tl .pill.mac{padding:3px 7px 4px}.pill.mac b{font-size:12px}}
 @media (max-height:520px) and (orientation:landscape){.camfab{top:calc(50% + 88px)!important}.hud-tl .pill.mac{padding:2px 6px 3px}.pill.mac svg{width:15px!important;height:15px!important}.pill.mac b{font-size:11.5px}}
+
+/* v192 : icônes plus lisibles + portrait/paysage harmonisés */
+.hud-tl .idrow .pill{font-size:14.5px;padding:4px 11px;gap:6px}
+.hud-tl .idrow .pill .gk{width:26px!important;height:26px!important;margin:0 2px 0 0;vertical-align:middle}
+.hud-tl .idrow .pill svg.ico{width:22px!important;height:22px!important}
+.rb .rc{width:48px!important;height:48px!important}.rb .ico,.rb svg{width:29px!important;height:29px!important}
+@media (orientation:portrait) and (max-width:900px){
+  .hud-tr{display:block!important;position:fixed!important;left:8px!important;right:72px!important;top:auto!important;bottom:74px!important;transform:none!important}
+  .hud-tr .gauges{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important}
+  .hud-tr .gauge{min-width:0!important;padding:3px 6px!important;border-width:1.5px!important;border-radius:12px!important}
+  .hud-tr .gauge .row{flex-direction:column!important;align-items:flex-start!important;gap:0!important;white-space:nowrap}
+  .hud-tr .gauge span{font-size:9px!important;overflow:hidden;text-overflow:ellipsis;max-width:100%}.hud-tr .gauge strong{font-size:11.5px!important}
+}
+.sk-top svg{width:56px!important;height:56px!important;border-radius:14px!important}.sk-card h4{font-size:18px}
+.sk-head svg{width:76px!important;height:84px!important}
+body:has(#layer .veil) .toast{bottom:12px!important;max-width:calc(100vw - 24px)}
 </style>
 
 <div class="app">
@@ -6939,7 +6955,7 @@ async function accountAfterLogin() {
 }
 function openMenu() {
   const b = (act, icn, l) => '<button type="button" class="btn" data-act="' + act + '">' + (icn ? ico(icn) : '') + l + '</button>';
-  modal('Menu', '<div class="menu" style="gap:10px">' + b('herbier', 'leaf', 'Herbier') + b('journal', 'book', 'Carnet') + b('album', 'leaf', 'Album de la faune') + b('mglist', 'leaf', 'Mini-jeux') + (LIVE ? '' : b('time', 'clock', 'Temps')) + b('famille', 'leaf', 'Famille') + b('compte', 'leaf', CLOUD.sess ? 'Mon compte' : 'Compte en ligne') + '</div><h3 style="margin:16px 0 6px">État du jardin</h3><div class="gauges" style="flex-wrap:wrap">' + $('gauges').innerHTML + '</div><div class="sep" style="height:1px;background:var(--line);margin:16px 0"></div><div class="menu" style="gap:10px">' + b('tuto-restart', '', 'Revoir le tutoriel') + b('gardens', '', 'Mes jardins') + '</div>');
+  modal('Menu', '<div class="menu" style="gap:10px">' + b('herbier', 'leaf', 'Herbier') + b('journal', 'book', 'Carnet') + b('album', 'leaf', 'Album de la faune') + b('mglist', 'leaf', 'Mini-jeux') + (LIVE ? '' : b('time', 'clock', 'Temps')) + b('famille', 'leaf', 'Famille') + b('compte', 'leaf', CLOUD.sess ? 'Mon compte' : 'Compte en ligne') + '</div><div class="sep" style="height:1px;background:var(--line);margin:16px 0"></div><div class="menu" style="gap:10px">' + b('tuto-restart', '', 'Revoir le tutoriel') + b('gardens', '', 'Mes jardins') + '</div>');
 }
 function applyHud() {
   const tl = document.querySelector('.tools'); if (tl) { tl.classList.toggle('shut', !ui.toolsOpen); tl.classList.toggle('act', !!ui.tool && ui.tool !== 'select'); }
@@ -7368,7 +7384,6 @@ document.addEventListener('click', e => {
     case 'team-cancel': ui.teamEdit = null; openSerre('jardinier'); break;
     case 'team-save': { const k = a.dataset.k, f = $('t-first'), l = $('t-last'), fv = f ? f.value.trim() : ''; S.team = S.team || {}; if (k === 'guil') S.team.guil = { name: fv || 'Guildéon' }; else { S.team[k] = { first: fv, last: l ? l.value.trim() : '' }; if (k === (S.gardener && S.gardener.g === 'f' ? 'f' : 'm') && S.gardener) S.gardener = Object.assign({}, S.gardener, { first: fv, last: l ? l.value.trim() : '' }); } ui.teamEdit = null; save(); render(); openSerre('jardinier'); break; }
     case 'team-pick': { S.team = Object.assign({}, S.team, { act: a.dataset.k }); save(); if (window.V3D && V3D.setWorker) V3D.setWorker(a.dataset.k); render(); toast(wName(a.dataset.k) + ' est au jardin.'); openSerre('jardinier'); break; }
-    case 'skills': openSkills(); break;
     case 'skill-tab': ui.skTab = a.dataset.t; openSkills(); break;
     case 'skill-up': { const r = G.skillUp(S, a.dataset.k); if (r.ok) toast('Compétence « ' + r.name + ' » : niveau ' + r.lv + '.'); else toast(r.msg); save(); render(); openSkills(); break; }
     case 'adv-up': { const r = G.advUp(S, a.dataset.k); if (r.ok) toast('Spécialisation « ' + r.name + ' » acquise !'); else toast(r.msg); save(); render(); openSkills(); break; }

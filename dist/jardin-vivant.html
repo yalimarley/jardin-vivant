@@ -778,7 +778,7 @@ body:has(#layer .veil) .toast{bottom:12px!important;max-width:calc(100vw - 24px)
   .hud-tl .res .items{justify-content:flex-end!important}
   .hud-tl{max-width:max(250px,calc(100vw - 480px))!important}
   .hud-tc{top:132px!important}
-  .app .guil{top:132px!important;bottom:auto!important;right:8px!important;height:50px!important;flex-direction:column!important}
+  .app .guil{top:128px!important;bottom:auto!important;right:8px!important;height:50px!important;flex-direction:column!important}
   .app .guil .gcard{top:0!important;bottom:auto!important;right:56px!important}
   .app .gsay{top:4px!important;bottom:auto!important;right:56px!important;border-radius:14px 4px 14px 14px!important}
 }
@@ -793,6 +793,15 @@ body:has(#layer .veil) .toast{bottom:12px!important;max-width:calc(100vw - 24px)
 .app .guil{right:max(8px,env(safe-area-inset-right))!important}
 .camfab,#tools,.spadefab{margin-left:env(safe-area-inset-left)}
 @media (orientation:landscape) and (max-height:520px){.hud-tl .res{right:calc(72px + env(safe-area-inset-right))!important}.brtiles{bottom:max(8px,env(safe-area-inset-bottom))!important}.brtiles .tile{width:56px!important}}
+
+/* v197 : Guildéon dans la colonne de droite (sous le Menu) */
+@media (orientation:portrait) and (max-width:900px){
+  .app .guil{top:max(112px,calc(env(safe-area-inset-top) + 104px))!important;bottom:auto!important;right:max(8px,env(safe-area-inset-right))!important;height:52px!important;flex-direction:column!important}
+  .app .guil .gcard{top:0!important;bottom:auto!important;right:60px!important;width:min(300px,calc(100vw - 84px))!important}
+  .app .gsay{top:4px!important;bottom:auto!important;right:60px!important;max-width:calc(100vw - 100px)!important;border-radius:14px 4px 14px 14px!important}
+}
+@media (orientation:portrait) and (max-width:900px){.app .guil .gcard{max-height:calc(100dvh - 230px)!important;overflow:auto}}
+@media (orientation:landscape) and (max-height:520px){.app .guil .gcard{max-height:calc(100dvh - 180px)!important;overflow:auto}}
 </style>
 
 <div class="app">

@@ -1949,7 +1949,7 @@ function syncDecor(S, sk) {
   if (sg === sigDec) return; sigDec = sg;
   while (gDecor.children.length) gDecor.remove(gDecor.children[0]); pickRoots.length = 0; pickRoots.push(gBeds, gDecor, terrain); rng = rngMaker(4242);
   const add = (o, x, z, ry, pick) => { o.position.set(x, hAt(x, z), z); if (ry) o.rotation.y = ry; if (pick) o.userData.pick = pick; gDecor.add(o); return o; };
-  const hp = ypos(0, -2.8, -2.4) || [-HW - 6, -HH + 1]; add(house(), hp[0], hp[1], .5, { t: 'deco', k: 'house' }); deco.chim = new T.Vector3(hp[0] + 1.1, hAt(hp[0], hp[1]) + 4.2, hp[1] - .9);
+  const hp = ypos(0, -2.8, -2.4) || [-HW - 6, -HH + 1]; add(house(), hp[0], hp[1], .5, { t: 'deco', k: 'house' }); deco.chim = new T.Vector3(hp[0] - .3, hAt(hp[0], hp[1]) + 4.9, hp[1] - .8);
   if ((S.wood || 0) >= 3) { const bw = dcMesh('buches', dcSolidMat); bw.scale.setScalar(.8 + Math.min(.9, (S.wood || 0) / 30)); const bg = new T.Group(); bg.add(bw); add(bg, hp[0] + 3.4, hp[1] + 1.6, .2); }
   /* espace de travail des jardiniers : serre et atelier collés, à l’écart de la maison */
   { const wp = workXZ(), pad = mesh(new T.CylinderGeometry(5.2, 5.5, .08, 28), L(0xb9ad8f), 0, .04, 0); pad.scale.set(1.25, 1, .9); const pg = new T.Group(); pg.add(pad); add(pg, wp[0] + .6, wp[1] - .2, 0);
@@ -2306,7 +2306,7 @@ function scArrive(obj, dt) {
 }
 let fieldBusy = false;
 V.spos = () => sheep.map(o => [o.m.position.x, o.m.position.z, o.m.userData.sk ? o.m.userData.sk.cur : null]);
-V.fieldBusy = () => fieldBusy; V.wpos = () => wilds[0] && wilds[0].g.visible ? [wilds[0].g.position.x, wilds[0].g.position.z, wilds[0].st, +wilds[0].g.userData.v.toFixed(2), wilds[0].g.userData.sk && wilds[0].g.userData.sk.cur] : null; V.solarPos = () => solarO && solarO.visible ? [solarO.position.x, solarO.position.z] : null; V.dbg = () => gardener ? [!!gardener.userData.sc, gardener.userData.scyT, gardener.userData.scy && gardener.userData.scy.visible, gardener.visible, fieldBusy] : null; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.cam = cam;
+V.fieldBusy = () => fieldBusy; V.wpos = () => wilds[0] && wilds[0].g.visible ? [wilds[0].g.position.x, wilds[0].g.position.z, wilds[0].st, +wilds[0].g.userData.v.toFixed(2), wilds[0].g.userData.sk && wilds[0].g.userData.sk.cur] : null; V.solarPos = () => solarO && solarO.visible ? [solarO.position.x, solarO.position.z] : null; V.dbg = () => gardener ? [!!gardener.userData.sc, gardener.userData.scyT, gardener.userData.scy && gardener.userData.scy.visible, gardener.visible, fieldBusy] : null; V.chimPos = () => deco.chim ? [deco.chim.x, deco.chim.z] : null; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.cam = cam;
 V.fieldRun = function (kind, ks, step, done) {
   if (fieldBusy || !gardener || !deco.zone) { ks.forEach(step); done && done(); return; }
   const bw = (2 * HW + 6) / 4, bd = 3.6, wps = [], pk = deco.mowerPark;

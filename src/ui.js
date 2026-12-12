@@ -826,9 +826,10 @@ function fieldJob(kind, ks) {
 }
 function runField(job) {
   const { kind, ks } = job; let n = 0, kg = 0;
+  if (kind === 'mow') { const at = G.activeMowTool(S, ks.length); if ((S.mowTool || 'faux') !== 'faux' && at === 'faux') toast('Batterie trop faible : le jardinier prend la faux.'); S.mowRun = at; }
   const step = k => { if (kind === 'mow') { if (G.mowLawn(S, k)) n++; } else { const h = G.harvestMeadow(S, k); if (h.ok) { n++; kg += h.kg; } } render(); };
   const done = () => { if (kind === 'mow') toast(n ? 'Herbe tondue : +' + 2 * n + ' paillage.' : 'L’herbe n’est pas encore prête.'); else toast(n ? '+' + Math.round(kg * 1000) + ' g de fleurs comestibles au garde-manger.' : 'Les fleurs repoussent.'); render(); save(); };
-  if (window.V3D && V3D.on && V3D.fieldRun) { toast(kind === 'mow' ? 'Le jardinier prend la tondeuse.' : 'Le jardinier va cueillir les fleurs.'); V3D.fieldRun(kind, ks, step, done); }
+  if (window.V3D && V3D.on && V3D.fieldRun) { toast(kind === 'mow' ? 'Le jardinier prend ' + ({ faux: 'la faux', rotofil: 'le rotofil', tondeuse: 'la tondeuse' }[S.mowRun || 'faux']) + '.' : 'Le jardinier va cueillir les fleurs.'); V3D.fieldRun(kind, ks, step, done); }
   else { ks.forEach(step); done(); }
 }
 /* délais estimés (en secondes) de tout ce qui est en file : sert aux sabliers des icônes */
@@ -1148,7 +1149,8 @@ const SPADE = [
 const spadeName = sp => sp.t === 'guild' ? (sp.n === 3 ? 'Petite guilde' : sp.n === 5 ? 'Guilde moyenne' : 'Grande guilde') : sp.b ? 'Butte potager' : sp.t === 'hedge' ? 'Haie comestible' : 'Plante isolée';
 function mowSheet() {
   const T = G.mowToolsOf(S), cur = S.mowTool || 'faux';
-  return '<h3 style="margin:12px 0 6px">Tondre</h3><p class="note-p">Choisis ton outil, puis touche une zone où l’herbe a poussé : le jardinier se met au travail.</p><div class="spadelist">' + Object.keys(G.MOWT).map(k => { const o = G.MOWT[k], have = T[k]; return '<button type="button" class="spadeopt' + (cur === k && have ? ' on' : '') + '" data-act="mow-pick" data-k="' + k + '"' + (have || (S.feves || 0) >= o.cost ? '' : ' style="opacity:.55"') + '><b>' + o.nm + (cur === k && have ? ' (en main)' : '') + '</b><span>' + o.d + (have ? '' : ' <i>À acheter : ' + o.cost + ' ginkgos.</i>') + '</span></button>'; }).join('') + '</div>';
+  const solar = S.solar ? '<p class="note-p">☀ Panneau solaire installé · batterie <b>' + Math.round(S.batt || 0) + ' %</b>. Elle se recharge au soleil (plus lentement l’hiver et sous la pluie). Toutes les machines sont électriques.</p>' : '<button type="button" class="spadeopt" data-act="solar-buy"' + ((S.feves || 0) >= G.SOLAR_COST ? '' : ' style="opacity:.55"') + '><b>Panneau solaire + batterie</b><span>Indispensable pour le rotofil et la tondeuse : tout est électrique, pas d’essence. <i>À acheter : ' + G.SOLAR_COST + ' ginkgos.</i></span></button>';
+  return '<h3 style="margin:12px 0 6px">Tondre</h3><p class="note-p">Choisis ton outil, puis touche une zone où l’herbe a poussé : le jardinier se met au travail.</p>' + solar + '<div class="spadelist">' + Object.keys(G.MOWT).map(k => { const o = G.MOWT[k], have = T[k]; return '<button type="button" class="spadeopt' + (cur === k && have ? ' on' : '') + '" data-act="mow-pick" data-k="' + k + '"' + (have || (S.feves || 0) >= o.cost ? '' : ' style="opacity:.55"') + '><b>' + o.nm + (cur === k && have ? ' (en main)' : '') + '</b><span>' + o.d + (have ? '' : ' <i>À acheter : ' + o.cost + ' ginkgos.</i>') + '</span></button>'; }).join('') + '</div>';
 }
 function openSpade() {
   modal('Aménager : que veux-tu faire ?', mowSheet() + '<h3 style="margin:14px 0 6px">Poser</h3><div class="spadelist">' + SPADE.map((o, k) => '<button type="button" class="spadeopt" data-act="spade-pick" data-k="' + k + '"><b>' + o.nm + '</b><span>' + o.d + '</span></button>').join('') + '</div>' );
@@ -2390,6 +2392,7 @@ document.addEventListener('click', e => {
     case 'hedge-rot': rotSpot(ui.hedgeSel, +a.dataset.d * Math.PI / 180, true); break;
     case 'hedge-orient': ui.hedgeSel = +a.dataset.sp; ui.tool = 'orient'; ui.spade = null; ui.mode = null; $('layer').innerHTML = ''; render(); break;
     case 'spot-del-ask': ui.spotDel = +a.dataset.sp; openSpot(ui.spotDel); break;
+    case 'solar-buy': { const r = G.buySolar(S); if (!r.ok) { toast(r.msg); break; } $('layer').innerHTML = ''; save(); render(); toast('Panneau solaire installé : le rotofil et la tondeuse sont maintenant utilisables.'); break; }
     case 'mow-pick': { const k = a.dataset.k; if (!G.mowToolsOf(S)[k]) { const r = G.buyMowTool(S, k); if (!r.ok) { toast(r.msg); break; } } G.setMowTool(S, k); ui.tool = 'select'; ui.spade = null; $('layer').innerHTML = ''; save(); render(); toast(G.MOWT[k].nm + ' en main : touche une zone où l’herbe a poussé.'); break; }
     case 'spade-pick': ui.hedgeSel = null; ui.spade = SPADE[+a.dataset.k]; ui.tool = 'spade'; ui.mode = null; $('layer').innerHTML = ''; render(); break;
     case 'spot-plant': { const sp = (S.spots || []).find(o => o.id === +a.dataset.sp), p = P[+a.dataset.pid]; if (!sp || !p) break; const ci = spotPickSlot(sp, p); if (ci === undefined) { toast('Aucun emplacement libre pour la strate ' + p.strate.toLowerCase() + ' dans cette ' + (sp.t === 'hedge' ? 'haie (arbustes, arbres et lianes)' : 'guilde') + '.'); break; } const r = G.queuePlant(S, ci, p.id, {}); if (!r.ok) { toast(r.msg); break; } toast('Le jardinier s’en occupe (' + S.pq.length + ' en attente).'); save(); render(); openSpot(sp.id); break; }

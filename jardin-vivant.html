@@ -2743,7 +2743,7 @@ function workXZ() { return [-HW * .4, HH + 8.4]; }
 function ypos(k, dx, dz) { const N = A.walk().N, n = N['y' + k]; if (!n) return null; const q = cr2xz(n.c, n.r); return [q[0] + (dx || 0), q[1] + (dz || 0)]; }
 function syncDecor(S, sk) {
   const tr = S.trees.map((t, k) => t.formed ? (A.G.treeReady(S, k) ? 2 : 1) : 0).join('')+season, lw = [0, 1, 2, 3, 4, 5, 6, 7].map(k => A.G.grassStage(S, k)).join('');
-  const sg = [COLS, ROWS, S.cuves | 0, S.poulailler ? 1 : 0, S.atelier ? 1 : 0, Math.round(S.tank / S.tankMax * 8), Math.round(Math.min(1, (S.waste || 0) / 6) * 6), Math.min(4, Math.floor((S.wood || 0) / 6)), tr, lw, sk, A.walk().N.y0 ? 1 : 0, (S.graze && S.graze.moutons) ? 1 : 0, (S.graze && S.graze.oies) ? 1 : 0, (S.meadow || []).map(m => m ? Math.round(m.fl * 4) : 0).join('')].join('|');
+  const sg = [COLS, ROWS, S.cuves | 0, S.poulailler ? 1 : 0, S.atelier ? 1 : 0, Math.round(S.tank / S.tankMax * 8), Math.round(Math.min(1, (S.waste || 0) / 6) * 6), Math.min(4, Math.floor((S.wood || 0) / 6)), tr, lw, sk, A.walk().N.y0 ? 1 : 0, (S.graze && S.graze.moutons) ? 1 : 0, (S.graze && S.graze.oies) ? 1 : 0, S.solar ? 1 : 0, (S.meadow || []).map(m => m ? Math.round(m.fl * 4) : 0).join('')].join('|');
   if (sg === sigDec) return; sigDec = sg;
   while (gDecor.children.length) gDecor.remove(gDecor.children[0]); pickRoots.length = 0; pickRoots.push(gBeds, gDecor, terrain); rng = rngMaker(4242);
   const add = (o, x, z, ry, pick) => { o.position.set(x, hAt(x, z), z); if (ry) o.rotation.y = ry; if (pick) o.userData.pick = pick; gDecor.add(o); return o; };
@@ -2766,6 +2766,7 @@ function syncDecor(S, sk) {
     /* tondeuse : garée dans l'angle de la prairie, côté jardin */
     if (!mowerO) { mowerO = mowerM(); mowerO.userData.pick = { t: 'deco', k: 'tondeuse' }; gMow.add(mowerO); }
     deco.mowerPark = [x1 - 1.2, z0 - .9]; if (!mowerO.userData.run) { mowerO.position.set(deco.mowerPark[0], hAt(deco.mowerPark[0], deco.mowerPark[1]), deco.mowerPark[1]); mowerO.rotation.y = -.5; }
+    if (S.solar) { if (!solarO) { solarO = solarM(); gMow.add(solarO); } const sx = x1 - 3.2, sz = z0 - .9; solarO.position.set(sx, hAt(sx, sz), sz); solarO.rotation.y = .3; solarO.visible = true; } else if (solarO) solarO.visible = false;
     pickRoots.push(gMow);
     /* brebis */
     const herd = []; if (S.graze) { if (S.graze.moutons) for (let n = 0; n < 4; n++) herd.push('m'); if (S.graze.chevres) for (let n = 0; n < 3; n++) herd.push('c'); if (S.graze.vaches) for (let n = 0; n < 2; n++) herd.push('v'); }
@@ -3067,6 +3068,14 @@ function avoidPlants(px, pz, qx, qz, tx, tz) {
 }
 
 /* ---------- le jardinier tond / cueille dans la prairie (déplacements scénarisés) ---------- */
+function curTool() { const S = A.S(); return S.mowRun || S.mowTool || 'faux'; }
+function solarM() {
+  const g = new T.Group(), pole = new T.Mesh(geo.cyl(.05, .06, .9, 6), L(0x6b6f76)); pole.position.y = .45; g.add(pole);
+  const pn = new T.Mesh(new T.BoxGeometry(1.5, .05, .95), L(0x1f3f7a)); pn.position.y = 1.0; pn.rotation.x = -.6; g.add(pn);
+  const fr = new T.Mesh(new T.BoxGeometry(1.56, .03, 1.01), L(0xc9ced4)); fr.position.y = .985; fr.rotation.x = -.6; g.add(fr);
+  const bt = new T.Mesh(new T.BoxGeometry(.5, .32, .3), L(0x4f8a4f)); bt.position.set(.1, .16, -.45); g.add(bt); return g;
+}
+let solarO = null;
 function scytheM() {
   const g = new T.Group(), wd = L(0x8a6a44), st = L(0xb9c0c6);
   const pole = new T.Mesh(geo.cyl(.022, .026, 1.7, 6), wd); pole.rotation.x = Math.PI / 2 - .62; pole.position.set(0, -.36, .6); g.add(pole);
@@ -3083,7 +3092,7 @@ function rotofilM() {
   g.visible = false; return g;
 }
 function scyTick(obj, u, sc, dt, moving, px, pz) {
-  const tool = (A.S().mowTool === 'rotofil') ? 'rotofil' : 'faux';
+  const tool = (curTool() === 'rotofil') ? 'rotofil' : 'faux';
   if (u.scyT !== tool) { if (u.scy) obj.remove(u.scy); u.scy = tool === 'rotofil' ? rotofilM() : scytheM(); u.scyT = tool; obj.add(u.scy); }
   u.scy.visible = true; u.scy.position.set(.18, .95, .1);
   sc.sp = (sc.sp || 0) + dt * (moving ? 2.3 : 1.1); const sw = Math.sin(sc.sp), cs = Math.cos(sc.sp);
@@ -3102,13 +3111,13 @@ function scArrive(obj, dt) {
   sc.i++; sc.act = null; sc.face = null; const n = sc.wps[sc.i]; if (!n) { scFinish(obj); return; } sc.tx = n.x; sc.tz = n.z; if (u.rt) u.rt = null;
 }
 let fieldBusy = false;
-V.fieldBusy = () => fieldBusy; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.cam = cam;
+V.fieldBusy = () => fieldBusy; V.solarPos = () => solarO && solarO.visible ? [solarO.position.x, solarO.position.z] : null; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.cam = cam;
 V.fieldRun = function (kind, ks, step, done) {
   if (fieldBusy || !gardener || !deco.zone) { ks.forEach(step); done && done(); return; }
   const bw = (2 * HW + 6) / 4, bd = 3.6, wps = [], pk = deco.mowerPark;
   const ctr = k => deco['L' + k];
   if (kind === 'mow') {
-    const sc0 = (A.S().mowTool || 'faux') !== 'tondeuse' || !A.S().mowTools || !A.S().mowTools.tondeuse;
+    const sc0 = curTool() !== 'tondeuse';
     if (sc0) { ks.slice().sort((a, b) => a - b).forEach((k, q) => { const c = ctr(k); if (!c) return; const rows = 3, xa = c[0] - bw / 2 + .9, xb = c[0] + bw / 2 - .9; for (let j = 0; j < rows; j++) { const z = c[1] + (j - 1) * bd * .3, a = j % 2 ? xb : xa, b = j % 2 ? xa : xb; if (j === 0) wps.push({ x: a, z, scy: true }); wps.push({ x: b, z, cb: j === rows - 1 ? () => step(k) : null }); if (j < rows - 1) wps.push({ x: b, z: c[1] + (j - .5) * bd * .3 }); } }); wps.push({ x: ctr(ks[0])[0], z: ctr(ks[0])[1] + bd * .5, scy: false }); }
     else {
     wps.push({ x: pk[0] - .6, z: pk[1] + .9, attach: true });
@@ -3142,7 +3151,7 @@ function moveChar(obj, a, dt, t, kind) {
   if (sc) { sc.t = (sc.t || 0) + dt; if (A.agents.g) A.agents.g.pause = Math.max(A.agents.g.pause || 0, .5); if (sc.t > (sc.lim || 120)) scFinish(obj); else if (dist < .4) scArrive(obj, dt); }
   if (u.sp == null) { u.sp = 0; u.ph = Math.random() * 6; }
   if (!(tn && a.pause > 0) && dist > (tn ? .12 : .3)) {
-    const vmax = (kind === 'g' ? (sc && sc.scy ? (A.S().mowTool === 'rotofil' ? 1.0 : .75) : sc && sc.mow ? .95 : dist > 11 ? 1.75 : 1.15) : .95) * (sc && window.__gspd || 1), brake = Math.min(1, .3 + dist / 1.4); speed = vmax * brake; u.sp += (speed - u.sp) * Math.min(1, dt * (speed > u.sp ? 5 : 9));
+    const vmax = (kind === 'g' ? (sc && sc.scy ? (curTool() === 'rotofil' ? 1.0 : .75) : sc && sc.mow ? .95 : dist > 11 ? 1.75 : 1.15) : .95) * (sc && window.__gspd || 1), brake = Math.min(1, .3 + dist / 1.4); speed = vmax * brake; u.sp += (speed - u.sp) * Math.min(1, dt * (speed > u.sp ? 5 : 9));
     const k0 = u.rt ? u.rt.k : 0, rt0 = u.rt, q0 = sc ? (() => { const d0 = Math.hypot(tx - px, tz - pz) || 1, st = Math.min(d0, Math.max(.25, u.sp) * dt); return [px + (tx - px) / d0 * st, pz + (tz - pz) / d0 * st]; })() : stepAlong(u, px, pz, tx, tz, Math.max(.25, u.sp), dt), q = (kind === 'd' || !AVOID_PLANTS) ? q0 : avoidPlants(px, pz, q0[0], q0[1], tx, tz), mvd = Math.hypot(q[0] - px, q[1] - pz);
     if (mvd > 1e-4) { const dir = Math.atan2(q[0] - px, q[1] - pz); let df = Math.atan2(Math.sin(dir - u.heading), Math.cos(dir - u.heading));
       if (Math.abs(df) > .7) { faceTo(u, dir, dt, 14); if (u.rt === rt0 && u.rt) u.rt.k = k0; u.sp *= .5; }  /* se retourne d'abord : jamais de marche de côté ou à reculons */
@@ -3848,16 +3857,20 @@ function make(P) {
       s.skills = { lv, use, adv: {}, species: sp, seen: o.seen || {} }; s.xp = s.xp || tot * 6; s.ptsSpent = s.ptsSpent || 0; s.pts = s.pts != null ? s.pts : levelOf(s.xp).lvl - 1 + 1; }
     if (Array.isArray(s.family) && s.family.some(f => f.n === 'Julien' || f.n === 'Noé')) s.family = s.family.filter(f => f.n !== 'Julien' && f.n !== 'Noé'); if (!s.outfit) s.outfit = {}; s.outfit = { tenue: s.outfit.tenue || 'auto' }; if (s.wood == null) s.wood = 0; if (!s.cellar) s.cellar = []; if (!s.jobs) s.jobs = []; if (!s.skills.adv) s.skills.adv = {}; if (!s.skills.use) s.skills.use = {}; if (!s.skills.species) s.skills.species = {}; if (s.xp == null) s.xp = 0; if (s.pts == null) s.pts = 0; if (!s.pq) s.pq = []; if (!s.tuto) s.tuto = (s.day > 1 || (s.boosters || 0) > 1 || s.maxPlantings > 6) ? { done: true } : { step: 0 }; if (s.waste == null) { s.waste = 0; s.compostPts = 0; s.compostMade = 0; } Object.keys(SKILLS).forEach(k => { if (skillLevel(s, k) > 0) s.skills.seen[k] = 1; }); if (s.feves == null) s.feves = 15; NEWMATS.forEach(k => { s.mats[k] = s.mats[k] || 0; }); s.cuves = s.cuves || 0; if (s.atelier == null) s.atelier = false; if (s.poulailler == null) { s.poulailler = false; s.poules = 0; s.eggs = 0; s.eggsMade = 0; } if (s.sechoir == null) s.sechoir = false; if (!s.prod) s.prod = []; s.lawn = s.lawn && s.lawn.length === LAWN_N ? s.lawn : Array(LAWN_N).fill(-99); s.trees = Array.isArray(s.trees) ? s.trees.slice(0, TREE_N) : []; while (s.trees.length < TREE_N) s.trees.push({ formed: false, last: -999 }); if (s.boostUntil == null) s.boostUntil = -1; s.mats.trogne = s.mats.trogne || 0; s.mats.canard = s.mats.canard || 0; s.honey = s.honey || 0; return s; }
   /* herbe : hauteur 0..1 par zone, qui repousse selon la saison (migration : déduite de l'ancien minuteur) */
-  const MOWT = { faux: { nm: 'Faux', d: 'Gratuite, silencieuse, lente. Idéale pour le foin et le paillage.', cost: 0 }, rotofil: { nm: 'Rotofil', d: 'Rapide, parfait pour les bords et les herbes hautes.', cost: 25 }, tondeuse: { nm: 'Tondeuse', d: 'La plus rapide : lignes droites et rayures sur la pelouse.', cost: 45 } };
-  function mowToolsOf(s) { if (!s.mowTools) s.mowTools = { faux: true, tondeuse: true }; s.mowTools.faux = true; if (!MOWT[s.mowTool] || !s.mowTools[s.mowTool]) s.mowTool = 'faux'; return s.mowTools; }
-  function buyMowTool(s, k) { const o = MOWT[k]; if (!o) return { ok: false, msg: 'Outil inconnu.' }; mowToolsOf(s); if (s.mowTools[k]) return { ok: true }; if ((s.feves || 0) < o.cost) return { ok: false, msg: 'Il te faut ' + o.cost + ' ginkgos.' }; s.feves -= o.cost; s.mowTools[k] = true; s.mowTool = k; return { ok: true }; }
+  const MOWT = { faux: { nm: 'Faux', d: 'Gratuite, silencieuse, lente. Idéale pour le foin et le paillage.', cost: 0 }, rotofil: { nm: 'Rotofil électrique', d: 'Rapide, parfait pour les bords et les herbes hautes. Alimenté par le panneau solaire.', cost: 25 }, tondeuse: { nm: 'Tondeuse électrique', d: 'La plus rapide : lignes droites et rayures sur la pelouse. Alimentée par le panneau solaire.', cost: 45 } };
+  const MOW_USE = { faux: 0, rotofil: 6, tondeuse: 9 }, SOLAR_COST = 30, SUNF = [.35, .5, .8, 1, 1.2, 1.4, 1.5, 1.4, 1.1, .7, .4, .3];
+  function mowToolsOf(s) { if (!s.mowTools) { s.mowTools = { faux: true, tondeuse: true }; if (!s.solar) { s.solar = true; s.batt = 100; } } s.mowTools.faux = true; if (!MOWT[s.mowTool] || !s.mowTools[s.mowTool]) s.mowTool = 'faux'; return s.mowTools; }
+  function activeMowTool(s, n) { mowToolsOf(s); const t = s.mowTool; if (t === 'faux' || !s.solar) return 'faux'; return (s.batt || 0) >= MOW_USE[t] * (n || 1) ? t : 'faux'; }
+  function buySolar(s) { if (s.solar) return { ok: true }; if ((s.feves || 0) < SOLAR_COST) return { ok: false, msg: 'Il te faut ' + SOLAR_COST + ' ginkgos.' }; s.feves -= SOLAR_COST; s.solar = true; s.batt = 60; return { ok: true }; }
+  function chargeSolar(s) { if (!s.solar) return; const w = s.w || {}, sun = SUNF[dateOf(s.day).m] * ((w.rain || 0) >= 2 ? .4 : 1); s.batt = Math.min(100, Math.round(((s.batt || 0) + 22 * sun) * 10) / 10); }
+  function buyMowTool(s, k) { const o = MOWT[k]; if (!o) return { ok: false, msg: 'Outil inconnu.' }; mowToolsOf(s); if (!s.mowTools[k] && !s.solar) return { ok: false, msg: 'Installe d’abord un panneau solaire : les machines sont électriques.' }; if (s.mowTools[k]) return { ok: true }; if ((s.feves || 0) < o.cost) return { ok: false, msg: 'Il te faut ' + o.cost + ' ginkgos.' }; s.feves -= o.cost; s.mowTools[k] = true; s.mowTool = k; return { ok: true }; }
   function setMowTool(s, k) { if (!mowToolsOf(s)[k]) return false; s.mowTool = k; return true; }
   function grassOf(s, k) { if (!Array.isArray(s.grass)) s.grass = Array.from({ length: LAWN_N }, (_, i) => Math.min(1, Math.max(0, (s.day - (s.lawn[i] == null ? -99 : s.lawn[i])) / LAWN_DAYS))); return s.grass[k] == null ? 1 : s.grass[k]; }
   function grassRate(s) { const m = dateOf(s.day).m, w = s.w || {}; const b = (m >= 2 && m <= 4) ? .13 : (m >= 8 && m <= 10) ? .1 : (m >= 5 && m <= 7) ? .026 : .022; return b * ((w.rain || 0) >= 2 ? 1.4 : 1); }
   function growGrass(s) { grassOf(s, 0); const r = grassRate(s); for (let k = 0; k < LAWN_N; k++) s.grass[k] = r2(Math.min(1, s.grass[k] + r)); }
   function grassStage(s, k) { const g = grassOf(s, k); return g >= .6 ? 2 : g >= .25 ? 1 : 0; }
   function lawnReady(s, k) { return !(s.meadow && s.meadow[k]) && grassOf(s, k) >= (skillLevel(s, 'tonte') >= 4 ? .5 : .6); }
-  function mowLawn(s, k) { if (!lawnReady(s, k)) return false; s.lawn[k] = s.day; s.grass[k] = 0; s.mats.paillage += LAWN_MULCH + Math.max(0, skillLevel(s, 'tonte') - 1); gainSkill(s, 'tonte', 1); bump(s, 'mow'); return true; }
+  function mowLawn(s, k) { if (!lawnReady(s, k)) return false; { const mt = activeMowTool(s, 1); if (mt !== 'faux') s.batt = Math.max(0, Math.round(((s.batt || 0) - MOW_USE[mt]) * 10) / 10); } s.lawn[k] = s.day; s.grass[k] = 0; s.mats.paillage += LAWN_MULCH + Math.max(0, skillLevel(s, 'tonte') - 1); gainSkill(s, 'tonte', 1); bump(s, 'mow'); return true; }
   function treeReady(s, k) { const t = s.trees[k]; return !!(t && t.formed && s.day - t.last >= TREE_DAYS - (skillLevel(s, 'trogne') >= 3 ? 6 : 0)); }
   function trogneReward(s) { const lv = skillLevel(s, 'trogne'), mu = TREE_MULCH + 2 * Math.max(0, lv - 1); s.mats.paillage += mu; const wd = 8 + 3 * Math.max(0, lv - 1); s.wood = r2((s.wood || 0) + wd); s.boostUntil = Math.min(s.day + 60, Math.max(s.boostUntil, s.day) + (lv >= 3 ? 30 : 20)); log(s, 'good', 'Trogne coupée : +' + mu + ' paillage, +' + wd + ' bûches pour la cheminée, les plantes poussent plus vite pendant ' + Math.min(60, s.boostUntil - s.day) + ' jours.'); }
   function formTrogne(s, k) { const t = s.trees[k]; if (!t || t.formed || !(s.mats.trogne > 0 || skillLevel(s, 'trogne') >= 1)) return false; if (s.mats.trogne > 0) s.mats.trogne--; t.formed = true; t.last = s.day; trogneReward(s); gainSkill(s, 'trogne', 2); bump(s, 'trogne'); return true; }
@@ -4318,7 +4331,7 @@ function make(P) {
     const ev = []; if (s.pq && s.pq.length) flushPlantQueue(s);
     if (assist) autoWater(s);
     s.day++; const w = weather(s.day), m = dateOf(s.day).m, tm = (w.tmin + w.tmax) / 2; s.w = w;
-    growGrass(s); grazeLawn(s, ev);
+    growGrass(s); chargeSolar(s); grazeLawn(s, ev);
     s.tank = Math.min(s.tankMax, s.tank + w.rain * 10 * (1 + .3 * (s.cuves || 0)));
     { const rg = (m >= 2 && m <= 7 ? .016 : m >= 8 && m <= 10 ? .006 : .002) * (skillLevel(s, 'herboristerie') >= 2 ? 1.5 : 1); (s.meadow || []).forEach(c => { if (c && c.fl != null && c.fl < 1) c.fl = r2(Math.min(1, c.fl + rg)); }); }
     if (w.tmin < 0) ev.push({ t: 'warn', text: 'Gelée cette nuit (' + String(w.tmin).replace('.', ',') + ' °C).' });
@@ -4943,7 +4956,7 @@ function make(P) {
       s.spots.push({ id: (s.sid = (s.sid || 0) + 1), t: 'guild', n: want, x: ((idx % 4) - 1.5) * 5.2, z: (((idx / 4) | 0) - 1) * 5.2, a: 0, cells: cs }); });
   }
   return { GRAZ, CHEESE, milkInfo, makeCheese, releaseCoop, MACRO, macroPer100, macroGroup, macroStats, balanceOf, spotCands, TF, tfOptions, tfSlots, startJob, jobsReady, collectJobs, useCellar, OUTFIT, dailySeeds, scores, faunaShield, FAUNA, setRhythm(b) { RHYTHM = !!b; }, targetDays, discsOf, spotFx, cleanFurnSpots, adoptLegacy, addSpot, removeSpot, spotOf, cellPos, slotsOf, spotRadius, gkOf, gcells, GW, setGuild(s, k, x, z) { s.free = true; (s.gpos = s.gpos || {})[k] = [x, z]; }, guildEmpty(s, k) { return gcells(k).every(j => !s.grid[j]) && !(s.pq || []).some(q => gkOf(q.i) === k); }, XPM, gainXp, levelOf, xpNeed, xpInfo, skillState, skillUp, advList, advUp, advState, hasAdv, ADV, queuePlant, cancelPlant, finishPlant, flushPlantQueue, plantSpeed, forecastInfo, buildPoulailler, buildGrazer, henInfo, compostInfo, SKILLS, RECIPES, skillLevel, skillList, boutureCheck, bouturer, cutsOf, cutsReady, SEM_MAX, semsOf, semsReady, semisCheck, semer, collectSem, collectSems, collectCut, collectCuts, CUT_DAYS, CUT_MAX, craft, greffeCheck, greffer, takeNotes, SHOP, RECYCLE, shopInfo, shopBuy, shoot, mgToday, mgFinish, mgInfo, quiz, quizInfo, quizResult, pochetteInfo, pochetteBuy, recycleCards, recycleDoubles, recycleValue, hamacOk, useOrtie, usePrele, placeNichoir, useOya, useMycor, useCuve, buildAtelier, installSechoir, useSavoir, preserve, guildPlan, hasGS, isExo, MAT_UNLOCK, guildOf, moveCheck, movePlant, guilds, guildAt, quests, claimQuest, guildeon, P, byName, COLS, ROWS, NCELL, MONTHS, newGame, demo, nextDay, skip, plant, placeTreille, mulch, compost, remove, waterCells, harvest, mow, openBooster, cook, learn, tips,
-    harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, grassOf, grassStage, grassRate, MOWT, mowToolsOf, buyMowTool, setMowTool, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, useCalendar, weather, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
+    harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, grassOf, grassStage, grassRate, MOWT, MOW_USE, SOLAR_COST, activeMowTool, buySolar, mowToolsOf, buyMowTool, setMowTool, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, useCalendar, weather, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
 }
 const api = { make, MONTHS, COLS, ROWS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
@@ -5779,9 +5792,10 @@ function fieldJob(kind, ks) {
 }
 function runField(job) {
   const { kind, ks } = job; let n = 0, kg = 0;
+  if (kind === 'mow') { const at = G.activeMowTool(S, ks.length); if ((S.mowTool || 'faux') !== 'faux' && at === 'faux') toast('Batterie trop faible : le jardinier prend la faux.'); S.mowRun = at; }
   const step = k => { if (kind === 'mow') { if (G.mowLawn(S, k)) n++; } else { const h = G.harvestMeadow(S, k); if (h.ok) { n++; kg += h.kg; } } render(); };
   const done = () => { if (kind === 'mow') toast(n ? 'Herbe tondue : +' + 2 * n + ' paillage.' : 'L’herbe n’est pas encore prête.'); else toast(n ? '+' + Math.round(kg * 1000) + ' g de fleurs comestibles au garde-manger.' : 'Les fleurs repoussent.'); render(); save(); };
-  if (window.V3D && V3D.on && V3D.fieldRun) { toast(kind === 'mow' ? 'Le jardinier prend la tondeuse.' : 'Le jardinier va cueillir les fleurs.'); V3D.fieldRun(kind, ks, step, done); }
+  if (window.V3D && V3D.on && V3D.fieldRun) { toast(kind === 'mow' ? 'Le jardinier prend ' + ({ faux: 'la faux', rotofil: 'le rotofil', tondeuse: 'la tondeuse' }[S.mowRun || 'faux']) + '.' : 'Le jardinier va cueillir les fleurs.'); V3D.fieldRun(kind, ks, step, done); }
   else { ks.forEach(step); done(); }
 }
 /* délais estimés (en secondes) de tout ce qui est en file : sert aux sabliers des icônes */
@@ -6101,7 +6115,8 @@ const SPADE = [
 const spadeName = sp => sp.t === 'guild' ? (sp.n === 3 ? 'Petite guilde' : sp.n === 5 ? 'Guilde moyenne' : 'Grande guilde') : sp.b ? 'Butte potager' : sp.t === 'hedge' ? 'Haie comestible' : 'Plante isolée';
 function mowSheet() {
   const T = G.mowToolsOf(S), cur = S.mowTool || 'faux';
-  return '<h3 style="margin:12px 0 6px">Tondre</h3><p class="note-p">Choisis ton outil, puis touche une zone où l’herbe a poussé : le jardinier se met au travail.</p><div class="spadelist">' + Object.keys(G.MOWT).map(k => { const o = G.MOWT[k], have = T[k]; return '<button type="button" class="spadeopt' + (cur === k && have ? ' on' : '') + '" data-act="mow-pick" data-k="' + k + '"' + (have || (S.feves || 0) >= o.cost ? '' : ' style="opacity:.55"') + '><b>' + o.nm + (cur === k && have ? ' (en main)' : '') + '</b><span>' + o.d + (have ? '' : ' <i>À acheter : ' + o.cost + ' ginkgos.</i>') + '</span></button>'; }).join('') + '</div>';
+  const solar = S.solar ? '<p class="note-p">☀ Panneau solaire installé · batterie <b>' + Math.round(S.batt || 0) + ' %</b>. Elle se recharge au soleil (plus lentement l’hiver et sous la pluie). Toutes les machines sont électriques.</p>' : '<button type="button" class="spadeopt" data-act="solar-buy"' + ((S.feves || 0) >= G.SOLAR_COST ? '' : ' style="opacity:.55"') + '><b>Panneau solaire + batterie</b><span>Indispensable pour le rotofil et la tondeuse : tout est électrique, pas d’essence. <i>À acheter : ' + G.SOLAR_COST + ' ginkgos.</i></span></button>';
+  return '<h3 style="margin:12px 0 6px">Tondre</h3><p class="note-p">Choisis ton outil, puis touche une zone où l’herbe a poussé : le jardinier se met au travail.</p>' + solar + '<div class="spadelist">' + Object.keys(G.MOWT).map(k => { const o = G.MOWT[k], have = T[k]; return '<button type="button" class="spadeopt' + (cur === k && have ? ' on' : '') + '" data-act="mow-pick" data-k="' + k + '"' + (have || (S.feves || 0) >= o.cost ? '' : ' style="opacity:.55"') + '><b>' + o.nm + (cur === k && have ? ' (en main)' : '') + '</b><span>' + o.d + (have ? '' : ' <i>À acheter : ' + o.cost + ' ginkgos.</i>') + '</span></button>'; }).join('') + '</div>';
 }
 function openSpade() {
   modal('Aménager : que veux-tu faire ?', mowSheet() + '<h3 style="margin:14px 0 6px">Poser</h3><div class="spadelist">' + SPADE.map((o, k) => '<button type="button" class="spadeopt" data-act="spade-pick" data-k="' + k + '"><b>' + o.nm + '</b><span>' + o.d + '</span></button>').join('') + '</div>' );
@@ -7343,6 +7358,7 @@ document.addEventListener('click', e => {
     case 'hedge-rot': rotSpot(ui.hedgeSel, +a.dataset.d * Math.PI / 180, true); break;
     case 'hedge-orient': ui.hedgeSel = +a.dataset.sp; ui.tool = 'orient'; ui.spade = null; ui.mode = null; $('layer').innerHTML = ''; render(); break;
     case 'spot-del-ask': ui.spotDel = +a.dataset.sp; openSpot(ui.spotDel); break;
+    case 'solar-buy': { const r = G.buySolar(S); if (!r.ok) { toast(r.msg); break; } $('layer').innerHTML = ''; save(); render(); toast('Panneau solaire installé : le rotofil et la tondeuse sont maintenant utilisables.'); break; }
     case 'mow-pick': { const k = a.dataset.k; if (!G.mowToolsOf(S)[k]) { const r = G.buyMowTool(S, k); if (!r.ok) { toast(r.msg); break; } } G.setMowTool(S, k); ui.tool = 'select'; ui.spade = null; $('layer').innerHTML = ''; save(); render(); toast(G.MOWT[k].nm + ' en main : touche une zone où l’herbe a poussé.'); break; }
     case 'spade-pick': ui.hedgeSel = null; ui.spade = SPADE[+a.dataset.k]; ui.tool = 'spade'; ui.mode = null; $('layer').innerHTML = ''; render(); break;
     case 'spot-plant': { const sp = (S.spots || []).find(o => o.id === +a.dataset.sp), p = P[+a.dataset.pid]; if (!sp || !p) break; const ci = spotPickSlot(sp, p); if (ci === undefined) { toast('Aucun emplacement libre pour la strate ' + p.strate.toLowerCase() + ' dans cette ' + (sp.t === 'hedge' ? 'haie (arbustes, arbres et lianes)' : 'guilde') + '.'); break; } const r = G.queuePlant(S, ci, p.id, {}); if (!r.ok) { toast(r.msg); break; } toast('Le jardinier s’en occupe (' + S.pq.length + ' en attente).'); save(); render(); openSpot(sp.id); break; }

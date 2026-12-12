@@ -1887,7 +1887,7 @@ function workXZ() { return [-HW * .4, HH + 8.4]; }
 function ypos(k, dx, dz) { const N = A.walk().N, n = N['y' + k]; if (!n) return null; const q = cr2xz(n.c, n.r); return [q[0] + (dx || 0), q[1] + (dz || 0)]; }
 function syncDecor(S, sk) {
   const tr = S.trees.map((t, k) => t.formed ? (A.G.treeReady(S, k) ? 2 : 1) : 0).join('')+season, lw = [0, 1, 2, 3, 4, 5, 6, 7].map(k => A.G.grassStage(S, k)).join('');
-  const sg = [COLS, ROWS, S.cuves | 0, S.poulailler ? 1 : 0, S.atelier ? 1 : 0, Math.round(S.tank / S.tankMax * 8), Math.round(Math.min(1, (S.waste || 0) / 6) * 6), Math.min(4, Math.floor((S.wood || 0) / 6)), tr, lw, sk, A.walk().N.y0 ? 1 : 0, (S.graze && S.graze.moutons) ? 1 : 0, (S.graze && S.graze.oies) ? 1 : 0, (S.meadow || []).map(m => m ? Math.round(m.fl * 4) : 0).join('')].join('|');
+  const sg = [COLS, ROWS, S.cuves | 0, S.poulailler ? 1 : 0, S.atelier ? 1 : 0, Math.round(S.tank / S.tankMax * 8), Math.round(Math.min(1, (S.waste || 0) / 6) * 6), Math.min(4, Math.floor((S.wood || 0) / 6)), tr, lw, sk, A.walk().N.y0 ? 1 : 0, (S.graze && S.graze.moutons) ? 1 : 0, (S.graze && S.graze.oies) ? 1 : 0, S.solar ? 1 : 0, (S.meadow || []).map(m => m ? Math.round(m.fl * 4) : 0).join('')].join('|');
   if (sg === sigDec) return; sigDec = sg;
   while (gDecor.children.length) gDecor.remove(gDecor.children[0]); pickRoots.length = 0; pickRoots.push(gBeds, gDecor, terrain); rng = rngMaker(4242);
   const add = (o, x, z, ry, pick) => { o.position.set(x, hAt(x, z), z); if (ry) o.rotation.y = ry; if (pick) o.userData.pick = pick; gDecor.add(o); return o; };
@@ -1910,6 +1910,7 @@ function syncDecor(S, sk) {
     /* tondeuse : garée dans l'angle de la prairie, côté jardin */
     if (!mowerO) { mowerO = mowerM(); mowerO.userData.pick = { t: 'deco', k: 'tondeuse' }; gMow.add(mowerO); }
     deco.mowerPark = [x1 - 1.2, z0 - .9]; if (!mowerO.userData.run) { mowerO.position.set(deco.mowerPark[0], hAt(deco.mowerPark[0], deco.mowerPark[1]), deco.mowerPark[1]); mowerO.rotation.y = -.5; }
+    if (S.solar) { if (!solarO) { solarO = solarM(); gMow.add(solarO); } const sx = x1 - 3.2, sz = z0 - .9; solarO.position.set(sx, hAt(sx, sz), sz); solarO.rotation.y = .3; solarO.visible = true; } else if (solarO) solarO.visible = false;
     pickRoots.push(gMow);
     /* brebis */
     const herd = []; if (S.graze) { if (S.graze.moutons) for (let n = 0; n < 4; n++) herd.push('m'); if (S.graze.chevres) for (let n = 0; n < 3; n++) herd.push('c'); if (S.graze.vaches) for (let n = 0; n < 2; n++) herd.push('v'); }
@@ -2211,6 +2212,14 @@ function avoidPlants(px, pz, qx, qz, tx, tz) {
 }
 
 /* ---------- le jardinier tond / cueille dans la prairie (déplacements scénarisés) ---------- */
+function curTool() { const S = A.S(); return S.mowRun || S.mowTool || 'faux'; }
+function solarM() {
+  const g = new T.Group(), pole = new T.Mesh(geo.cyl(.05, .06, .9, 6), L(0x6b6f76)); pole.position.y = .45; g.add(pole);
+  const pn = new T.Mesh(new T.BoxGeometry(1.5, .05, .95), L(0x1f3f7a)); pn.position.y = 1.0; pn.rotation.x = -.6; g.add(pn);
+  const fr = new T.Mesh(new T.BoxGeometry(1.56, .03, 1.01), L(0xc9ced4)); fr.position.y = .985; fr.rotation.x = -.6; g.add(fr);
+  const bt = new T.Mesh(new T.BoxGeometry(.5, .32, .3), L(0x4f8a4f)); bt.position.set(.1, .16, -.45); g.add(bt); return g;
+}
+let solarO = null;
 function scytheM() {
   const g = new T.Group(), wd = L(0x8a6a44), st = L(0xb9c0c6);
   const pole = new T.Mesh(geo.cyl(.022, .026, 1.7, 6), wd); pole.rotation.x = Math.PI / 2 - .62; pole.position.set(0, -.36, .6); g.add(pole);
@@ -2227,7 +2236,7 @@ function rotofilM() {
   g.visible = false; return g;
 }
 function scyTick(obj, u, sc, dt, moving, px, pz) {
-  const tool = (A.S().mowTool === 'rotofil') ? 'rotofil' : 'faux';
+  const tool = (curTool() === 'rotofil') ? 'rotofil' : 'faux';
   if (u.scyT !== tool) { if (u.scy) obj.remove(u.scy); u.scy = tool === 'rotofil' ? rotofilM() : scytheM(); u.scyT = tool; obj.add(u.scy); }
   u.scy.visible = true; u.scy.position.set(.18, .95, .1);
   sc.sp = (sc.sp || 0) + dt * (moving ? 2.3 : 1.1); const sw = Math.sin(sc.sp), cs = Math.cos(sc.sp);
@@ -2246,13 +2255,13 @@ function scArrive(obj, dt) {
   sc.i++; sc.act = null; sc.face = null; const n = sc.wps[sc.i]; if (!n) { scFinish(obj); return; } sc.tx = n.x; sc.tz = n.z; if (u.rt) u.rt = null;
 }
 let fieldBusy = false;
-V.fieldBusy = () => fieldBusy; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.cam = cam;
+V.fieldBusy = () => fieldBusy; V.solarPos = () => solarO && solarO.visible ? [solarO.position.x, solarO.position.z] : null; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.cam = cam;
 V.fieldRun = function (kind, ks, step, done) {
   if (fieldBusy || !gardener || !deco.zone) { ks.forEach(step); done && done(); return; }
   const bw = (2 * HW + 6) / 4, bd = 3.6, wps = [], pk = deco.mowerPark;
   const ctr = k => deco['L' + k];
   if (kind === 'mow') {
-    const sc0 = (A.S().mowTool || 'faux') !== 'tondeuse' || !A.S().mowTools || !A.S().mowTools.tondeuse;
+    const sc0 = curTool() !== 'tondeuse';
     if (sc0) { ks.slice().sort((a, b) => a - b).forEach((k, q) => { const c = ctr(k); if (!c) return; const rows = 3, xa = c[0] - bw / 2 + .9, xb = c[0] + bw / 2 - .9; for (let j = 0; j < rows; j++) { const z = c[1] + (j - 1) * bd * .3, a = j % 2 ? xb : xa, b = j % 2 ? xa : xb; if (j === 0) wps.push({ x: a, z, scy: true }); wps.push({ x: b, z, cb: j === rows - 1 ? () => step(k) : null }); if (j < rows - 1) wps.push({ x: b, z: c[1] + (j - .5) * bd * .3 }); } }); wps.push({ x: ctr(ks[0])[0], z: ctr(ks[0])[1] + bd * .5, scy: false }); }
     else {
     wps.push({ x: pk[0] - .6, z: pk[1] + .9, attach: true });
@@ -2286,7 +2295,7 @@ function moveChar(obj, a, dt, t, kind) {
   if (sc) { sc.t = (sc.t || 0) + dt; if (A.agents.g) A.agents.g.pause = Math.max(A.agents.g.pause || 0, .5); if (sc.t > (sc.lim || 120)) scFinish(obj); else if (dist < .4) scArrive(obj, dt); }
   if (u.sp == null) { u.sp = 0; u.ph = Math.random() * 6; }
   if (!(tn && a.pause > 0) && dist > (tn ? .12 : .3)) {
-    const vmax = (kind === 'g' ? (sc && sc.scy ? (A.S().mowTool === 'rotofil' ? 1.0 : .75) : sc && sc.mow ? .95 : dist > 11 ? 1.75 : 1.15) : .95) * (sc && window.__gspd || 1), brake = Math.min(1, .3 + dist / 1.4); speed = vmax * brake; u.sp += (speed - u.sp) * Math.min(1, dt * (speed > u.sp ? 5 : 9));
+    const vmax = (kind === 'g' ? (sc && sc.scy ? (curTool() === 'rotofil' ? 1.0 : .75) : sc && sc.mow ? .95 : dist > 11 ? 1.75 : 1.15) : .95) * (sc && window.__gspd || 1), brake = Math.min(1, .3 + dist / 1.4); speed = vmax * brake; u.sp += (speed - u.sp) * Math.min(1, dt * (speed > u.sp ? 5 : 9));
     const k0 = u.rt ? u.rt.k : 0, rt0 = u.rt, q0 = sc ? (() => { const d0 = Math.hypot(tx - px, tz - pz) || 1, st = Math.min(d0, Math.max(.25, u.sp) * dt); return [px + (tx - px) / d0 * st, pz + (tz - pz) / d0 * st]; })() : stepAlong(u, px, pz, tx, tz, Math.max(.25, u.sp), dt), q = (kind === 'd' || !AVOID_PLANTS) ? q0 : avoidPlants(px, pz, q0[0], q0[1], tx, tz), mvd = Math.hypot(q[0] - px, q[1] - pz);
     if (mvd > 1e-4) { const dir = Math.atan2(q[0] - px, q[1] - pz); let df = Math.atan2(Math.sin(dir - u.heading), Math.cos(dir - u.heading));
       if (Math.abs(df) > .7) { faceTo(u, dir, dt, 14); if (u.rt === rt0 && u.rt) u.rt.k = k0; u.sp *= .5; }  /* se retourne d'abord : jamais de marche de côté ou à reculons */

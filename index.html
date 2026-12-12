@@ -4399,7 +4399,7 @@ function make(P) {
   }
 
   // ----- scores du jardin (classement) : biodiversité, récolte, esthétique, chacun sur 100 -----
-  const SC_KCAL = 60000; // kcal produites sur 14 jours (une saison) pour 100 points
+  const SC_KCAL = 56000; // kcal produites sur 28 jours (deux saisons) pour 100 points
   /* ---------- score d'harmonie de la parcelle : équilibre comestible / guildes / mare / ruche / canards / beauté. 100 % = famille contente. ---------- */
   const HARM_T = { guildes: [1, 2, 2, 3, 4], mare: [1, 1, 1, 1, 2], canards: [0, 0, 1, 1, 2], ruche: [0, 1, 1, 1, 2] };
   const HARM_W = { comestible: 30, guildes: 20, mare: 12, ruche: 12, canards: 11, esthetique: 15 };
@@ -4420,7 +4420,7 @@ function make(P) {
     const st = stats(s), f = s.grid.filter(Boolean), pl = f.filter(c => !c.treille && P[c.pid]);
     const nF = Object.keys(s.fauna || {}).length;
     const bio = clamp(st.biodiv * .7 + nF / FAUNA.length * 100 * .3, 0, 100);
-    const kcal30 = (s.prod || []).filter(e => s.day - e.day <= 14).reduce((a, e) => a + e.kcal, 0);
+    const kcal30 = (s.prod || []).filter(e => s.day - e.day <= 28).reduce((a, e) => a + e.kcal, 0);
     const rec = clamp(kcal30 / SC_KCAL * 100, 0, 100);
     const fl = new Set(pl.filter(c => P[c.pid].tags.includes('mellifere')).map(c => c.pid)).size, colr = new Set(pl.map(c => P[c.pid].col)).size;
     const furn = new Set(f.filter(c => c.treille && c.furn).map(c => c.furn)).size + pl.filter(c => c.nichoir).length * .5 + Math.min(4, pl.filter(c => c.mulch).length * .25);

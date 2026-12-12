@@ -750,12 +750,12 @@ const rigMat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSid
 const _qa = new T.Quaternion(), _qb = new T.Quaternion(), _qc = new T.Quaternion(), _v3 = new T.Vector3(), _ax = new T.Vector3(1, 0, 0);
 function humanR(key, fb) {
   const g = new T.Group(), variants = {}, mk = (id, dd, vis) => {
-    const root = new T.Group(); g.add(root);
+    const root = new T.Group(); /* attaché APRÈS le calcul du squelette : sinon la pose de liaison inclut la position du jardinier (tenue créée en cours de jeu = corps étiré) */
     const bones = dd.bones.map(b => { const o = new T.Bone(); o.name = b[0]; o.position.set(b[2], b[3], b[4]); o.quaternion.set(b[5], b[6], b[7], b[8]); o.scale.set(b[9], b[10], b[11]); return o; });
     dd.bones.forEach((b, i) => { if (b[1] >= 0) bones[b[1]].add(bones[i]); else root.add(bones[i]); });
     root.updateMatrixWorld(true);
     const skel = new T.Skeleton(bones), mesh = new T.SkinnedMesh(dd.geom, rigMat); mesh.frustumCulled = false; mesh.castShadow = true; root.add(mesh); mesh.bind(skel, new T.Matrix4());
-    root.visible = vis; return { root, bones, dd };
+    g.add(root); root.visible = vis; return { root, bones, dd };
   };
   const dummy = () => new T.Group();
   const u = g.userData = { rig: true, body: dummy(), head: dummy(), legL: dummy(), legR: dummy(), armL: dummy(), armR: dummy(), heading: 0, lx: Math.random() * 6, lz: 0, rzL: 0, rzR: 0, model: '', tw: 0, ti: Math.random() * 5, ov: { aR: 0, aL: 0, bd: 0 }, wq: null };

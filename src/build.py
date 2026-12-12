@@ -13,6 +13,7 @@ herb = json.load(open(D('herbier.json'), encoding='utf-8'))
 pj = json.dumps(plants, ensure_ascii=False, separators=(',', ':'))
 hj = json.dumps(herb, ensure_ascii=False, separators=(',', ':'))
 t = t.replace('/*__PLANTS__*/', pj).replace('/*__HERB__*/', hj).replace('/*__ENGINE__*/', rd(S('engine.js'))).replace('/*__V3D__*/', rd(S('view3d.js'))).replace('/*__UI__*/', rd(S('ui.js')))
+t = t.replace('/*__SK__*/{}', json.dumps(json.load(open(D('sk.json'))), separators=(',', ':')) if os.path.exists(D('sk.json')) else '{}')
 t = t.replace('/*__TREES__*/{}', json.dumps(json.load(open(D('arbres.json'))), separators=(',', ':')))
 if os.path.exists(D('guildeon3d.json')): t = t.replace('/*__GUIL3D__*/null', json.dumps(json.load(open(D('guildeon3d.json'))), separators=(',', ':')))
 spr = {f[:-5]: 'data:image/webp;base64,' + base64.b64encode(open(S('spr/' + f), 'rb').read()).decode() for f in sorted(os.listdir(S('spr'))) if f.endswith('.webp')}

@@ -1677,6 +1677,33 @@ function gaBuild(k, body, hd, tailComp) {
   let tail = null; if (P[6]) { tail = mk(6); if (tailComp) { const me = tail.children[0]; me.rotation.x = tailComp; } body.add(tail); }
   return { legs, head, tail };
 }
+
+/* ===== animaux squelettés : maillage unique + poses précalculées (morph targets) ===== */
+const SKD = /*__SK__*/{}, SKC = {};
+function skGeo(k) {
+  if (SKC[k]) return SKC[k]; const d = SKD[k]; if (!d) return null; const m = d.m, bin = atob(d.b), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const nV = m.nV, nF = m.nF, nT = m.nT, buf = u8.buffer; let off = 0;
+  const base = new Int16Array(buf, 0, nV * 3); off = nV * 6; const colOff = off, colLen = nV * 3; off += colLen + (colLen % 2); const idx = new Uint16Array(buf, off, nF * 3); off += nF * 6; off += (4 - off % 4) % 4;
+  const del = new Int8Array(buf, off, nT * nV * 3), pos = new Float32Array(nV * 3), col = new Float32Array(nV * 3);
+  for (let i = 0; i < nV * 3; i++) { pos[i] = base[i] * m.sc; col[i] = u8[colOff + i] / 255; }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setIndex(new T.BufferAttribute(idx, 1)); g.computeVertexNormals();
+  g.morphAttributes.position = []; for (let f = 0; f < nT; f++) { const a = new Float32Array(nV * 3), o = f * nV * 3; for (let i = 0; i < nV * 3; i++) a[i] = pos[i] + del[o + i] * m.dsc; g.morphAttributes.position.push(new T.BufferAttribute(a, 3)); }
+  return SKC[k] = { g, m };
+}
+let skMat = null;
+function skBuild(k) {
+  const q = skGeo(k); if (!q) return null; if (!skMat) { skMat = new T.MeshLambertMaterial({ vertexColors: true, morphTargets: true }); }
+  const me = new T.Mesh(q.g, skMat); me.castShadow = true; me.frustumCulled = false;
+  return { mesh: me, m: q.m, cur: 'idle', prev: null, ph: Math.random(), pph: 0, fade: 0 };
+}
+function skStep(s, want, rate, dt) {
+  const A = s.m.an; if (!A[want]) want = 'idle';
+  if (s.cur !== want) { s.prev = s.cur; s.pph = s.ph; s.fade = 1; s.cur = want; const loco = n => A[n] && A[n][2] > 0; if (!(loco(s.prev) && loco(want))) s.ph = 0; }
+  s.ph = (s.ph + rate * dt) % 1; if (s.fade > 0) { s.pph = (s.pph + rate * dt) % 1; s.fade = Math.max(0, s.fade - dt * 6); }
+  const inf = s.mesh.morphTargetInfluences; inf.fill(0);
+  const add = (n, ph, w) => { const a = A[n], f = ph * a[1], i0 = Math.floor(f) % a[1], i1 = (i0 + 1) % a[1], fr = f - Math.floor(f); inf[a[0] + i0] += w * (1 - fr); inf[a[0] + i1] += w * fr; };
+  add(s.cur, s.ph, 1 - s.fade); if (s.fade > 0 && s.prev) add(s.prev, s.pph, s.fade);
+}
 let gWild = null, wild = null, wilds = [], wildSig = '';
 function mkWild(k) {
   const g = new T.Group(), body = new T.Group(); g.add(body); const legs = [], head = new T.Group(); let tail = null, sp = 1.5;
@@ -1684,7 +1711,9 @@ function mkWild(k) {
   const eyes = (hd, x, y, z, r) => [-1, 1].forEach(s => { hd.add(mesh(geo.ico(r, 1), L(0x0e0b09), s * x, y, z, false)); hd.add(mesh(geo.ico(r * .35, 0), L(0xffffff), s * x + s * r * .1, y + r * .35, z + r * .5, false)); });
   const hoof = (l, h, r, col) => l.add(mesh(geo.cyl(r * 1.15, r * 1.3, h * .14, 5), L(col), 0, -h + h * .07, 0, false));
   const blob2 = (r, col, x, y, z, sx, sy, sz) => { const m = mesh(geo.ico(r, 2), L(col), x, y, z); m.scale.set(sx, sy, sz); body.add(m); return m; };
-  if (DC['an_' + k]) { sp = { chevreuil: 1.7, sanglier: 1.3, renard: 1.9, belette: 2.1, herisson: .9 }[k] || 1.5; const am = dcMesh('an_' + k, dcSolidMat); am.castShadow = true; body.add(am); head.position.set(0, .3, .3); body.add(head); }
+  const skb = skBuild(k);
+  if (skb) { body.add(skb.mesh); sp = { renard: 1.9 }[k] || 1.5; head.position.set(0, .3, .3); body.add(head); }
+  else if (DC['an_' + k]) { sp = { chevreuil: 1.7, sanglier: 1.3, renard: 1.9, belette: 2.1, herisson: .9 }[k] || 1.5; const am = dcMesh('an_' + k, dcSolidMat); am.castShadow = true; body.add(am); head.position.set(0, .3, .3); body.add(head); }
   else if (GA[k]) { const r = gaBuild(k, body, head); r.legs.forEach(l => legs.push(l)); tail = r.tail; sp = { chevreuil: 1.7, sanglier: 1.3, renard: 1.9, belette: 2.1 }[k] || 1.5; }
   else if (k === 'chevreuil') {
     sp = 1.7; blob2(.4, 0xb07a4a, 0, .88, 0, .78, .72, 1.55); blob2(.28, 0xe9dcc4, 0, .72, .12, .8, .5, 1.3);
@@ -1718,7 +1747,7 @@ function mkWild(k) {
     sp = 1; const hg = hhGeo(); const hm = new T.Mesh(hg, hhMat); hm.scale.setScalar(.45); hm.castShadow = true; body.add(hm); head.position.set(0, .1, .22); body.add(head);
   }
   const sh = new T.Mesh(new T.CircleGeometry(.5, 16), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .22, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = .02; sh.scale.set({ chevreuil: .9, sanglier: .9, renard: .5, belette: .25, herisson: .3 }[k] || .5, { chevreuil: 1.8, sanglier: 1.7, renard: 1.5, belette: 1.4, herisson: 1 }[k] || 1, 1); sh.scale.z = 1; g.add(sh);
-  g.userData = { body, legs, head, tail, sp, heading: 0, lx: 0, lz: 0, ears: [] }; g.traverse(o => { if (o.isMesh && o !== sh) o.castShadow = true; }); return g;
+  g.userData = { body, legs, head, tail, sp, heading: 0, lx: 0, lz: 0, ears: [], sk: skb, v: 0 }; g.traverse(o => { if (o.isMesh && o !== sh) o.castShadow = true; }); return g;
 }
 function syncWild(S) {
   if (!gWild) { gWild = new T.Group(); scene.add(gWild); if (pickRoots.indexOf(gWild) < 0) pickRoots.push(gWild); }
@@ -1751,8 +1780,35 @@ function ambTick(t, dt) {
   }
   ambs.forEach(a => wildOne(a, t, dt)); ambs = ambs.filter(a => { if (a.st === 'gone') { gVis.remove(a.g); return false; } return true; });
 }
+function wildSk(wild, t, dt) {
+  const S = A.S(), w = (S.wilds || [])[wild.i], g = wild.g, u = g.userData, sk = u.sk, an = sk.m.an, scl = g.scale.x;
+  if (w && w.scared && wild.st !== 'flee' && wild.st !== 'gone') { wild.st = 'flee'; wild.tg = [[wild.ex * 1.3, wild.ez * 1.3]]; wild.ti = 0; }
+  if (wild.st === 'gone') { g.visible = false; return; }
+  const vw = an.walk[2] * scl * 1.3, vt = an.trot[2] * scl * 2.0, vr = an.run[2] * scl * 2.8, flee = wild.st === 'flee';
+  const tgp = wild.tg[wild.ti], px = g.position.x, pz = g.position.z, d = Math.hypot(tgp[0] - px, tgp[1] - pz);
+  let vtar = 0, idle = 'idle';
+  if (wild.st === 'graze') {
+    wild.wait -= dt; wild.alertT = (wild.alertT || 0) - dt;
+    if (wild.alertT <= 0 && Math.random() < dt * .3) wild.alertT = 1.6 + Math.random() * 1.6;
+    idle = wild.alertT > 0 ? 'alert' : (wild.sniff ? 'graze' : 'idle');
+    if (wild.wait <= 0) { wild.st = 'go'; wild.ti = (wild.ti + 1) % wild.tg.length; wild.trot = Math.random() < .3; }
+  } else if (d > .35) {
+    let df = Math.atan2(tgp[0] - px, tgp[1] - pz) - u.heading; df = Math.atan2(Math.sin(df), Math.cos(df));
+    const rate = flee ? 6 : 2.4; u.heading += Math.max(-rate * dt, Math.min(rate * dt, df));
+    vtar = flee ? vr : (wild.trot ? vt : vw); vtar *= Math.max(.15, Math.cos(Math.min(1.4, Math.abs(df)))); vtar = Math.min(vtar, .5 + d * .9);
+  } else if (flee || (wild.leaveAt != null && wild.ti >= wild.leaveAt)) wild.st = 'gone';
+  else { wild.st = 'graze'; wild.wait = 5 + Math.random() * 4; wild.sniff = Math.random() < .6; wild.alertT = 0; }
+  const acc = vtar > u.v ? (flee ? 7 : 2.2) : 4.5; u.v += Math.max(-acc * dt, Math.min(acc * dt, vtar - u.v)); if (u.v < .02 && vtar === 0) u.v = 0;
+  if (u.v > .01) { const nx = px + Math.sin(u.heading) * u.v * dt, nz = pz + Math.cos(u.heading) * u.v * dt; g.position.set(nx, hAt(nx, nz), nz); }
+  g.rotation.y = u.heading;
+  let name = idle, rate = 1.1;
+  if (u.v > .12) { name = u.v < vw * 1.3 ? 'walk' : u.v < vt * 1.25 ? 'trot' : 'run'; rate = Math.max(.4, Math.min(3.4, u.v / (an[name][2] * scl))); }
+  else if (idle === 'graze') rate = .9;
+  skStep(sk, name, rate, dt);
+}
 function wildOne(wild, t, dt) {
   const S = A.S(), w = (S.wilds || [])[wild.i], u = wild.g.userData, g = wild.g;
+  if (u.sk) return wildSk(wild, t, dt);
   if (w && w.scared && wild.st !== 'flee' && wild.st !== 'gone') { wild.st = 'flee'; wild.tg = [[wild.ex * 1.3, wild.ez * 1.3]]; wild.ti = 0; }
   if (wild.st === 'gone') { g.visible = false; return; }
   const tgp = wild.tg[wild.ti], px = g.position.x, pz = g.position.z, d = Math.hypot(tgp[0] - px, tgp[1] - pz), flee = wild.st === 'flee', sp = u.sp * (flee ? 3 : 1);
@@ -2255,7 +2311,7 @@ function scArrive(obj, dt) {
   sc.i++; sc.act = null; sc.face = null; const n = sc.wps[sc.i]; if (!n) { scFinish(obj); return; } sc.tx = n.x; sc.tz = n.z; if (u.rt) u.rt = null;
 }
 let fieldBusy = false;
-V.fieldBusy = () => fieldBusy; V.solarPos = () => solarO && solarO.visible ? [solarO.position.x, solarO.position.z] : null; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.cam = cam;
+V.fieldBusy = () => fieldBusy; V.wpos = () => wilds[0] && wilds[0].g.visible ? [wilds[0].g.position.x, wilds[0].g.position.z, wilds[0].st, +wilds[0].g.userData.v.toFixed(2), wilds[0].g.userData.sk && wilds[0].g.userData.sk.cur] : null; V.solarPos = () => solarO && solarO.visible ? [solarO.position.x, solarO.position.z] : null; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.cam = cam;
 V.fieldRun = function (kind, ks, step, done) {
   if (fieldBusy || !gardener || !deco.zone) { ks.forEach(step); done && done(); return; }
   const bw = (2 * HW + 6) / 4, bd = 3.6, wps = [], pk = deco.mowerPark;

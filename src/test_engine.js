@@ -2,6 +2,7 @@ const fs = require('fs');
 const E = require('./engine.js');
 const P = JSON.parse(fs.readFileSync('./plants2.json', 'utf8'));
 const G = E.make(P);
+const NG0 = G.newGame; G.newGame = () => { const q = NG0(); q.ggAll = true; return q; };
 let fails = 0;
 const ok = (c, m) => { if (!c) { fails++; console.log('ECHEC:', m); } else console.log('ok  :', m); };
 
@@ -32,7 +33,7 @@ for (let d = 0; d < 365; d++) {
   if (G.boosterReady(s2)) {
     G.openBooster(s2);
     // planter toutes les cartes semables (l’herbe haute doit d’abord être fauchée)
-    for (let k = 0; k < 8; k++) if (G.lawnReady(s2, k)) G.mowLawn(s2, k);
+    for (let bx = 0; bx < 8; bx++) for (let by = 0; by < 7; by++) G.mowBlock(s2, bx + ',' + by);
     for (const pid of Object.keys(s2.cards).map(Number)) {
       while (s2.cards[pid] > 0) {
         const i = s2.grid.findIndex(c => !c); if (i < 0) break;
@@ -316,7 +317,7 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
 }
 
 
-{ const sg = G.newGame(); const pc = G.P.find(p => p.id < 51 && G.sowable(p, G.dateOf(sg.day).m) && p.strate !== 'Arbre' && p.strate !== 'Grimpante'); sg.cards[pc.id] = 2; const ci = sg.grid.findIndex((c, i) => !c && G.isActive(sg, i)), zz = Math.floor((ci % 16) / 2); sg.grass[zz] = 1; const r1 = G.plant(sg, ci, pc.id); ok(!r1.ok && /herbe/.test(r1.msg), 'herbe haute : plantation refusée'); sg.grass[zz] = 0; const r2 = G.plant(sg, ci, pc.id); ok(r2.ok, 'herbe fauchée : plantation acceptée'); }
+{ const sg = NG0(); const pc = G.P.find(p => p.id < 51 && G.sowable(p, G.dateOf(sg.day).m) && p.strate !== 'Arbre' && p.strate !== 'Grimpante'); sg.cards[pc.id] = 2; const ci = sg.grid.findIndex((c, i) => !c && G.isActive(sg, i)); const r1 = G.plant(sg, ci, pc.id); ok(!r1.ok && /herbe/.test(r1.msg), 'herbe haute au départ : plantation refusée'); const b = G.blockOf(ci); ok(G.blockTall(sg, b), 'bloc haut au départ'); ok(G.mowBlock(sg, b), 'faux : bloc fauché'); ok(!G.mowBlock(sg, b), 'bloc déjà fauché'); const r2 = G.plant(sg, ci, pc.id); ok(r2.ok, 'bloc fauché : plantation acceptée'); }
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);
 

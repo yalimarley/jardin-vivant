@@ -1536,10 +1536,10 @@ function borderTree(t, ready) {
   } else { const m = dcMesh('chene', new T.MeshLambertMaterial({ vertexColors: true, color: SEA[season] || 0xffffff })); m.scale.setScalar(.55); g.add(m); }
   return g;
 }
-function lawnPatch(ready, k, bw, bd, mead) {
+function lawnPatch(ready, k, bw, bd, mead, dens) {
   /* un morceau du grand pré : herbe haute / foin si prête à tondre, ras sinon */
   const stg = ready === true ? 2 : ready === false ? 0 : ready | 0, mid = stg === 1; ready = stg === 2;
-  const mw = mead != null, g = new T.Group(), r = rngMaker(k * 131 + 17), n = mw ? 1100 : ready ? 900 : mid ? 700 : 520, pos = [], col = [], cc = new T.Color();
+  const mw = mead != null, g = new T.Group(), r = rngMaker(k * 131 + 17), n = Math.round((mw ? 1100 : ready ? 900 : mid ? 700 : 520) * (dens || 1)), pos = [], col = [], cc = new T.Color();
   const WN = season === 'winter', lo = WN ? [0x8f8460, 0x9b9068, 0x7d7352] : ready ? [0x5f9a3a, 0x6fae44, 0x7bb54a] : [0x78b04a, 0x86bc55, 0x91c45e], hi = WN ? [0xe9eef0, 0xd8d6bc, 0xc9bf94, 0xf2f5f6] : ready ? [0xc9c36a, 0xb7c35a, 0x9cc65a, 0xd9cf7a] : [0x8fc65a, 0x9ccf65, 0xa6d46c];
   for (let i = 0; i < n; i++) {
     const x = (r() - .5) * bw, z = (r() - .5) * bd, h = (mw ? .4 + r() * .5 : ready ? .55 + r() * .55 : mid ? .28 + r() * .2 : .12 + r() * .1) * (WN ? .55 : 1), w = ready || mw ? .1 : mid ? .085 : .07, a = r() * 6.28, lx = (r() - .5) * (ready || mw ? .5 : .12), lz = (r() - .5) * (ready || mw ? .5 : .12), c0 = new T.Color(lo[i % 3]), c1 = new T.Color(hi[i % hi.length]);
@@ -1976,7 +1976,7 @@ function syncForest(S) {
 function updForest(dt, t) {
   fAn.forEach(a => { const g = a.g; if (a.w > 0) { a.w -= dt; return; } const dx = a.tx - g.position.x, dz = a.tz - g.position.z, d = Math.hypot(dx, dz); if (d < .4) { const ang = Math.random() * 6.28, r = 3 + Math.random() * 9; a.tx = FCX + Math.cos(ang) * r; a.tz = FCZ + Math.sin(ang) * r; a.w = 2 + Math.random() * 5; return; } const s = a.sp * dt; g.position.x += dx / d * s; g.position.z += dz / d * s; g.position.y = hAt(g.position.x, g.position.z) + Math.abs(Math.sin(t * 5 * a.sp)) * .04; g.rotation.y = Math.atan2(dx, dz); });
 }
-function fHide() { return [gBeds, gDecor, gOver, gChars, gFauna, gMow, gFld, gPaths, gBloom, gPlate, gAmb, typeof gSlug !== 'undefined' ? gSlug : null, typeof gTrap !== 'undefined' ? gTrap : null, window.gSpl, gGate]; }
+function fHide() { return [gGG, gBeds, gDecor, gOver, gChars, gFauna, gMow, gFld, gPaths, gBloom, gPlate, gAmb, typeof gSlug !== 'undefined' ? gSlug : null, typeof gTrap !== 'undefined' ? gTrap : null, window.gSpl, gGate]; }
 V.gatePos = () => FGATE();
 V.enterForest = function () {
   if (V.inForest) return; V.inForest = true; fSave = { tx: cam.tx, tz: cam.tz, dist: cam.dist, pol: cam.pol, az: cam.az, ty: cam.ty, auto: cam.auto }; cam.auto = false; cam.tx = FCX; cam.tz = FCZ; cam.ty = 0; cam.dist = 40; cam.pol = 1.0;
@@ -2068,7 +2068,7 @@ function dog() {
 }
 
 /* ---------- initialisation ---------- */
-let hemi, sun, terrain, tg, tvar, gTerr, gBeds, gDecor, gPaths, gOver, gChars, gFauna, gAmb, gPlate, gBloom, bloomSig = '';
+let gGG, ggSig = '', ggBrush = null; let hemi, sun, terrain, tg, tvar, gTerr, gBeds, gDecor, gPaths, gOver, gChars, gFauna, gAmb, gPlate, gBloom, bloomSig = '';
 let gFld, fldSig = '', gFor = null, fSig = '', fBtns = [], fAn = [], gateBtn = null, fbar = null, fSave = null, gardener, gW = {}, dogM, fam = {}, cg = {}, deco = {}, pickRoots = [];
 const butter = [], beesA = [], birdsA = [], clouds = [], fx = [], pulse = [], rainL = { m: null };
 let parts, pg, pm, NP = 140, pp, pvel;
@@ -2091,7 +2091,7 @@ function setup() {
   const sc = sun.shadow.camera; sc.left = -26; sc.right = 26; sc.top = 26; sc.bottom = -26; sc.near = 1; sc.far = 100; sun.shadow.bias = -.0006; scene.add(sun); scene.add(sun.target);
   const skyCv = document.createElement('canvas'); skyCv.width = 4; skyCv.height = 256; skyCx = skyCv.getContext('2d'); skyTex = new T.CanvasTexture(skyCv); scene.background = skyTex;
   gTerr = new T.Group(); gBeds = new T.Group(); gDecor = new T.Group(); gPaths = new T.Group(); gPaths.visible = false; gOver = new T.Group(); gChars = new T.Group(); gFauna = new T.Group(); gAmb = new T.Group();
-  gBloom = new T.Group(); gFld = new T.Group(); [gTerr, gPlate = new T.Group(), gPaths, gBloom, gBeds, gDecor, gOver, gChars, gFauna, gAmb, gFld].forEach(g => scene.add(g)); gMow = new T.Group(); scene.add(gMow);
+  gBloom = new T.Group(); gFld = new T.Group(); [gTerr, gPlate = new T.Group(), gPaths, gBloom, gBeds, gDecor, gOver, gChars, gFauna, gAmb, gFld].forEach(g => scene.add(g)); gMow = new T.Group(); scene.add(gMow); gGG = new T.Group(); scene.add(gGG);
   // terrain
   const SIZE = 220, SEG = 150; tg = new T.PlaneGeometry(SIZE, SIZE, SEG, SEG); tg.rotateX(-Math.PI / 2);
   tvar = new Float32Array(tg.attributes.position.count); for (let i = 0; i < tvar.length; i++) tvar[i] = rng();
@@ -2357,7 +2357,7 @@ function scatter() {
   if (tufts) { gTerr.remove(tufts); tufts.geometry.dispose(); } if (meadow) { gTerr.remove(meadow); meadow.geometry.dispose(); }
   const r0 = rng; rng = rngMaker(77);
   const tuftGeo = new T.ConeGeometry(.17, .42, 3); tuftGeo.translate(0, .2, 0); const NT = 1500; tufts = new T.InstancedMesh(tuftGeo, tuftMat, NT); const dm = new T.Object3D();
-  const out = (x, z) => (Math.abs(x) < HW + 1.4 && Math.abs(z) < HH + 1.4) || fieldMask(x, z) > .02 || nearGate(x, z);
+  const HB = hab(), out = (x, z) => (Math.abs(x) < HW + 1.4 && Math.abs(z) < HH + 1.4) || fieldMask(x, z) > .02 || nearGate(x, z) || (x > HB[0] && x < HB[1] && z > HB[2] && z < HB[3]);
   for (let i = 0; i < NT; i++) { let x, z, n = 0; do { x = (rng() - .5) * 90; z = (rng() - .5) * 90; n++; } while (n < 14 && out(x, z)); dm.position.set(x, hAt(x, z), z); dm.rotation.set((rng() - .5) * .4, rng() * 6, (rng() - .5) * .4); const sc = .45 + rng() * .6; dm.scale.set(sc, sc * (.8 + rng() * .7), sc); dm.updateMatrix(); tufts.setMatrixAt(i, dm.matrix); }
   tufts.receiveShadow = true; gTerr.add(tufts);
   meadow = new T.InstancedMesh(geo.ico(.1, 0), new T.MeshLambertMaterial(), 360); const pal = [0xf4f0e0, 0xf2c14e, 0xe58aa8, 0x8fb7f0, 0xb48be0, 0xf08a5a].map(c => new T.Color(c));
@@ -2373,13 +2373,20 @@ function bindCamera() {
   canvas.addEventListener('pointerdown', e => { try { canvas.setPointerCapture(e.pointerId); } catch (_) {} ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, btn: e.button }); cam.auto = false; cam.taz = cam.tdist = null;
     if (ptrs.size === 1) down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, btn: e.button }; else { down = null; twA = null; const [a, b] = [...ptrs.values()]; pinchD = Math.hypot(a.x - b.x, a.y - b.y); pc = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; } });
   canvas.addEventListener('pointermove', e => { const p = ptrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-    if (ptrs.size === 1) { if (down) down.moved += Math.abs(dx) + Math.abs(dy); if (p.btn === 2 || p.btn === 1) pan(dx, dy); else { cam.az -= dx * .006; cam.pol = Math.min(1.45, Math.max(.2, cam.pol - dy * .005)); } }
+    if (ptrs.size === 1) { if (down) down.moved += Math.abs(dx) + Math.abs(dy); if (p.btn === 2 || p.btn === 1) pan(dx, dy); else if (A.ui().tool === 'faux' && !V.inForest) { if (down && down.moved > 4) brushAt(e.clientX, e.clientY); } else { cam.az -= dx * .006; cam.pol = Math.min(1.45, Math.max(.2, cam.pol - dy * .005)); } }
     else if (ptrs.size === 2 && A.ui().hedgeSel) { const [a, b] = [...ptrs.values()], ang = Math.atan2(b.y - a.y, b.x - a.x); if (twA !== null) { let dd = ang - twA; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); A.rotSpot(A.ui().hedgeSel, dd, false); } twA = ang; }
     else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y), c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; if (pinchD) cam.dist = Math.min(80, Math.max(8, cam.dist * pinchD / d)); pinchD = d; if (pc) pan(c.x - pc.x, c.y - pc.y); pc = c; } });
-  const end = e => { const had = ptrs.delete(e.pointerId); if (twA !== null && ptrs.size < 2) { twA = null; if (A.ui().hedgeSel) A.rotSpot(A.ui().hedgeSel, 0, true); } if (had && down && ptrs.size === 0 && down.moved < 10 && performance.now() - down.t < 600 && down.btn === 0) tap(e.clientX, e.clientY); if (ptrs.size < 2) { pinchD = 0; pc = null; } if (ptrs.size === 0) down = null; };
+  const end = e => { if (ggBrush && ptrs.size <= 1) { const ks = [...ggBrush.keys]; ggBrushClear(); if (ks.length) A.gmow(ks); } const had = ptrs.delete(e.pointerId); if (twA !== null && ptrs.size < 2) { twA = null; if (A.ui().hedgeSel) A.rotSpot(A.ui().hedgeSel, 0, true); } if (had && down && ptrs.size === 0 && down.moved < 10 && performance.now() - down.t < 600 && down.btn === 0) tap(e.clientX, e.clientY); if (ptrs.size < 2) { pinchD = 0; pc = null; } if (ptrs.size === 0) down = null; };
   canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
   canvas.addEventListener('wheel', e => { e.preventDefault(); cam.auto = false; cam.dist = Math.min(80, Math.max(8, cam.dist * Math.exp(e.deltaY * .001))); }, { passive: false });
 }
+function brushAt(cx, cy) {
+  const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const h = ray.intersectObjects(gGG.children, true)[0]; if (!h) return; let o = h.object; while (o && o.userData.gk === undefined && o.parent) o = o.parent; if (!o || o.userData.gk === undefined) return;
+  if (!ggBrush) ggBrush = { keys: new Set(), objs: [] }; if (ggBrush.keys.has(o.userData.gk)) return;
+  ggBrush.keys.add(o.userData.gk); ggBrush.objs.push(o); o.traverse(m => { if (m.isMesh && m.material && m.material.emissive) { m.userData.em0 = m.material.emissive.getHex(); m.material.emissive.setHex(0x6a5a10); } });
+}
+function ggBrushClear() { if (ggBrush) ggBrush.objs.forEach(o => o.traverse(m => { if (m.isMesh && m.material && m.material.emissive && m.userData.em0 !== undefined) m.material.emissive.setHex(m.userData.em0); })); ggBrush = null; }
 function pan(dx, dy) { const k = cam.dist * .0017, rx = Math.cos(cam.az), rz = -Math.sin(cam.az), fx = -Math.sin(cam.az), fz = -Math.cos(cam.az); cam.tx += -dx * k * rx + dy * k * fx; cam.tz += -dx * k * rz + dy * k * fz; if (V.inForest) { cam.tx = Math.max(FCX - 18, Math.min(FCX + 18, cam.tx)); cam.tz = Math.max(FCZ - 18, Math.min(FCZ + 18, cam.tz)); return; } const lim = Math.max(HW, HH) + 10; cam.tx = Math.max(-lim, Math.min(fieldX0() + FPW * 3 + 6, cam.tx)); cam.tz = Math.max(-lim, Math.min(lim, cam.tz)); }
 function placeCamera() { const sp = Math.sin(cam.pol), x = cam.tx + cam.dist * sp * Math.sin(cam.az), y = cam.ty + cam.dist * Math.cos(cam.pol), z = cam.tz + cam.dist * sp * Math.cos(cam.az); camera.position.set(x, Math.max(1.2, y, hAt(x, z) + 1.6), z); camera.lookAt(cam.tx, cam.ty, cam.tz); }
 
@@ -2404,6 +2411,7 @@ function tap(cx, cy) {
   if (pk.t === 'cell') fire(svg.querySelector('.cell[data-i="' + pk.i + '"]'));
   else if (pk.t === 'spot') { const sp = (A.S().spots || []).find(q => q.id === pk.id); if (sp) { const els = sp.cells.map(i => svg.querySelector('.cell[data-i="' + i + '"]')).filter(Boolean), el = els.find(x => x.classList.contains('pick')) || els.find(x => !A.S().grid[+x.dataset.i]) || els[0]; fire(el); } }
   else if (pk.t === 'tree') fire(svg.querySelector('[data-tree="' + pk.k + '"]'));
+  else if (pk.t === 'gblock') { if (A.ui().tool === 'faux') A.gmow([pk.k]); else A.toast('Herbe haute : prends la faux (bouton Faux) pour la faucher, puis plante.'); }
   else if (pk.t === 'lawn') fire(svg.querySelector('.lawn[data-k="' + pk.k + '"]'));
   else if (pk.t === 'deco' && pk.k === 'house') A.openHouse();
   else if (pk.t === 'deco' && pk.k === 'serre') A.openSerre();
@@ -2806,19 +2814,43 @@ function syncTracks(S) {
     gPaths.add(ribbon(e.a, e.b, e.i * 31 + e.j * 7 + n, w, obst)); gPaths.add(plate(e.a[0], e.a[1], w * .98)); gPaths.add(plate(e.b[0], e.b[1], w * .98));
   });
 }
+
+/* ---------- herbe haute du jardin : un patch par bloc de 2×2 parcelles, fauchable à la faux ---------- */
+function ggKey(bx, by) { return bx + ',' + by; }
+function syncGGrass(S) {
+  const occ = []; for (let by = 0; by < BROWS; by++) for (let bx = 0; bx < BCOLS; bx++) { let o = 0; for (let dc = 0; dc < 2; dc++) for (let dr = 0; dr < 2; dr++) { const c = bx * 2 + dc, r = by * 2 + dr; if (c < COLS && r < ROWS && S.grid[r * STRN + c]) o = 1; } occ.push(o); }
+  const gms = Object.keys(S.gm || {}).sort().join(';'), sg = [COLS, ROWS, BCOLS, BROWS, season, S.ggAll ? 1 : 0, gms, occ.join(''), (S.spots || []).length, hab()[0] | 0].join('|');
+  if (sg === ggSig) return; ggSig = sg;
+  while (gGG.children.length) { const c = gGG.children[0]; gGG.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  const ph = innerWidth <= 560, dens = ph ? .5 : .8, H = hab(), inH = (x, z, m) => x > H[0] - m && x < H[1] + m && z > H[2] - m && z < H[3] + m;
+  const put = (x, z, w, d, k, pick) => { const g = lawnPatch(2, k, w, d, null, dens); g.position.set(x, hAt(x, z), z); if (pick) g.userData.pick = pick; gGG.add(g); return g; };
+  if (!S.ggAll && !S.demo) {
+    for (let by = 0; by < BROWS; by++) for (let bx = 0; bx < BCOLS; bx++) {
+      const key = ggKey(bx, by); if (!A.G.blockTall(S, key) || occ[by * BCOLS + bx]) continue;
+      const q = bcenter(bx, by), g = put(q[0], q[1], GS + .5, GS + .5, 40 + by * 20 + bx, { t: 'gblock', key, k: by * 100 + bx }); g.userData.gk = by * 100 + bx; deco['B' + (by * 100 + bx)] = [q[0], q[1]];
+    }
+    /* raccord nord : comble l'espace entre le jardin et le grand pré */
+    put(0, -(BROWS * GS / 2) - 1.55, BCOLS * GS + .6, 3.3, 7, null);
+  }
+  /* couronne d'herbe tout autour (décor, non fauchable) : le jardin est une clairière dans l'herbe haute */
+  const rg = []; for (let bx = -1; bx <= BCOLS; bx++) { rg.push([bx, BROWS]); rg.push([bx, BROWS + 1]); } for (let by = 0; by < BROWS; by++) { rg.push([-1, by]); rg.push([BCOLS, by]); rg.push([-2, by]); rg.push([BCOLS + 1, by]); }
+  rg.forEach(([bx, by], n) => { const q = bcenter(bx, by); if (inH(q[0], q[1], GS * .5)) return; put(q[0], q[1], GS + .6, GS + .6, 300 + n, null); });
+}
 let sigDec = '';
-function workXZ() { return [-HW * .4, HH + 8.4]; }
+function habHP() { return ypos(0, -2.8, -2.4) || [-HW - 6, -HH + 1]; }
+function workXZ() { const h = habHP(); return [h[0] + 2.2, h[1] + 11.5]; }
+function hab() { const h = habHP(); return [h[0] - 9, h[0] + 9, h[1] - 6.5, h[1] + 19.5]; }
 function ypos(k, dx, dz) { const N = A.walk().N, n = N['y' + k]; if (!n) return null; const q = cr2xz(n.c, n.r); return [q[0] + (dx || 0), q[1] + (dz || 0)]; }
 function syncDecor(S, sk) {
   const tr = S.trees.map((t, k) => t.formed ? (A.G.treeReady(S, k) ? 2 : 1) : 0).join('')+season, lw = [0, 1, 2, 3, 4, 5, 6, 7].map(k => A.G.grassStage(S, k)).join('');
   const sg = [COLS, ROWS, S.cuves | 0, S.poulailler ? 1 : 0, S.atelier ? 1 : 0, Math.round(S.tank / S.tankMax * 8), Math.round(Math.min(1, (S.waste || 0) / 6) * 6), Math.min(4, Math.floor((S.wood || 0) / 6)), tr, lw, sk, A.walk().N.y0 ? 1 : 0, (S.graze && S.graze.moutons) ? 1 : 0, (S.graze && S.graze.oies) ? 1 : 0, S.solar ? 1 : 0, (S.meadow || []).map(m => m ? Math.round(m.fl * 4) : 0).join('')].join('|');
   if (sg === sigDec) return; sigDec = sg;
-  while (gDecor.children.length) gDecor.remove(gDecor.children[0]); pickRoots.length = 0; pickRoots.push(gBeds, gDecor, terrain); rng = rngMaker(4242);
+  while (gDecor.children.length) gDecor.remove(gDecor.children[0]); pickRoots.length = 0; pickRoots.push(gBeds, gDecor, terrain, gGG); rng = rngMaker(4242);
   const add = (o, x, z, ry, pick) => { o.position.set(x, hAt(x, z), z); if (ry) o.rotation.y = ry; if (pick) o.userData.pick = pick; gDecor.add(o); return o; };
   const hp = ypos(0, -2.8, -2.4) || [-HW - 6, -HH + 1]; add(house(), hp[0], hp[1], .5, { t: 'deco', k: 'house' }); deco.chim = new T.Vector3(hp[0] - .3, hAt(hp[0], hp[1]) + 4.9, hp[1] - .8);
   if ((S.wood || 0) >= 3) { const bw = dcMesh('buches', dcSolidMat); bw.scale.setScalar(.8 + Math.min(.9, (S.wood || 0) / 30)); const bg = new T.Group(); bg.add(bw); add(bg, hp[0] + 3.4, hp[1] + 1.6, .2); }
   /* espace de travail des jardiniers : serre et atelier collés, à l’écart de la maison */
-  { const wp = workXZ(), pad = mesh(new T.CylinderGeometry(5.2, 5.5, .08, 28), L(0xb9ad8f), 0, .04, 0); pad.scale.set(1.25, 1, .9); const pg = new T.Group(); pg.add(pad); add(pg, wp[0] + .6, wp[1] - .2, 0);
+  { const wp = workXZ(), H = hab(), pad = mesh(new T.CylinderGeometry(1, 1.02, .1, 40), L(0xb9ad8f), 0, .05, 0); pad.scale.set((H[1] - H[0]) / 2, 1, (H[3] - H[2]) / 2); const pg = new T.Group(); pg.add(pad); add(pg, (H[0] + H[1]) / 2, (H[2] + H[3]) / 2, 0);
     const sj = serreJ(); sj.scale.setScalar(1.22); add(sj, wp[0] - 1.2, wp[1] - 1.5, .6, { t: 'deco', k: 'serre' }); deco.serre = [wp[0] - 1.2, wp[1] - 1.5]; }
   const bp = ypos(4, 0, 1.4) || [-HW - 3, -HH + 3], lvl = S.tank / S.tankMax; add(barrel(lvl), bp[0], bp[1]);
   for (let k = 0; k < Math.max(0, S.cuves || 0) && k < 3; k++) add(barrel(lvl), bp[0] + 1.1 * (k + 1), bp[1] + .3 * (k % 2 ? -1 : 1));
@@ -3002,7 +3034,7 @@ function sync() {
   if (rn !== rainOn) { rainOn = rn; sk2 = true; } if (fr !== frostPrev) { frostPrev = fr; frost = fr; paintTerrain(); }
   const h = new Date(); hour = Math.min(20, Math.max(6.2, h.getHours() + h.getMinutes() / 60)); const hq = Math.round(hour * 4) + (rainOn ? 100 : 0); if (hq !== lastHour || sk2) { lastHour = hq; gradientSky(); }
   { const hn = document.getElementById('hint'); if (hn && hn.innerHTML) hn.innerHTML = hn.innerHTML.replace('Choisis une parcelle libre', 'Touche un emplacement libre').replace('Touche une parcelle libre pour poser', 'Touche le sol pour poser'); }
-  syncCells(S, m, sk); syncTrap(S); syncTracks(S); syncPrairie(S); syncFields(S); syncGate(); if (V.inForest) syncForest(S); syncSlugs(S); syncWild(S); syncDecor(S, sk); dressSync(); syncWork(); syncOver(S); syncBadges(); syncPlus();
+  syncCells(S, m, sk); syncTrap(S); syncTracks(S); syncPrairie(S); syncFields(S); syncGate(); if (V.inForest) syncForest(S); syncSlugs(S); syncWild(S); syncDecor(S, sk); syncGGrass(S); dressSync(); syncWork(); syncOver(S); syncBadges(); syncPlus();
   { const fl = []; S.grid.forEach((c, i) => { if (c && c.furn && ['mare', 'boismort', 'pierres', 'hotel', 'mangeoire'].indexOf(c.furn) >= 0) fl.push({ k: c.furn, i }); }); deco.furn = fl; deco.seen = S.fauna || {}; deco.feed = S.feed || 0; }
   const st = A.G.stats(S); deco.biodiv = st.biodiv || 0; deco.ruches = 0; S.grid.forEach(c => { if (c && c.furn === 'ruche') deco.ruches++; });
   first = false;
@@ -3178,7 +3210,9 @@ V.fieldRun = function (kind, ks, step, done) {
   if (fieldBusy || !gardener || !deco.zone) { ks.forEach(step); done && done(); return; }
   const bw = (2 * HW + 6) / 4, bd = 3.6, wps = [], pk = deco.mowerPark;
   const ctr = k => deco['L' + k];
-  if (kind === 'mow') {
+  if (kind === 'gmow') {
+    const gw = GS / 2 - .5; ks.forEach(k => { const c = deco['B' + k]; if (!c) return; for (let j = 0; j < 3; j++) { const z = c[1] + (j - 1) * GS * .28, a = j % 2 ? c[0] + gw : c[0] - gw, b = j % 2 ? c[0] - gw : c[0] + gw; if (j === 0) wps.push({ x: a, z, scy: true }); wps.push({ x: b, z, cb: j === 2 ? () => step(k) : null }); if (j < 2) wps.push({ x: b, z: c[1] + (j - .5) * GS * .28 }); } }); if (wps.length) wps.push({ x: wps[wps.length - 1].x, z: wps[wps.length - 1].z + 1.2, scy: false });
+  } else if (kind === 'mow') {
     const sc0 = curTool() !== 'tondeuse';
     if (sc0) { ks.slice().sort((a, b) => a - b).forEach((k, q) => { const c = ctr(k); if (!c) return; const rows = 3, xa = c[0] - bw / 2 + .9, xb = c[0] + bw / 2 - .9; for (let j = 0; j < rows; j++) { const z = c[1] + (j - 1) * bd * .3, a = j % 2 ? xb : xa, b = j % 2 ? xa : xb; if (j === 0) wps.push({ x: a, z, scy: true }); wps.push({ x: b, z, cb: j === rows - 1 ? () => step(k) : null }); if (j < rows - 1) wps.push({ x: b, z: c[1] + (j - .5) * bd * .3 }); } }); wps.push({ x: ctr(ks[0])[0], z: ctr(ks[0])[1] + bd * .5, scy: false }); }
     else {
@@ -3529,7 +3563,7 @@ function make(P) {
   const rhythmMul = p => RHYTHM ? totalDays(p) / targetDays(p) : 1;
 
   function blank() {
-    return { v: SAVE_VERSION, day: 0, grid: Array(NCELL).fill(null), paths: [], cards: {}, mats: { paillage: 2, compost: 1, treille: 0, chemin: 0, pergola: 0, serre: 0, mare: 0, ruche: 0, trogne: 0, canard: 0 }, honey: 0, lawn: Array(LAWN_N).fill(-99), grass: Array(LAWN_N).fill(.3), mowTools: { faux: true }, mowTool: 'faux', trees: Array.from({ length: TREE_N }, () => ({ formed: false, last: -999 })), boostUntil: -1, size: 0, rewarded: { 3: true }, family: defaultFamily(), gq: { claimed: {}, cnt: {}, dc: { day: -1 } },
+    return { v: SAVE_VERSION, day: 0, grid: Array(NCELL).fill(null), paths: [], cards: {}, mats: { paillage: 2, compost: 1, treille: 0, chemin: 0, pergola: 0, serre: 0, mare: 0, ruche: 0, trogne: 0, canard: 0 }, honey: 0, lawn: Array(LAWN_N).fill(-99), grass: Array(LAWN_N).fill(1), gm: {}, mowTools: { faux: true }, mowTool: 'faux', trees: Array.from({ length: TREE_N }, () => ({ formed: false, last: -999 })), boostUntil: -1, size: 0, rewarded: { 3: true }, family: defaultFamily(), gq: { claimed: {}, cnt: {}, dc: { day: -1 } },
       tank: 300, tankMax: 500, stock: [], eaten: [], boosterDay: -1, boosters: 0, plantings: 0, maxPlantings: 0,
       cookedDay: -1, learnedDay: -1, knowledge: [], log: [], doneToday: { day: -1, n: 0 }, demo: false, w: weather(0), soil: 45, meals: 0 };
   }
@@ -3667,7 +3701,7 @@ function make(P) {
     if (!p) return { ok: false, msg: 'Carte inconnue.' };
     if (!(s.cards[pid] > 0)) return { ok: false, msg: 'Tu n’as plus cette carte.' };
     if (!isActive(s, i)) return { ok: false, msg: 'Cette parcelle n’est pas encore à toi : agrandis le terrain.' };
-    { const zk = Math.min(LAWN_N - 1, Math.floor((i % COLS) / 2)); if (!s.demo && !(s.meadow && s.meadow[zk]) && grassOf(s, zk) >= .6) return { ok: false, grass: zk, msg: 'L’herbe est trop haute ici : fauche d’abord la zone d’herbe n° ' + (zk + 1) + ' (bord du terrain) pour pouvoir planter. Les faucheurs de la région ne plantent jamais dans l’herbe à hauteur de genou.' }; }
+    if (cellTall(s, i)) return { ok: false, grassBlock: blockOf(i), msg: 'L’herbe est trop haute ici : passe d’abord la faux sur cette zone (touche-la ou glisse le doigt dessus avec la faux) pour faire de la place. Les faucheurs de la région ne plantent jamais dans l’herbe à hauteur de genou.' };
     if ((s.pq || []).some(q => q.i === i)) return { ok: false, msg: 'Une plantation est déjà prévue ici.' };
     const occ = s.grid[i];
     if (occ && !(occ.treille && (occ.furn === 'treille' || occ.furn === 'pergola') && p.strate === 'Grimpante')) return { ok: false, msg: 'Cette parcelle est occupée.' };
@@ -3690,7 +3724,7 @@ function make(P) {
     if (!p) return { ok: false, msg: 'Carte inconnue.' };
     if (!(s.cards[pid] > 0)) return { ok: false, msg: 'Tu n’as plus cette carte.' };
     if (!isActive(s, i)) return { ok: false, msg: 'Cette parcelle n’est pas encore à toi : agrandis le terrain.' };
-    { const zk = Math.min(LAWN_N - 1, Math.floor((i % COLS) / 2)); if (!s.demo && !(s.meadow && s.meadow[zk]) && grassOf(s, zk) >= .6) return { ok: false, grass: zk, msg: 'L’herbe est trop haute ici : fauche d’abord la zone d’herbe n° ' + (zk + 1) + ' (bord du terrain) pour pouvoir planter. Les faucheurs de la région ne plantent jamais dans l’herbe à hauteur de genou.' }; }
+    if (cellTall(s, i)) return { ok: false, grassBlock: blockOf(i), msg: 'L’herbe est trop haute ici : passe d’abord la faux sur cette zone (touche-la ou glisse le doigt dessus avec la faux) pour faire de la place. Les faucheurs de la région ne plantent jamais dans l’herbe à hauteur de genou.' };
     const occ = s.grid[i];
     if (occ && !(occ.treille && (occ.furn === 'treille' || occ.furn === 'pergola') && p.strate === 'Grimpante')) return { ok: false, msg: 'Cette parcelle est occupée.' };
     if (!unlocked(s).has(p.strate)) return { ok: false, msg: 'Strate pas encore débloquée.' };
@@ -3920,6 +3954,7 @@ function make(P) {
       lv.plantation = Math.max(1, lv.plantation || 0); lv.tonte = Math.max(1, lv.tonte || 0); lv.cuisine = Math.max(1, lv.cuisine || 0);
       const sp = {}; (s.grid || []).forEach(c => { if (c && !c.treille) sp[c.pid] = 1; });
       s.skills = { lv, use, adv: {}, species: sp, seen: o.seen || {} }; s.xp = s.xp || tot * 6; s.ptsSpent = s.ptsSpent || 0; s.pts = s.pts != null ? s.pts : levelOf(s.xp).lvl - 1 + 1; }
+    if (s.gm == null) { s.gm = {}; if (s.day > 0 || (s.grid || []).some(c => c)) s.ggAll = true; }
     if (Array.isArray(s.family) && s.family.some(f => f.n === 'Julien' || f.n === 'Noé')) s.family = s.family.filter(f => f.n !== 'Julien' && f.n !== 'Noé'); if (!s.outfit) s.outfit = {}; s.outfit = { tenue: s.outfit.tenue || 'auto' }; if (s.wood == null) s.wood = 0; if (!s.cellar) s.cellar = []; if (!s.jobs) s.jobs = []; if (!s.skills.adv) s.skills.adv = {}; if (!s.skills.use) s.skills.use = {}; if (!s.skills.species) s.skills.species = {}; if (s.xp == null) s.xp = 0; if (s.pts == null) s.pts = 0; if (!s.pq) s.pq = []; if (!s.tuto) s.tuto = (s.day > 1 || (s.boosters || 0) > 1 || s.maxPlantings > 6) ? { done: true } : { step: 0 }; if (s.waste == null) { s.waste = 0; s.compostPts = 0; s.compostMade = 0; } Object.keys(SKILLS).forEach(k => { if (skillLevel(s, k) > 0) s.skills.seen[k] = 1; }); if (s.feves == null) s.feves = 15; NEWMATS.forEach(k => { s.mats[k] = s.mats[k] || 0; }); s.cuves = s.cuves || 0; if (s.atelier == null) s.atelier = false; if (s.poulailler == null) { s.poulailler = false; s.poules = 0; s.eggs = 0; s.eggsMade = 0; } if (s.sechoir == null) s.sechoir = false; if (!s.prod) s.prod = []; s.lawn = s.lawn && s.lawn.length === LAWN_N ? s.lawn : Array(LAWN_N).fill(-99); s.trees = Array.isArray(s.trees) ? s.trees.slice(0, TREE_N) : []; while (s.trees.length < TREE_N) s.trees.push({ formed: false, last: -999 }); if (s.boostUntil == null) s.boostUntil = -1; s.mats.trogne = s.mats.trogne || 0; s.mats.canard = s.mats.canard || 0; s.honey = s.honey || 0; return s; }
   /* herbe : hauteur 0..1 par zone, qui repousse selon la saison (migration : déduite de l'ancien minuteur) */
   const MOWT = { faux: { nm: 'Faux', d: 'La vieille faux du grand-père, retrouvée au fond de la grange : lame réaffûtée, manche poncé, retapée de ses mains. Gratuite, silencieuse, lente, idéale pour le foin et le paillage.', cost: 0 }, rotofil: { nm: 'Rotofil électrique', d: 'Rapide, parfait pour les bords et les herbes hautes. Alimenté par le panneau solaire.', cost: 25 }, tondeuse: { nm: 'Tondeuse électrique', d: 'La plus rapide : lignes droites et rayures sur la pelouse. Alimentée par le panneau solaire.', cost: 45 } };
@@ -3936,6 +3971,11 @@ function make(P) {
   function grassStage(s, k) { const g = grassOf(s, k); return g >= .6 ? 2 : g >= .25 ? 1 : 0; }
   function lawnReady(s, k) { return !(s.meadow && s.meadow[k]) && grassOf(s, k) >= (skillLevel(s, 'tonte') >= 4 ? .5 : .6); }
   function mowLawn(s, k) { if (!lawnReady(s, k)) return false; { const mt = activeMowTool(s, 1); if (mt !== 'faux') s.batt = Math.max(0, Math.round(((s.batt || 0) - MOW_USE[mt]) * 10) / 10); } s.lawn[k] = s.day; s.grass[k] = 0; s.mats.paillage += LAWN_MULCH + Math.max(0, skillLevel(s, 'tonte') - 1); gainSkill(s, 'tonte', 1); bump(s, 'mow'); return true; }
+  /* herbe haute du jardin : par bloc de 2×2 parcelles, haute au départ partout, fauchée à la faux (touche ou glisse) */
+  function blockOf(i) { return Math.floor((i % COLS) / 2) + ',' + Math.floor(Math.floor(i / COLS) / 2); }
+  function cellTall(s, i) { if (s.demo || s.ggAll || s.grid[i]) return false; return !(s.gm && s.gm[blockOf(i)] != null); }
+  function blockTall(s, b) { if (s.demo || s.ggAll) return false; return !(s.gm && s.gm[b] != null); }
+  function mowBlock(s, b) { if (!blockTall(s, b)) return false; if (!s.gm) s.gm = {}; s.gm[b] = s.day; s.mats.paillage += 1; gainSkill(s, 'tonte', 1); bump(s, 'mow'); return true; }
   function treeReady(s, k) { const t = s.trees[k]; return !!(t && t.formed && s.day - t.last >= TREE_DAYS - (skillLevel(s, 'trogne') >= 3 ? 6 : 0)); }
   function trogneReward(s) { const lv = skillLevel(s, 'trogne'), mu = TREE_MULCH + 2 * Math.max(0, lv - 1); s.mats.paillage += mu; const wd = 8 + 3 * Math.max(0, lv - 1); s.wood = r2((s.wood || 0) + wd); s.boostUntil = Math.min(s.day + 60, Math.max(s.boostUntil, s.day) + (lv >= 3 ? 30 : 20)); log(s, 'good', 'Trogne coupée : +' + mu + ' paillage, +' + wd + ' bûches pour la cheminée, les plantes poussent plus vite pendant ' + Math.min(60, s.boostUntil - s.day) + ' jours.'); }
   function formTrogne(s, k) { const t = s.trees[k]; if (!t || t.formed || !(s.mats.trogne > 0 || skillLevel(s, 'trogne') >= 1)) return false; if (s.mats.trogne > 0) s.mats.trogne--; t.formed = true; t.last = s.day; trogneReward(s); gainSkill(s, 'trogne', 2); bump(s, 'trogne'); return true; }
@@ -5021,7 +5061,7 @@ function make(P) {
       s.spots.push({ id: (s.sid = (s.sid || 0) + 1), t: 'guild', n: want, x: ((idx % 4) - 1.5) * 5.2, z: (((idx / 4) | 0) - 1) * 5.2, a: 0, cells: cs }); });
   }
   return { GRAZ, CHEESE, milkInfo, makeCheese, releaseCoop, MACRO, macroPer100, macroGroup, macroStats, balanceOf, spotCands, TF, tfOptions, tfSlots, startJob, jobsReady, collectJobs, useCellar, OUTFIT, dailySeeds, scores, faunaShield, FAUNA, setRhythm(b) { RHYTHM = !!b; }, targetDays, discsOf, spotFx, cleanFurnSpots, adoptLegacy, addSpot, removeSpot, spotOf, cellPos, slotsOf, spotRadius, gkOf, gcells, GW, setGuild(s, k, x, z) { s.free = true; (s.gpos = s.gpos || {})[k] = [x, z]; }, guildEmpty(s, k) { return gcells(k).every(j => !s.grid[j]) && !(s.pq || []).some(q => gkOf(q.i) === k); }, XPM, gainXp, levelOf, xpNeed, xpInfo, skillState, skillUp, advList, advUp, advState, hasAdv, ADV, queuePlant, cancelPlant, finishPlant, flushPlantQueue, plantSpeed, forecastInfo, buildPoulailler, buildGrazer, henInfo, compostInfo, SKILLS, RECIPES, skillLevel, skillList, boutureCheck, bouturer, cutsOf, cutsReady, SEM_MAX, semsOf, semsReady, semisCheck, semer, collectSem, collectSems, collectCut, collectCuts, CUT_DAYS, CUT_MAX, craft, greffeCheck, greffer, takeNotes, SHOP, RECYCLE, shopInfo, shopBuy, shoot, mgToday, mgFinish, mgInfo, quiz, quizInfo, quizResult, pochetteInfo, pochetteBuy, recycleCards, recycleDoubles, recycleValue, hamacOk, useOrtie, usePrele, placeNichoir, useOya, useMycor, useCuve, buildAtelier, installSechoir, useSavoir, preserve, guildPlan, hasGS, isExo, MAT_UNLOCK, guildOf, moveCheck, movePlant, guilds, guildAt, quests, claimQuest, guildeon, P, byName, COLS, ROWS, NCELL, MONTHS, newGame, demo, nextDay, skip, plant, placeTreille, mulch, compost, remove, waterCells, harvest, mow, openBooster, cook, learn, tips,
-    harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, grassOf, grassStage, grassRate, MOWT, MOW_USE, SOLAR_COST, activeMowTool, buySolar, mowToolsOf, buyMowTool, setMowTool, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, useCalendar, weather, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
+    blockOf, cellTall, blockTall, mowBlock, harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, grassOf, grassStage, grassRate, MOWT, MOW_USE, SOLAR_COST, activeMowTool, buySolar, mowToolsOf, buyMowTool, setMowTool, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, useCalendar, weather, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
 }
 const api = { make, MONTHS, COLS, ROWS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
@@ -5428,7 +5468,7 @@ function renderRes() {
   const gd = G.guildeon(S);
   const tile = (act, icon, label) => '<button type="button" class="tile" data-act="' + act + '" title="' + label + '"><span class="ti">' + icon + '</span><small>' + label + '</small></button>';
   const lt = $('lefttiles'); if (lt) lt.innerHTML = tile('journal', ico('leaf'), 'Carnet') + tile('herbier', ico('leaf'), 'Herbier');
-  const bt = $('brtiles'); if (bt) bt.innerHTML = tile('shop', ico('basket'), 'Boutique') + tile('serre-open', ico('serre'), 'Serre') + tile('tool-spade', ico('pelle'), 'Pelle') + (S.atelier ? tile('atelier', ico('pot'), 'Atelier') : '');
+  const bt = $('brtiles'); if (bt) bt.innerHTML = tile('shop', ico('basket'), 'Boutique') + tile('serre-open', ico('serre'), 'Serre') + tile('tool-faux', ico('leaf'), ui.tool === 'faux' ? 'Faux ✓' : 'Faux') + tile('tool-spade', ico('pelle'), 'Pelle') + (S.atelier ? tile('atelier', ico('pot'), 'Atelier') : '');
   const gt = $('gtools'); if (gt) gt.innerHTML = '<button type="button" class="round" data-act="gt-harvest" title="Tout récolter" aria-label="Tout récolter">' + ico('basket') + '</button><button type="button" class="round" data-act="gt-mulch" title="Tout pailler" aria-label="Tout pailler">' + ico('leaf') + '</button><button type="button" class="round" data-act="gt-water" title="Tout arroser" aria-label="Tout arroser">' + ico('drop') + '</button>';
 }
 
@@ -5855,12 +5895,15 @@ function fieldJob(kind, ks) {
   if (gBusyNow() && window.V3D && V3D.on && V3D.fieldRun) { GJ.pending = null; FQ.push(job); toast('Ajouté à la file du jardinier.'); return; }
   if (!orderOk()) return; runField(job);
 }
+const bkey = k => (k % 100) + ',' + Math.floor(k / 100);
+function gmowJob(ks) { ks = ks.filter(k => G.blockTall(S, bkey(k))); if (!ks.length) return; fieldJob('gmow', ks); }
 function runField(job) {
   const { kind, ks } = job; let n = 0, kg = 0;
+  if (kind === 'gmow') S.mowRun = 'faux';
   if (kind === 'mow') { const at = G.activeMowTool(S, ks.length); if ((S.mowTool || 'faux') !== 'faux' && at === 'faux') toast('Batterie trop faible : le jardinier prend la faux.'); S.mowRun = at; }
-  const step = k => { if (kind === 'mow') { if (G.mowLawn(S, k)) n++; } else { const h = G.harvestMeadow(S, k); if (h.ok) { n++; kg += h.kg; } } render(); };
-  const done = () => { if (kind === 'mow') toast(n ? 'Herbe tondue : +' + 2 * n + ' paillage.' : 'L’herbe n’est pas encore prête.'); else toast(n ? '+' + Math.round(kg * 1000) + ' g de fleurs comestibles au garde-manger.' : 'Les fleurs repoussent.'); render(); save(); };
-  if (window.V3D && V3D.on && V3D.fieldRun) { toast(kind === 'mow' ? 'Le jardinier prend ' + ({ faux: 'la faux', rotofil: 'le rotofil', tondeuse: 'la tondeuse' }[S.mowRun || 'faux']) + '.' : 'Le jardinier va cueillir les fleurs.'); V3D.fieldRun(kind, ks, step, done); }
+  const step = k => { if (kind === 'gmow') { if (G.mowBlock(S, bkey(k))) n++; render(); return; } if (kind === 'mow') { if (G.mowLawn(S, k)) n++; } else { const h = G.harvestMeadow(S, k); if (h.ok) { n++; kg += h.kg; } } render(); };
+  const done = () => { if (kind === 'gmow') { toast(n ? n + (n > 1 ? ' zones fauchées' : ' zone fauchée') + ' : +' + n + ' paillage. Tu peux planter ici.' : 'Rien à faucher ici.'); render(); save(); return; } if (kind === 'mow') toast(n ? 'Herbe tondue : +' + 2 * n + ' paillage.' : 'L’herbe n’est pas encore prête.'); else toast(n ? '+' + Math.round(kg * 1000) + ' g de fleurs comestibles au garde-manger.' : 'Les fleurs repoussent.'); render(); save(); };
+  if (window.V3D && V3D.on && V3D.fieldRun) { toast(kind === 'gmow' ? 'Le jardinier prend la faux.' : kind === 'mow' ? 'Le jardinier prend ' + ({ faux: 'la faux', rotofil: 'le rotofil', tondeuse: 'la tondeuse' }[S.mowRun || 'faux']) + '.' : 'Le jardinier va cueillir les fleurs.'); V3D.fieldRun(kind, ks, step, done); }
   else { ks.forEach(step); done(); }
 }
 /* délais estimés (en secondes) de tout ce qui est en file : sert aux sabliers des icônes */
@@ -5876,7 +5919,7 @@ function gEtas() {
 }
 window.__tq = () => {
   const o = { cells: {}, lawn: {}, mfleurs: {}, tree: {}, plant: {} }, E = gEtas();
-  E.forEach(e => { if (e.field) e.field.ks.forEach(k => { (e.field.kind === 'mow' ? o.lawn : o.mfleurs)[k] = e.eta; }); else if (e.kind !== 'trip' && e.kind !== 'local' && e.i >= 0) o.cells[e.i] = e.eta; else if (e.trip && String(e.trip).startsWith('trogne-')) o.tree[String(e.trip).slice(7)] = e.eta; });
+  E.forEach(e => { if (e.field && e.field.kind === 'gmow') return; if (e.field) e.field.ks.forEach(k => { (e.field.kind === 'mow' ? o.lawn : o.mfleurs)[k] = e.eta; }); else if (e.kind !== 'trip' && e.kind !== 'local' && e.i >= 0) o.cells[e.i] = e.eta; else if (e.trip && String(e.trip).startsWith('trogne-')) o.tree[String(e.trip).slice(7)] = e.eta; });
   if (S.pq && S.pq.length) { let acc = E.length ? E[E.length - 1].eta : 0; const jobSet = PQ.job ? PQ.job.items : []; let left = PQ.job ? PQ.job.left : 0; if (PQ.job) acc = Math.max(acc, left); S.pq.forEach((q, n) => { if (jobSet.includes(q.i)) { o.plant[q.i] = left; return; } const sp2 = G.plantSpeed(S, q.pid); acc += sp2.sec / sp2.batch; o.plant[q.i] = acc; }); }
   return o;
 };
@@ -6053,6 +6096,7 @@ function renderGarden() {
   if (ui.tool === 'orient') hint.innerHTML = '<span><b>Orienter la haie :</b> tourne-la avec deux doigts, ou avec les flèches.</span>' + HR + '<button type="button" class="btn sm primary" data-act="tool-select">Terminer</button>';
   else if (ui.tool === 'spade') hint.innerHTML = ui.spade ? '<span><b>Pelle :</b> touche le jardin pour poser <b>' + ui.spade.nm.toLowerCase() + '</b>. Tu peux en poser plusieurs.' + (ui.hedgeSel ? ' <b>Haie posée : tourne-la avec deux doigts</b> ou avec les flèches.' : '') + '</span>' + HR + '<button type="button" class="btn sm" data-act="spade-menu">Changer</button><button type="button" class="btn sm" data-act="tool-select">Terminer</button>' : '<span><b>Pelle :</b> choisis ce que tu veux planter.</span><button type="button" class="btn sm primary" data-act="spade-menu">Choisir</button><button type="button" class="btn sm" data-act="tool-select">Terminer</button>';
   else if (ui.tool === 'reloc' && !ui.mode) hint.innerHTML = '<span><b>Déplacer une plante :</b> ' + (ui.mvFrom >= 0 ? 'touche maintenant une parcelle libre (en surbrillance).' : 'touche la plante à déplacer.') + ' Un arbre ou arbuste déplacé a besoin de repos.</span><button type="button" class="btn sm" data-act="tool-select">Terminer</button>';
+  else if (ui.tool === 'faux' && !ui.mode) hint.innerHTML = '<span><b>Faux :</b> touche l’herbe haute, ou glisse le doigt dessus, pour la faucher et faire de la place. Deux doigts : tourner / zoomer.</span>' + HR + '<button type="button" class="btn sm" data-act="tool-select">Terminé</button>';
   else if (ui.tool === 'move' && !ui.mode) hint.innerHTML = '<span><b>Déplacer :</b> glisse la carte pour te déplacer. Molette ou boutons + / − pour zoomer, flèches rondes pour tourner autour du jardin.</span><button type="button" class="btn sm" data-act="tool-select">Terminer</button>';
   else if (ui.tool === 'delete' && !ui.mode) hint.innerHTML = '<span><b>Supprimer :</b> touche une plante ou un meuble, puis touche-le encore pour confirmer. Touche un tronçon de sentier pour le retirer.</span><button type="button" class="btn sm" data-act="tool-select">Terminer</button>';
   else if (ui.mode && ui.mode.type === 'plant' && S.spots && !S.spots.some(sp => sp.cells.some(i => !S.grid[i] || (P[ui.mode.pid].strate === 'Grimpante' && S.grid[i].treille && (S.grid[i].furn === 'treille' || S.grid[i].furn === 'pergola'))))) hint.innerHTML = '<span>Pas d’emplacement libre : touche ton <b>jardinier</b>, puis « Prendre la pelle », pour poser une guilde, une haie ou une plante isolée.</span><button type="button" class="btn sm" data-act="cancel">Annuler</button>';
@@ -7418,6 +7462,7 @@ document.addEventListener('click', e => {
     case 'visit': visitGarden(a.dataset.p); break;
     case 'visit-back': endVisit(); break;
     case 'pub-set': { const inp = $('pubpseudo'), ps = (inp && inp.value || '').trim(); const on = a.dataset.on === '1'; if (on && !/^[\p{L}\p{N}_ .'-]{3,20}$/u.test(ps)) { toast('Pseudo : 3 à 20 caractères (lettres, chiffres).'); break; } S.pub = { on, pseudo: on ? ps : (S.pub && S.pub.pseudo) || ps, err: '' }; toast(on ? 'Publication…' : 'Retrait…'); gardenPush().then(ok => { if (ok) toast(on ? 'Ton jardin est public !' : 'Ton jardin est de nouveau privé.'); openScores(); }); break; }
+    case 'tool-faux': if (ui.tool === 'faux') { ui.tool = 'select'; } else { ui.tool = 'faux'; ui.mode = null; ui.spade = null; ui.mvFrom = -1; ui.delPending = -1; toast('Faux en main : touche l’herbe haute, ou glisse le doigt dessus, pour la faucher.'); } render(); break;
     case 'tool-spade': if (ui.tool === 'spade') { ui.tool = 'select'; ui.spade = null; render(); } else { ui.tool = 'spade'; ui.mode = null; ui.spade = null; ui.mvFrom = -1; ui.delPending = -1; render(); openSpade(); } break;
     case 'spade-menu': openSpade(); break;
     case 'hedge-rot': rotSpot(ui.hedgeSel, +a.dataset.d * Math.PI / 180, true); break;
@@ -7640,7 +7685,7 @@ const trace = (function initTrace() {
   return { gridAt, vertexClient, startVertex };
 })();
 window.__jv = { _t: () => ({ S, G, ui, forestAct, render, openKitchen, forestRefresh, queueTask, cellAct, TQ, doneGet, flushTasks }), flushTasks, fieldJob, openAtelier: () => openAtelier(), openSerre: t => openSerre(t), openHouse: t => openHouse(t), cardHtml: (id, o) => cardHtml(P[id], o || {}), openGardener: () => openGardener(), openMg: id => openMg(id), openMgList: () => openMgList(), openLearn: () => openLearn(), openQuiz: id => openQuiz(id), openAct: id => openAct(id), openAlbum: () => openAlbum(), cookAnim: (r, p) => cookAnim(r, p), ag: () => { const g = agents.g; return { p: g.path.length, act: g.act, aT: +(g.actT||0).toFixed(1), pause: +(g.pause||0).toFixed(1), tq: TQ.length, node: g.node, arr: g.arr }; }, enterVisit: r => enterVisit(r), endVisit: () => endVisit(), tq: () => ({ n: TQ.length, live: charsLive, anim: animOn, g: agents.g && { act: agents.g.act, task: !!agents.g.task, path: agents.g.path.length, pause: agents.g.pause, actT: agents.g.actT, el: !!agents.g.el, conn: !!(agents.g.el && agents.g.el.isConnected), ring: walk.ring && walk.ring.length } }), G, ui, cam, trace, CAM, view: () => view, state: () => S, flush() { G.flushPlantQueue(S); PQ.job = null; save(); render(); } };
-if (!(window.V3D && V3D.mount)) document.querySelectorAll('[data-act="view3d"],[data-act="tool-spade"]').forEach(b => b.remove()); else V3D.mount({ mushPend: id => !!MUSH_PEND[id], forestAct: (kind, k) => forestAct(kind, k), pendI: i => pendI(i), waterSpot: id => waterSpot(id), furnTap: (x, z, b) => furnTap(x, z, b), rotSpot: (id, da, fin) => rotSpot(id, da, fin), openSpot: id => openSpot(id), spadeTap: (x, z, a, b) => spadeTap(x, z, a, b), toast: m => toast(m), S: () => S, P, G, STR, ui: () => ui, agents, walk: () => walk, svg: () => $('garden'), leafColor, dims: () => G.dims(S), rerender: () => render(), openHouse: () => openHouse(), openSerre: () => openSerre(), openGardener: () => openGardener(), openGardener: () => openGardener(), openAtelier: () => openAtelier(), mowAll: () => { const r = []; for (let k = 0; k < G.LAWN_N; k++) if (G.lawnReady(S, k)) r.push(k); if (r.length) fieldJob('mow', r); else toast('L’herbe repousse : rien à tondre pour l’instant.'); }, collect: () => collectAtelier(), spadeCands: () => (ui.tool === 'spade' && ui.spade) ? G.spotCands(S, ui.spade.t, ui.spade.n, V3D.dims()) : [], dogScare: i => { const r = G.dogScareWild(S, i); if (r.ok) { toast('Le chien a fait fuir le ' + G.WILD[r.k].n + ' !'); save(); render(); } else if (r.fail) toast('Le chien aboie, mais le ' + G.WILD[r.k].n + ' ne bouge pas : effarouche-le toi-même !'); }, scare: i => { const w = (S.wilds || [])[i]; if (!w) return; if (w.scared || w.done) { toast('Il est déjà parti.'); return; } if (G.WILD[w.k] && G.WILD[w.k].good) { toast('Ce visiteur est le bienvenu : le hérisson mange les limaces.'); return; } const r = G.scareWild(S, i); if (r.ok) { toast('Tu as fait fuir le ' + G.WILD[r.k].n + '.'); save(); render(); } } });
+if (!(window.V3D && V3D.mount)) document.querySelectorAll('[data-act="view3d"],[data-act="tool-spade"]').forEach(b => b.remove()); else V3D.mount({ mushPend: id => !!MUSH_PEND[id], forestAct: (kind, k) => forestAct(kind, k), pendI: i => pendI(i), waterSpot: id => waterSpot(id), furnTap: (x, z, b) => furnTap(x, z, b), rotSpot: (id, da, fin) => rotSpot(id, da, fin), openSpot: id => openSpot(id), spadeTap: (x, z, a, b) => spadeTap(x, z, a, b), toast: m => toast(m), S: () => S, P, G, STR, ui: () => ui, agents, walk: () => walk, svg: () => $('garden'), leafColor, dims: () => G.dims(S), rerender: () => render(), openHouse: () => openHouse(), openSerre: () => openSerre(), openGardener: () => openGardener(), openGardener: () => openGardener(), openAtelier: () => openAtelier(), gmow: ks => gmowJob(ks), gmowTall: key => G.blockTall(S, key), mowAll: () => { const r = []; for (let k = 0; k < G.LAWN_N; k++) if (G.lawnReady(S, k)) r.push(k); if (r.length) fieldJob('mow', r); else toast('L’herbe repousse : rien à tondre pour l’instant.'); }, collect: () => collectAtelier(), spadeCands: () => (ui.tool === 'spade' && ui.spade) ? G.spotCands(S, ui.spade.t, ui.spade.n, V3D.dims()) : [], dogScare: i => { const r = G.dogScareWild(S, i); if (r.ok) { toast('Le chien a fait fuir le ' + G.WILD[r.k].n + ' !'); save(); render(); } else if (r.fail) toast('Le chien aboie, mais le ' + G.WILD[r.k].n + ' ne bouge pas : effarouche-le toi-même !'); }, scare: i => { const w = (S.wilds || [])[i]; if (!w) return; if (w.scared || w.done) { toast('Il est déjà parti.'); return; } if (G.WILD[w.k] && G.WILD[w.k].good) { toast('Ce visiteur est le bienvenu : le hérisson mange les limaces.'); return; } const r = G.scareWild(S, i); if (r.ok) { toast('Tu as fait fuir le ' + G.WILD[r.k].n + '.'); save(); render(); } } });
 catchUp(); claimDaily(); render(); startChars(); calNote(); gardenerMaybeCreate();
 if (LIVE) { const tickDay = () => { if (!VIS && S.day < realDay() && catchUp()) { claimDaily(); $('layer').innerHTML = ''; render(); } }; setInterval(tickDay, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tickDay(); }); }
 cloudHandleReturn();

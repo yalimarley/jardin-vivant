@@ -186,7 +186,7 @@ function make(P) {
   const rhythmMul = p => RHYTHM ? totalDays(p) / targetDays(p) : 1;
 
   function blank() {
-    return { v: SAVE_VERSION, day: 0, grid: Array(NCELL).fill(null), paths: [], cards: {}, mats: { paillage: 2, compost: 1, treille: 0, chemin: 0, pergola: 0, serre: 0, mare: 0, ruche: 0, trogne: 0, canard: 0 }, honey: 0, lawn: Array(LAWN_N).fill(-99), grass: Array(LAWN_N).fill(1), mowTools: { faux: true }, mowTool: 'faux', trees: Array.from({ length: TREE_N }, () => ({ formed: false, last: -999 })), boostUntil: -1, size: 0, rewarded: { 3: true }, family: defaultFamily(), gq: { claimed: {}, cnt: {}, dc: { day: -1 } },
+    return { v: SAVE_VERSION, day: 0, grid: Array(NCELL).fill(null), paths: [], cards: {}, mats: { paillage: 2, compost: 1, treille: 0, chemin: 0, pergola: 0, serre: 0, mare: 0, ruche: 0, trogne: 0, canard: 0 }, honey: 0, lawn: Array(LAWN_N).fill(-99), grass: Array(LAWN_N).fill(.3), mowTools: { faux: true }, mowTool: 'faux', trees: Array.from({ length: TREE_N }, () => ({ formed: false, last: -999 })), boostUntil: -1, size: 0, rewarded: { 3: true }, family: defaultFamily(), gq: { claimed: {}, cnt: {}, dc: { day: -1 } },
       tank: 300, tankMax: 500, stock: [], eaten: [], boosterDay: -1, boosters: 0, plantings: 0, maxPlantings: 0,
       cookedDay: -1, learnedDay: -1, knowledge: [], log: [], doneToday: { day: -1, n: 0 }, demo: false, w: weather(0), soil: 45, meals: 0 };
   }
@@ -324,6 +324,7 @@ function make(P) {
     if (!p) return { ok: false, msg: 'Carte inconnue.' };
     if (!(s.cards[pid] > 0)) return { ok: false, msg: 'Tu n’as plus cette carte.' };
     if (!isActive(s, i)) return { ok: false, msg: 'Cette parcelle n’est pas encore à toi : agrandis le terrain.' };
+    { const zk = Math.min(LAWN_N - 1, Math.floor((i % COLS) / 2)); if (!s.demo && !(s.meadow && s.meadow[zk]) && grassOf(s, zk) >= .6) return { ok: false, grass: zk, msg: 'L’herbe est trop haute ici : fauche d’abord la zone d’herbe n° ' + (zk + 1) + ' (bord du terrain) pour pouvoir planter. Les faucheurs de la région ne plantent jamais dans l’herbe à hauteur de genou.' }; }
     if ((s.pq || []).some(q => q.i === i)) return { ok: false, msg: 'Une plantation est déjà prévue ici.' };
     const occ = s.grid[i];
     if (occ && !(occ.treille && (occ.furn === 'treille' || occ.furn === 'pergola') && p.strate === 'Grimpante')) return { ok: false, msg: 'Cette parcelle est occupée.' };
@@ -346,6 +347,7 @@ function make(P) {
     if (!p) return { ok: false, msg: 'Carte inconnue.' };
     if (!(s.cards[pid] > 0)) return { ok: false, msg: 'Tu n’as plus cette carte.' };
     if (!isActive(s, i)) return { ok: false, msg: 'Cette parcelle n’est pas encore à toi : agrandis le terrain.' };
+    { const zk = Math.min(LAWN_N - 1, Math.floor((i % COLS) / 2)); if (!s.demo && !(s.meadow && s.meadow[zk]) && grassOf(s, zk) >= .6) return { ok: false, grass: zk, msg: 'L’herbe est trop haute ici : fauche d’abord la zone d’herbe n° ' + (zk + 1) + ' (bord du terrain) pour pouvoir planter. Les faucheurs de la région ne plantent jamais dans l’herbe à hauteur de genou.' }; }
     const occ = s.grid[i];
     if (occ && !(occ.treille && (occ.furn === 'treille' || occ.furn === 'pergola') && p.strate === 'Grimpante')) return { ok: false, msg: 'Cette parcelle est occupée.' };
     if (!unlocked(s).has(p.strate)) return { ok: false, msg: 'Strate pas encore débloquée.' };
@@ -577,7 +579,7 @@ function make(P) {
       s.skills = { lv, use, adv: {}, species: sp, seen: o.seen || {} }; s.xp = s.xp || tot * 6; s.ptsSpent = s.ptsSpent || 0; s.pts = s.pts != null ? s.pts : levelOf(s.xp).lvl - 1 + 1; }
     if (Array.isArray(s.family) && s.family.some(f => f.n === 'Julien' || f.n === 'Noé')) s.family = s.family.filter(f => f.n !== 'Julien' && f.n !== 'Noé'); if (!s.outfit) s.outfit = {}; s.outfit = { tenue: s.outfit.tenue || 'auto' }; if (s.wood == null) s.wood = 0; if (!s.cellar) s.cellar = []; if (!s.jobs) s.jobs = []; if (!s.skills.adv) s.skills.adv = {}; if (!s.skills.use) s.skills.use = {}; if (!s.skills.species) s.skills.species = {}; if (s.xp == null) s.xp = 0; if (s.pts == null) s.pts = 0; if (!s.pq) s.pq = []; if (!s.tuto) s.tuto = (s.day > 1 || (s.boosters || 0) > 1 || s.maxPlantings > 6) ? { done: true } : { step: 0 }; if (s.waste == null) { s.waste = 0; s.compostPts = 0; s.compostMade = 0; } Object.keys(SKILLS).forEach(k => { if (skillLevel(s, k) > 0) s.skills.seen[k] = 1; }); if (s.feves == null) s.feves = 15; NEWMATS.forEach(k => { s.mats[k] = s.mats[k] || 0; }); s.cuves = s.cuves || 0; if (s.atelier == null) s.atelier = false; if (s.poulailler == null) { s.poulailler = false; s.poules = 0; s.eggs = 0; s.eggsMade = 0; } if (s.sechoir == null) s.sechoir = false; if (!s.prod) s.prod = []; s.lawn = s.lawn && s.lawn.length === LAWN_N ? s.lawn : Array(LAWN_N).fill(-99); s.trees = Array.isArray(s.trees) ? s.trees.slice(0, TREE_N) : []; while (s.trees.length < TREE_N) s.trees.push({ formed: false, last: -999 }); if (s.boostUntil == null) s.boostUntil = -1; s.mats.trogne = s.mats.trogne || 0; s.mats.canard = s.mats.canard || 0; s.honey = s.honey || 0; return s; }
   /* herbe : hauteur 0..1 par zone, qui repousse selon la saison (migration : déduite de l'ancien minuteur) */
-  const MOWT = { faux: { nm: 'Faux', d: 'Gratuite, silencieuse, lente. Idéale pour le foin et le paillage.', cost: 0 }, rotofil: { nm: 'Rotofil électrique', d: 'Rapide, parfait pour les bords et les herbes hautes. Alimenté par le panneau solaire.', cost: 25 }, tondeuse: { nm: 'Tondeuse électrique', d: 'La plus rapide : lignes droites et rayures sur la pelouse. Alimentée par le panneau solaire.', cost: 45 } };
+  const MOWT = { faux: { nm: 'Faux', d: 'La vieille faux du grand-père, retrouvée au fond de la grange : lame réaffûtée, manche poncé, retapée de ses mains. Gratuite, silencieuse, lente, idéale pour le foin et le paillage.', cost: 0 }, rotofil: { nm: 'Rotofil électrique', d: 'Rapide, parfait pour les bords et les herbes hautes. Alimenté par le panneau solaire.', cost: 25 }, tondeuse: { nm: 'Tondeuse électrique', d: 'La plus rapide : lignes droites et rayures sur la pelouse. Alimentée par le panneau solaire.', cost: 45 } };
   const MOW_USE = { faux: 0, rotofil: 6, tondeuse: 9 }, SOLAR_COST = 30, SUNF = [.35, .5, .8, 1, 1.2, 1.4, 1.5, 1.4, 1.1, .7, .4, .3];
   function mowToolsOf(s) { if (!s.mowTools) { s.mowTools = { faux: true, tondeuse: true }; if (!s.solar) { s.solar = true; s.batt = 100; } } s.mowTools.faux = true; if (!MOWT[s.mowTool] || !s.mowTools[s.mowTool]) s.mowTool = 'faux'; return s.mowTools; }
   function activeMowTool(s, n) { mowToolsOf(s); const t = s.mowTool; if (t === 'faux' || !s.solar) return 'faux'; return (s.batt || 0) >= MOW_USE[t] * (n || 1) ? t : 'faux'; }

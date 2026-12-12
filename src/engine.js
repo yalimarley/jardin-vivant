@@ -218,6 +218,8 @@ function make(P) {
     const rm = rhythmMul(p); return { stage, prog: clamp(c.g / tot, 0, 1), total: tot / rm, left: Math.max(0, tot - c.g) / rm };
   }
   function inWindow(p, m) { return p.recolte.indexOf(m + 1) >= 0; }
+  // récolte tolérée un mois après la fin de la saison (les mois ne durent que ~5 jours de jeu) ; la fraîcheur baisse déjà avec le retard
+  function inWindowG(p, m) { return inWindow(p, m) || inWindow(p, (m + 11) % 12); }
   const isWoody = p => !!p && (p.strate === 'Arbre' || p.strate === 'Arbuste') && p.kind !== 'annuelle';
   function sowable(p, m) { return p.semis.indexOf(m + 1) >= 0 || ((p.strate === 'Arbre' || p.strate === 'Arbuste') && (m >= 10 || m <= 1)); }
 
@@ -281,7 +283,7 @@ function make(P) {
     if (!c || c.treille) return false;
     const p = P[c.pid]; if (!p.recolte.length || p.kg <= 0) return false;
     if (phase(c).stage !== 'mature') return false;
-    if (!inWindow(p, dateOf(s.day).m)) return false;
+    if (!inWindowG(p, dateOf(s.day).m)) return false;
     if (p.kind === 'annuelle') return true;
     if (p.kind === 'continue') return s.day - c.lastPick >= p.regrow;
     return s.day - c.lastPick >= 94;
@@ -426,7 +428,7 @@ function make(P) {
     if (!(s.cards[pid] > 0) || !P[pid] || P[pid].strate !== 'Grimpante') return { ok: false, msg: 'Tu n’as pas cette liane en réserve.' };
     s.cards[pid]--; if (!s.cards[pid]) delete s.cards[pid]; o.liane = pid; o.lday = s.day; o.lh = 0; s.skills && s.skills.species && (s.skills.species[pid] = 1); discover(s, 'plant', pid, 20); log(s, 'good', P[pid].name + ' plantée au pied d’un ' + TSP[o.sp].n.toLowerCase() + ' : elle grimpera dans la couronne.'); gainXp(s, 8); bump(s); return { ok: true, name: P[pid].name };
   }
-  function lianeReady(s, k) { const o = forestOf(s).slots[k]; if (!o || !o.liane || slotState(s, k).st !== 'grand') return false; const p = P[o.liane]; return p.kg > 0 && inWindow(p, dateOf(s.day).m) && s.day - (o.lh || -99) >= 20 && s.day - o.lday >= 10; }
+  function lianeReady(s, k) { const o = forestOf(s).slots[k]; if (!o || !o.liane || slotState(s, k).st !== 'grand') return false; const p = P[o.liane]; return p.kg > 0 && inWindowG(p, dateOf(s.day).m) && s.day - (o.lh || -99) >= 20 && s.day - o.lday >= 10; }
   function lianeHarvest(s, k) { const o = forestOf(s).slots[k]; if (!lianeReady(s, k)) return { ok: false, msg: 'Pas de fruits pour l’instant.' }; const p = P[o.liane], kg = r2(Math.min(2.5, p.kg * .5)); o.lh = s.day; s.stock.push({ pid: p.id, kg, day: s.day }); log(s, 'good', 'Récolte en forêt : ' + kg + ' kg de ' + p.name.toLowerCase() + '.'); gainXp(s, 6); bump(s); return { ok: true, kg, name: p.name }; }
   function forestHealth(s) {
     const f = forestOf(s), sl = f.slots.map((o, k) => slotState(s, k)), grand = sl.filter(o => o.st === 'grand'), jeune = sl.filter(o => o.st === 'jeune'), sp = new Set(sl.filter(o => o.st === 'grand' || o.st === 'jeune').map(o => o.sp)), lian = sl.filter(o => o.liane).length, dead = sl.filter(o => o.st === 'souche').length;
@@ -1054,7 +1056,7 @@ function make(P) {
     for (let i = 0; i < NCELL; i++) {
       const c = s.grid[i]; if (!c || c.treille) continue;
       if ((c.oyaUntil || -1) >= s.day) c.water = Math.max(c.water, 80);
-      if (c.mulch) { if (c.mulchDay == null) c.mulchDay = s.day; else if (s.day - c.mulchDay > 56) { c.mulch = false; c.mulchDay = null; ev.push({ t: 'warn', text: 'Le paillage de ' + P[c.pid].name.toLowerCase() + ' est décomposé : il nourrit le sol, remets-en pour garder l’eau.' }); } }
+      if (c.mulch) { if (c.mulchDay == null) c.mulchDay = s.day; else if (s.day - c.mulchDay > 80) { c.mulch = false; c.mulchDay = null; ev.push({ t: 'warn', text: 'Le paillage de ' + P[c.pid].name.toLowerCase() + ' est décomposé : il nourrit le sol, remets-en pour garder l’eau.' }); } }
       const h0 = c.health, p = P[c.pid], sy = synergy(s, i), gdw = guildOf(s, i), gdok = !!c.noyau || !!gdw && ['jeune', 'mature'].includes(phase(s.grid[gdw.c]).stage), wasStage = c.stage, wasReady = c.ready;
       const fx = spotFx(s, i);
       c.water = clamp(c.water - EVAP[m] * NEEDF[p.eau] * fx.ev * (c.mulch ? .35 : 1) * (gdw ? (gdw.auto ? .65 : .75) : 1) * sy.evap * (w.ev === 'canicule' ? (shadeOf(s, i, p) ? 1.25 : 1.7) : w.ev === 'secheresse' ? 1.2 : w.tmax > 25 ? 1.15 : 1) + w.rain * 5, 0, 100);

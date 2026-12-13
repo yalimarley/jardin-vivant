@@ -2013,7 +2013,7 @@ function syncDecor(S, sk) {
     if (hasG) { const fg = fenceG(x0, x1, z1, z1); add(fg, 0, 0, 0); const fe = new T.Group(); [[x1, z1, x1, z0], [x0, z1, x0, z0]].forEach(q => { const L2 = Math.hypot(q[2] - q[0], q[3] - q[1]), n = Math.max(1, Math.round(L2 / 1.5)); for (let i = 0; i <= n; i++) { const x = q[0], z = q[1] + (q[3] - q[1]) * i / n; fe.add(mesh(geo.box(.13, 1.0, .13), woodM, x, hAt(x, z) + .5, z)); } [.35, .75].forEach(h => { const m = mesh(geo.box(.06, .07, L2), woodM, q[0], hAt(q[0], (q[1] + q[3]) / 2) + h, (q[1] + q[3]) / 2); fe.add(m); }); }); add(fe, 0, 0, 0); add(fenceGate(x0, x1, z0, z1), 0, 0, 0); }
     /* tondeuse : garée dans l'angle de la prairie, côté jardin */
     if (!mowerO) { mowerO = mowerM(); mowerO.userData.pick = { t: 'deco', k: 'tondeuse' }; gMow.add(mowerO); }
-    deco.mowerPark = [x1 - 1.2, z0 - .9]; if (!mowerO.userData.run) { mowerO.position.set(deco.mowerPark[0], hAt(deco.mowerPark[0], deco.mowerPark[1]), deco.mowerPark[1]); mowerO.rotation.y = -.5; }
+    mowerO.visible = !!(S.mowBought && S.mowTools && S.mowTools.tondeuse) || !!mowerO.userData.run; deco.mowerPark = [x1 - 1.2, z0 - .9]; if (!mowerO.userData.run) { mowerO.position.set(deco.mowerPark[0], hAt(deco.mowerPark[0], deco.mowerPark[1]), deco.mowerPark[1]); mowerO.rotation.y = -.5; }
     if (S.solar) { if (!solarO) { solarO = solarM(); gMow.add(solarO); } const sx = x1 - 3.2, sz = z0 - .9; solarO.position.set(sx, hAt(sx, sz), sz); solarO.rotation.y = .3; solarO.visible = true; } else if (solarO) solarO.visible = false;
     pickRoots.push(gMow);
     /* brebis */

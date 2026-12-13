@@ -1008,7 +1008,6 @@ function renderGarden() {
     L.forEach(([kd, urg], k) => { h += badge(kd, cx + (L.length === 1 ? 0 : (k % 2 ? 15 : -15)), cy - tall - Math.floor(k / 2) * 25, urg, i, k); }); });
   S.grid.forEach((cell, i) => { if (cell && cell.furn === 'ruche' && G.honeyReady(S, i)) { const [cx, cy] = centers[i]; h += badge('honey', cx, cy - 58, 1, i, 0); } if (cell && cell.furn === 'prairie' && centers[i] && G.flReady(S, i)) { const [cx, cy] = centers[i]; h += badge('fleurs', cx, cy - 50, 1, i, 0); } });
   h += '</g>';
-  LAWNS.forEach(([x, y], k) => { if (G.lawnReady(S, k)) { const q = wpos(x, y - 36); h += worldBadge('lawn', q[0].toFixed(1), q[1].toFixed(1), k); } });
   TREES.forEach(([x, y, sc], k) => { if (G.treeReady(S, k)) { const q = wpos(x, y - 92 * sc); h += worldBadge('trogne', q[0].toFixed(1), q[1].toFixed(1), k); } else if (S.trees[k] && !S.trees[k].formed && (S.mats.trogne > 0 || G.skillLevel(S, 'trogne') >= 1)) { const q = wpos(x, y - 92 * sc); h += worldBadge('tform', q[0].toFixed(1), q[1].toFixed(1), k); } });
   LAWNS.forEach(([x, y], k) => { if (G.mReady(S, k)) { const q = wpos(x, y - 50); h += worldBadge('mfleurs', q[0].toFixed(1), q[1].toFixed(1), k); } });
   if (G.cutsReady(S)) { const q = wpos(40, 300); h += worldBadge('cutok', q[0].toFixed(1), q[1].toFixed(1), 0); }

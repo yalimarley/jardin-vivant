@@ -2,7 +2,7 @@ const fs = require('fs');
 const E = require('./engine.js');
 const P = JSON.parse(fs.readFileSync('./plants2.json', 'utf8'));
 const G = E.make(P);
-const NG0 = G.newGame; G.newGame = () => { const q = NG0(); q.ggAll = true; return q; };
+const NG0 = G.newGame; G.newGame = () => { const q = NG0(); q.ggAll = true; q.nurs = false; return q; };
 let fails = 0;
 const ok = (c, m) => { if (!c) { fails++; console.log('ECHEC:', m); } else console.log('ok  :', m); };
 
@@ -318,6 +318,23 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
 
 
 { const sg = NG0(); const pc = G.P.find(p => p.id < 51 && G.sowable(p, G.dateOf(sg.day).m) && p.strate !== 'Arbre' && p.strate !== 'Grimpante'); sg.cards[pc.id] = 2; const ci = sg.grid.findIndex((c, i) => !c && G.isActive(sg, i)); const r1 = G.plant(sg, ci, pc.id); ok(r1.ok, 'herbe haute : on peut planter directement'); const b = G.blockOf(ci); const b2 = '99,99'; ok(G.blockTall(sg, b2), 'bloc libre haut au départ'); ok(G.mowBlock(sg, b2), 'faux : bloc fauché'); const bb = b;  ok(!G.mowBlock(sg, b2), 'bloc déjà fauché');  }
+/* --- Seed Revolution : nursery --- */
+{
+  const sn = NG0(); sn.ggAll = true; ok(sn.nurs === true && sn.mats.godet === 6, 'nouvelle partie en mode nursery avec 6 godets');
+  sn.day = 40; const c0 = G.openBooster(sn); const gifts = c0.filter(c => c.gift).length;
+  ok(gifts === 2 && Object.values(sn.cards).reduce((a, b) => a + b, 0) === 2, 'premier sachet : 2 jeunes plants offerts (' + gifts + ')');
+  ok(G.seedsTotal(sn) === c0.filter(c => c.t === 'plant').length - 2, 'le reste du sachet est en graines (' + G.seedsTotal(sn) + ')');
+  const pid = +Object.keys(sn.seeds)[0], d = G.germDays(G.P[pid]); const w0 = sn.mats.godet;
+  const r = G.sowSeed(sn, pid); ok(r.ok && sn.mats.godet === w0 - 1 && G.semsOf(sn).length === 1, 'semer prend un godet');
+  ok(d >= 1 && d <= 3, 'germination 1 à 3 jours (' + d + ')');
+  ok(!G.collectSem(sn, 0).ok, 'pas de récolte avant germination'); sn.day += d; const cc = G.collectSem(sn, 0); ok(cc.ok && sn.cards[pid] >= 1, 'jeune plant récupéré après germination');
+  for (let k = 0; k < 6; k++) { sn.mats.godet = 6; sn.seeds[pid] = 1; G.sowSeed(sn, pid); } ok(G.semsOf(sn).length <= 6, 'nursery limitée à 6 places');
+  sn.mats.godet = 0; sn.seeds[pid] = 1; sn.sems = []; ok(!G.sowSeed(sn, pid).ok, 'pas de semis sans godet');
+  const s5 = NG0(); s5.day = 0; while (G.dateOf(s5.day).m !== 4) s5.day++; s5.act = { day: s5.day, done: {} }; let got = null; for (let q = 0; q < 8 && !got; q++) { s5.forestDay = -1; s5.act = { day: s5.day, done: {} }; const o = G.finishAct(s5, 'sauvages', .9); if (o.seeds && o.seeds.length) got = o; s5.day++; } ok(!!got && G.seedsTotal(s5) >= 1, 'la cueillette en forêt donne des graines locales');
+  const so = G.newGame(); so.nurs = false; G.openBooster(so); ok(G.seedsTotal(so) === 0, 'anciennes parties : cartes directes');
+  const q0 = G.quests(sn).find(x => !x.done); ok(q0 && q0.ch && q0.ch.i === 1, 'chapitre 1 affiché');
+}
+
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);
 

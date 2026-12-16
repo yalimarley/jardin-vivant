@@ -15,7 +15,7 @@ const NEEDF = {1:.7, 2:1, 3:1.4};
 const UNLOCK = {'Arbuste':2, 'Grimpante':4, 'Arbre':6};
 const FURN = ['poulailler', 'treille', 'pergola', 'serre', 'mare', 'ruche', 'grandeserre', 'hamac', 'boismort', 'pierres', 'prairie', 'hotel', 'banc', 'mangeoire'];
 const FURN_UNLOCK = { chemin: 0, treille: 3, pergola: 5, mare: 6, serre: 8, ruche: 12, trogne: 8, canard: 6, grandeserre: 20, hamac: 8, boismort: 2, pierres: 3, prairie: 4, hotel: 5, banc: 3, mangeoire: 4 };
-const SHOP = { paillage: 3, compost: 4, ortie: 6, prele: 6, bocaux: 8, savoir: 8, plan: 10, nichoir: 8, oya: 12, cuve: 15, mycor: 20, treille: 12, hamac: 20, pergola: 30, serre: 30, canard: 20, sechoir: 25, mare: 30, ruche: 40, atelier: 45, poulailler: 40, oies: 35, moutons: 80, grandeserre: 120, boismort: 5, pierres: 5, prairie: 8, hotel: 12, banc: 10, mangeoire: 6, piege: 12, terreau: 3, alveoles: 8, chevres: 60, vaches: 100 };
+const SHOP = { paillage: 3, compost: 4, ortie: 6, prele: 6, bocaux: 8, savoir: 8, plan: 10, nichoir: 8, oya: 12, cuve: 15, mycor: 20, treille: 12, hamac: 20, pergola: 30, serre: 30, canard: 20, sechoir: 25, mare: 30, ruche: 40, atelier: 45, poulailler: 40, oies: 35, moutons: 80, grandeserre: 120, boismort: 5, pierres: 5, prairie: 8, hotel: 12, banc: 10, mangeoire: 6, piege: 12, terreau: 3, godet: 4, alveoles: 8, chevres: 60, vaches: 100 };
 const SKILLS = {
   plantation: { n: 'Plantation', cat: 'culture', max: 5, req: 0, use: [10, 30, 60, 120], unit: 'plantes plantées', xpk: 5, d: ['Le jardinier plante une plante à la fois, environ 7 secondes (un peu plus pour un arbre).', 'Plantation plus rapide : 6 secondes par plante.', 'Il plante deux plantes à la fois, en 4,5 secondes.', 'Deux plantes à la fois, en 3 secondes.', 'Plantation experte : quatre plantes à la fois, en 2 secondes.'], how: 'Plante une carte.' },
   tonte: { n: 'Tonte', cat: 'entretien', max: 5, req: 0, use: [8, 25, 50, 90], unit: 'zones tondues', xpk: 8, d: ['Tondre l’herbe : +2 paillage par zone.', '+3 paillage par zone.', '+4 paillage par zone.', '+5 paillage par zone, et l’herbe repousse 3 jours plus vite.', '+6 paillage par zone.'], how: 'Tonds les zones d’herbe autour du jardin.' },
@@ -46,7 +46,7 @@ const MAT_UNLOCK = { savoir: 3, cuve: 4, plan: 5, ortie: 6, prele: 8, bocaux: 8,
 const EGG_CAP = 30, EGG_KCAL = 86, EGG_PROT = 7.5, EGG_G = 60;
 const NEWMATS = Object.keys(MAT_UNLOCK).concat(['grandeserre', 'hamac', 'boismort', 'pierres', 'prairie', 'hotel', 'banc', 'mangeoire']), JAR_KG = .5, DRY_CAP = 3;
 const JARKG = [0, .5, .7, 1], DRYCAP = [0, 3, 5, 8];
-const MAT_QTY = { chemin: 6, bocaux: 6, paillage: 5, compost: 3, terreau: 6 };
+const MAT_QTY = { chemin: 6, bocaux: 6, paillage: 5, compost: 3, terreau: 6, godet: 6 };
 const COMPOST_RATE = .6, COMPOST_KG = 2.5;
 const NOT_EXO = new Set(['Maïs', 'Tournesol', 'Basilic vivace', 'Basilic']), EXO_EXTRA = new Set(['Curcuma', 'Poivre-cannelle', 'Thym antillais']);
 const isExo = p => !NOT_EXO.has(p.name) && p.gel >= -1 && (p.strate === "Arbre" || p.strate === "Arbuste" || EXO_EXTRA.has(p.name) || /^Bananier/.test(p.name));
@@ -196,7 +196,7 @@ function make(P) {
   function isActive(s, i) { const d = dims(s); return (i % COLS) < d[0] && ((i / COLS) | 0) < d[1]; }
   function newGame() {
     const s = fixSave(blank());
-    s.plantings = 0; s.maxPlantings = 0; s.mats.paillage = 8; s.mats.compost = 3;
+    s.plantings = 0; s.maxPlantings = 0; s.mats.paillage = 8; s.mats.compost = 3; s.nurs = true; s.seeds = {}; s.mats.godet = 6;
     checkSkills(s, true);
     log(s, 'good', 'Bienvenue. Ton jardin est vide : tout reste à planter. Le garde-manger est vide : il se remplira avec ta première récolte. Ouvre ton premier booster.');
     return s;
@@ -221,6 +221,14 @@ function make(P) {
   // récolte tolérée un mois après la fin de la saison (les mois ne durent que ~5 jours de jeu) ; la fraîcheur baisse déjà avec le retard
   function inWindowG(p, m) { return inWindow(p, m) || inWindow(p, (m + 11) % 12); }
   const isWoody = p => !!p && (p.strate === 'Arbre' || p.strate === 'Arbuste') && p.kind !== 'annuelle';
+  /* Seed Revolution : en mode « nursery » (nouvelles parties), les cartes de plantes sont des graines et des noyaux à semer en godet avant de planter */
+  const KERNEL = new Set(['Noyau', 'Pépin', 'Noisette', 'Amande']);
+  function seedKind(p) { return KERNEL.has(p.propagation) || (p.strate === 'Arbre' && p.kg > 0) ? 'noyau' : 'graine'; }
+  function germDays(p) { return p.strate === 'Arbre' || KERNEL.has(p.propagation) ? 3 : (p.strate === 'Arbuste' || p.strate === 'Grimpante' || p.germ > 14) ? 2 : 1; }
+  function addSeed(s, pid, n) { n = n || 1; if (s.nurs) { s.seeds = s.seeds || {}; s.seeds[pid] = (s.seeds[pid] || 0) + n; } else s.cards[pid] = (s.cards[pid] || 0) + n; }
+  function seedsTotal(s) { return Object.values(s.seeds || {}).reduce((a, b) => a + b, 0); }
+  function potNeed(s) { if (s.nurs) return (s.mats.godet || 0) > 0 ? null : 'Il te faut un godet (boutique, « Atelier et serres »).'; if (!((s.mats.alveoles || 0) > 0)) return 'Il te faut une plaque alvéolée (boutique, « Atelier et serres »).'; if (!((s.mats.terreau || 0) > 0)) return 'Il te faut du terreau à semis (boutique, « Matériaux »).'; return null; }
+  function potUse(s) { if (s.nurs) s.mats.godet--; else s.mats.terreau--; }
   function sowable(p, m) { return p.semis.indexOf(m + 1) >= 0 || ((p.strate === 'Arbre' || p.strate === 'Arbuste') && (m >= 10 || m <= 1)); }
 
   // ----- synergies de voisinage -----
@@ -304,7 +312,7 @@ function make(P) {
     const lateD = c.readyDay != null ? s.day - c.readyDay : 0; c.readyDay = null; c.ready = false;
     log(s, 'good', 'Récolte : ' + kg.toFixed(2).replace('.', ',') + ' kg de ' + p.name.toLowerCase() + (lateD > 3 ? ' (un peu passé : récolte plus vite la prochaine fois).' : '.'));
     discover(s, 'harvest', p.id, 60);
-    let seed = false; if (p.kind !== 'vivace' && s.seedDay !== s.day && mulberry(s.day * 31 + i * 7 + s.plantings)() < .22) { s.seedDay = s.day; s.cards[p.id] = (s.cards[p.id] || 0) + 1; seed = true; log(s, 'good', 'Tu as gardé des graines de ' + p.name.toLowerCase() + ' : une carte en plus.'); }
+    let seed = false; if (p.kind !== 'vivace' && s.seedDay !== s.day && mulberry(s.day * 31 + i * 7 + s.plantings)() < .22) { s.seedDay = s.day; addSeed(s, p.id, 1); seed = true; log(s, 'good', 'Tu as gardé des graines de ' + p.name.toLowerCase() + (s.nurs ? ' : à semer dans la nursery.' : ' : une carte en plus.')); }
     bump(s, 'harvest'); return { ok: true, kg, name: p.name, seed };
   }
   function mowReady(s, c) { return c && !c.treille && P[c.pid].tags.includes('mulch') && phase(c).stage !== 'graine' && phase(c).stage !== 'pousse' && s.day - c.lastPick >= 21; }
@@ -695,8 +703,8 @@ function make(P) {
     else if (id === 'tisane') { const used = (data && data.pids) || []; used.forEach(p => { if (p === 'fleurs') s.fleurs = r2(Math.max(0, (s.fleurs || 0) - .012)); else if (p === 'honey') s.honey = r2(Math.max(0, (s.honey || 0) - .01)); else { let need = .012; for (const it of s.stock) { if (it.pid !== p || need <= 0) continue; const t = Math.min(it.kg, need); it.kg = r2(it.kg - t); need -= t; } } }); s.stock = s.stock.filter(it => it.kg > 0.004); addCalm(s, Math.round((3 + Math.min(3, used.length)) * (skillLevel(s, 'herboristerie') >= 3 ? 1.5 : 1))); gainSkill(s, 'herboristerie', 1); g = used.length >= 3 ? 2 : 1; }
     else if (id === 'detente') { addCalm(s, 6 + (hasFurn(s, 'banc') || hamacOk(s) ? 3 : 0)); g = 1; }
     else if (id === 'bois') { s.mats.paillage = (s.mats.paillage || 0) + 2; s.wood = r2((s.wood || 0) + 3); out.paillage = 2; out.wood = 3; g = 1; addCalm(s, 2); }
-    else if (id === 'glanage') { const pool = s.grid.filter(c => c && !c.treille && P[c.pid] && P[c.pid].kg > 0 && ['Arbre', 'Arbuste'].includes(P[c.pid].strate) && phase(c).stage !== 'graine' && phase(c).stage !== 'pousse'); const c = pool.length ? pool[Math.floor(mulberry(s.day * 37 + 11)() * pool.length)] : null; if (c) { const kg = r2(.2 + .25 * q); s.stock.push({ pid: c.pid, kg, day: s.day }); out.pid = c.pid; out.kg = kg; } else { s.fleurs = r2((s.fleurs || 0) + .05); } g = 1; }
-    else if (id === 'sauvages') { const mm = dateOf(s.day).m, pool = WILDF.filter(w => w.m.includes(mm)); const rr = mulberry(s.day * 61 + 9), n = Math.min(pool.length, Math.max(2, Math.round(2 + q * 2))), got = []; const bag = pool.slice(); while (got.length < n && bag.length) got.push(bag.splice(Math.floor(rr() * bag.length), 1)[0]); got.forEach(w => { if (P[w.pid]) s.stock.push({ pid: w.pid, kg: r2(w.kg * (.7 + .6 * q)), day: s.day }); }); { const gq = gqInit(s); gq.cnt.wild = (gq.cnt.wild || 0) + got.length; } out.names = got.map(w => w.n); out.n = got.length; (s.family || []).forEach(f => { f.joy = Math.min(100, f.joy + 3); }); g = got.length >= 3 ? 2 : 1; addCalm(s, 3); }
+    else if (id === 'glanage') { const pool = s.grid.filter(c => c && !c.treille && P[c.pid] && P[c.pid].kg > 0 && ['Arbre', 'Arbuste'].includes(P[c.pid].strate) && phase(c).stage !== 'graine' && phase(c).stage !== 'pousse'); const c = pool.length ? pool[Math.floor(mulberry(s.day * 37 + 11)() * pool.length)] : null; if (c) { const kg = r2(.2 + .25 * q); s.stock.push({ pid: c.pid, kg, day: s.day }); out.pid = c.pid; out.kg = kg; if (s.nurs && q > .5) { addSeed(s, c.pid, 1); out.seed = P[c.pid].name; } } else { s.fleurs = r2((s.fleurs || 0) + .05); } g = 1; }
+    else if (id === 'sauvages') { const mm = dateOf(s.day).m, pool = WILDF.filter(w => w.m.includes(mm)); const rr = mulberry(s.day * 61 + 9), n = Math.min(pool.length, Math.max(2, Math.round(2 + q * 2))), got = []; const bag = pool.slice(); while (got.length < n && bag.length) got.push(bag.splice(Math.floor(rr() * bag.length), 1)[0]); got.forEach(w => { if (P[w.pid]) s.stock.push({ pid: w.pid, kg: r2(w.kg * (.7 + .6 * q)), day: s.day }); }); { const gq = gqInit(s); gq.cnt.wild = (gq.cnt.wild || 0) + got.length; } out.names = got.map(w => w.n); out.n = got.length; if (s.nurs) { const un = unlocked(s), sd = got.filter(w => P[w.pid] && un.has(P[w.pid].strate)), ns = q > .7 ? 2 : 1; out.seeds = []; for (let k = 0; k < ns && sd.length; k++) { const w = sd.splice(Math.floor(rr() * sd.length), 1)[0]; addSeed(s, w.pid, 1); out.seeds.push(w.n); } } (s.family || []).forEach(f => { f.joy = Math.min(100, f.joy + 3); }); g = got.length >= 3 ? 2 : 1; addCalm(s, 3); }
     else if (id === 'champignons') { const SP = ['cèpes', 'girolles', 'pieds-de-mouton', 'trompettes-de-la-mort', 'coulemelles', 'hygrophores']; const rr = mulberry(s.day * 53 + 7), nm = SP[Math.floor(rr() * SP.length)]; const k = Math.max(1, Math.round(1 + q * 2)); s.champi = (s.champi || 0) + k; out.name = nm; out.n = k; (s.family || []).forEach(f => { f.joy = Math.min(100, f.joy + 5); }); g = k >= 3 ? 2 : 1; addCalm(s, 3); }
     if (['photo', 'affut', 'trap'].includes(id)) gainSkill(s, 'observation', 1);
     if (g && FOREST.includes(id)) { if (id === 'bois' || id === 'glanage' || (s.forageG != null && s.day - s.forageG < 3)) g = 0; else s.forageG = s.day; }
@@ -730,7 +738,7 @@ function make(P) {
     s.feves = (s.feves || 0) + g; gainXp(s, 6 + stars * 6); bump(s, 'mg'); { const gq = gqInit(s); if (stars >= 2) gq.cnt.mg2 = (gq.cnt.mg2 || 0) + 1; if (stars >= 3) gq.cnt.mg3 = (gq.cnt.mg3 || 0) + 1; }
     const plants = []; if (stars >= 2) { const m = dateOf(s.day).m, rg = mulberry(s.day * 313 + (MGS.indexOf(id) + 1) * 7), fp = fastPool(s, m), u = unlocked(s); if (fp.length) plants.push(fp[Math.floor(rg() * fp.length)].id);
       if (stars >= 3) { const sp = P.filter(p => u.has(p.strate) && sowable(p, m) && p.rarete !== 'Rare' && !isExo(p) && !plants.includes(p.id) && p.kind !== 'continue'); if (sp.length) plants.push(sp[Math.floor(rg() * sp.length)].id); }
-      plants.forEach(pid => { s.cards[pid] = (s.cards[pid] || 0) + 1; }); if (plants.length) log(s, 'good', 'Mini-jeu : ' + plants.map(pid => P[pid].name.toLowerCase()).join(' et ') + ' en graines.'); }
+      plants.forEach(pid => { addSeed(s, pid, 1); }); if (plants.length) log(s, 'good', 'Mini-jeu : ' + plants.map(pid => P[pid].name.toLowerCase()).join(' et ') + ' en graines.'); }
     return { ok: true, reward: true, g, stars, plants };
   }
   function mgInfo(s) { const st = mgState(s), t = mgToday(s); return { today: t, done: st.done, best: s.mgBest, names: MGN, all: MGS }; }
@@ -821,7 +829,7 @@ function make(P) {
     const m = dateOf(s.day).m, rng = mulberry(s.day * 211 + (s.boosters || 0) * 5 + 3), got = [], u = unlocked(s);
     const fp = fastPool(s, m); if (fp.length) got.push(fp[Math.floor(rng() * fp.length)].id);
     { const sp = P.filter(p => u.has(p.strate) && sowable(p, m) && p.rarete !== 'Rare' && !isExo(p) && !got.includes(p.id) && p.kind !== 'continue'), n = s.maxPlantings >= 10 ? 2 : 1; for (let k = 0; k < n && sp.length; k++) { const j = Math.floor(rng() * sp.length); got.push(sp[j].id); sp.splice(j, 1); } }
-    got.forEach(id => { s.cards[id] = (s.cards[id] || 0) + 1; }); if (got.length) log(s, 'good', 'Graines du jour : ' + got.map(id => P[id].name.toLowerCase()).join(' et ') + '.');
+    got.forEach(id => { addSeed(s, id, 1); }); if (got.length) log(s, 'good', 'Graines du jour : ' + got.map(id => P[id].name.toLowerCase()).join(' et ') + '.');
     return got;
   }
   function openBooster(s) {
@@ -837,7 +845,7 @@ function make(P) {
     } else {
       const wood = p => p.strate === 'Arbre' || p.strate === 'Arbuste', used = new Set(), u = unlocked(s);
       const add = p => { if (p && !used.has(p.id)) { used.add(p.id); cards.push({ t: 'plant', pid: p.id }); return true; } return false; };
-      const known = new Set([...Object.keys(s.cards).map(Number), ...s.grid.filter(c => c && !c.treille).map(c => c.pid), ...Object.keys((s.disc && s.disc.plant) || {}).map(Number)]);
+      const known = new Set([...Object.keys(s.cards).map(Number), ...Object.keys(s.seeds || {}).map(Number), ...s.grid.filter(c => c && !c.treille).map(c => c.pid), ...Object.keys((s.disc && s.disc.plant) || {}).map(Number)]);
       const fresh = () => { for (let t = 0; t < 50; t++) { const p = pickPlant(s, rng, true); if (!known.has(p.id) && !used.has(p.id)) return p; } for (let t = 0; t < 120; t++) { const p = pickPlant(s, rng, false); if (!known.has(p.id) && !used.has(p.id)) return p; } return pickPlant(s, rng, true); };
       // 3 plantes de saison (au début, 2 cultures rapides : premières récoltes en quelques semaines)
       if (s.boosters < 14) { const fp = fastPool(s, m).filter(p => !known.has(p.id)); for (let k = 0; k < 2 && fp.length; k++) add(fp.splice(Math.floor(rng() * fp.length), 1)[0]); }
@@ -852,10 +860,10 @@ function make(P) {
       { let done = false; if (rng() < .25) { let rp = PA.filter(p => p.rarete === 'Rare' && !used.has(p.id) && u.has(p.strate) && (!isExo(p) || hasGS(s))); { const nr = rp.filter(p => !known.has(p.id)); if (nr.length) rp = nr; } { const fr = rp.filter(p => p.fc); if (fr.length && rng() < .5) rp = fr; } if (rp.length) { const sw = rp.filter(p => sowable(p, m)), pool = sw.length ? sw : rp; done = add(pool[Math.floor(rng() * pool.length)]); } } }
       while (cards.length < BOOSTER_SIZE) add(fresh());
     }
-    for (const c of cards) { if (c.t === 'plant') s.cards[c.pid] = (s.cards[c.pid] || 0) + 1; else { c.q = MAT_QTY[c.k] || 1; s.mats[c.k] = (s.mats[c.k] || 0) + c.q; } }
+    const firstB = s.boosters === 0; let nGift = 0; for (const c of cards) { if (c.t === 'plant') { if (s.nurs && firstB && nGift < 2 && P[c.pid].strate !== 'Arbre' && P[c.pid].strate !== 'Arbuste') { nGift++; c.gift = true; s.cards[c.pid] = (s.cards[c.pid] || 0) + 1; } else { c.seed = s.nurs ? seedKind(P[c.pid]) : null; addSeed(s, c.pid, 1); } } else { c.q = MAT_QTY[c.k] || 1; s.mats[c.k] = (s.mats[c.k] || 0) + c.q; } }
     s.boosterDay = s.day; s.boosters++; s.feves = (s.feves || 0) + 2; bump(s);
     if (Object.values(s.cards).reduce((a, b) => a + b, 0) > 30) recycleDoubles(s);
-    log(s, 'good', 'Booster ouvert : ' + cards.length + ' cartes.');
+    log(s, 'good', 'Booster ouvert : ' + cards.length + (s.nurs ? ' sachets de graines et de noyaux.' : ' cartes.'));
     return cards;
   }
 
@@ -1352,20 +1360,20 @@ function make(P) {
   function pochetteBuy(s) {
     const f = pochetteInfo(s); if (f.why) return { ok: false, msg: f.why }; if ((s.feves || 0) < POCHETTE) return { ok: false, msg: 'Il te manque ' + (POCHETTE - (s.feves || 0)) + ' ginkgos.' };
     const rng = mulberry(s.day * 977 + (s.boosters || 0) * 31 + 5), u = unlocked(s), m = dateOf(s.day).m, used = new Set();
-    const known = new Set([...Object.keys(s.cards).map(Number), ...s.grid.filter(c => c && !c.treille).map(c => c.pid)]);
+    const known = new Set([...Object.keys(s.cards).map(Number), ...Object.keys(s.seeds || {}).map(Number), ...s.grid.filter(c => c && !c.treille).map(c => c.pid)]);
     const ok = p => u.has(p.strate) && (!isExo(p) || hasGS(s)) && !used.has(p.id), pick = pool => pool[Math.floor(rng() * pool.length)];
     const out = [];
     { let rp = PA.filter(p => p.rarete === 'Rare' && ok(p)); const nw = rp.filter(p => !known.has(p.id)); if (nw.length) rp = nw; const fc = rp.filter(p => p.fc); if (fc.length && rng() < .5) rp = fc; const sw = rp.filter(p => sowable(p, m)); if (sw.length) rp = sw; if (rp.length) { const p = pick(rp); used.add(p.id); out.push(p); } }
     for (let k = 0; k < 2; k++) { let np = PA.filter(p => p.rarete !== 'Rare' && ok(p) && !known.has(p.id)); const sw = np.filter(p => sowable(p, m)); if (sw.length) np = sw; if (!np.length) np = PA.filter(p => p.rarete !== 'Rare' && ok(p) && sowable(p, m)); if (np.length) { const p = pick(np); used.add(p.id); out.push(p); } }
     if (!out.length) return { ok: false, msg: 'Aucune carte à tirer pour l’instant.' };
-    s.feves -= POCHETTE; s.pochW = Math.floor(s.day / 7); out.forEach(p => { s.cards[p.id] = (s.cards[p.id] || 0) + 1; });
+    s.feves -= POCHETTE; s.pochW = Math.floor(s.day / 7); out.forEach(p => { addSeed(s, p.id, 1); });
     log(s, 'good', 'Pochette découverte : ' + out.map(p => p.name).join(', ') + '.'); gainXp(s, 15); bump(s, 'shop');
     return { ok: true, pids: out.map(p => p.id), names: out.map(p => p.name) };
   }
   function shopBuy(s, k) {
     if (!SHOP[k]) return { ok: false, msg: 'Cet article n’est pas en vente.' }; const f = shopInfo(s, k);
     if (f.why) return { ok: false, msg: f.why + '.' }; if ((s.feves || 0) < f.price) return { ok: false, msg: 'Il te manque ' + (f.price - s.feves) + ' ginkgos.' };
-    s.feves -= f.price; s.mats[k] = (s.mats[k] || 0) + (MAT_QTY[k] || 1); { const g = gqInit(s); g.cnt.shop = (g.cnt.shop || 0) + 1; } log(s, 'good', 'Boutique : achat de « ' + k + ' » pour ' + f.price + ' ginkgos.'); bump(s, 'shop'); return { ok: true, price: f.price };
+    s.feves -= f.price; s.mats[k] = (s.mats[k] || 0) + (MAT_QTY[k] || 1); { const g = gqInit(s); g.cnt.shop = (g.cnt.shop || 0) + 1; if (k === 'godet') g.cnt.godetbuy = (g.cnt.godetbuy || 0) + 1; } log(s, 'good', 'Boutique : achat de « ' + k + ' » pour ' + f.price + ' ginkgos.'); bump(s, 'shop'); return { ok: true, price: f.price };
   }
   function recycleValue(s, pid, n) { return (RECYCLE[P[pid].rarete] || 1) * n; }
   function recycleLeft(s) { const w = Math.floor(s.day / 7); if (!s.rcy || s.rcy.w !== w) s.rcy = { w, g: 0 }; return RCY_CAP - s.rcy.g; }
@@ -1413,7 +1421,7 @@ function make(P) {
     const p = P[c.pid]; if (!['vivace', 'continue'].includes(p.kind) || p.strate === 'Arbre') return { ok: false, msg: p.name + ' ne se bouture pas (annuelle ou arbre : essaie la greffe pour les arbres).' };
     const st = phase(c).stage; if (st === 'graine' || st === 'pousse') return { ok: false, msg: 'Trop jeune : attends qu’elle ait grandi.' };
     const gap = [0, 45, 30, 20][lv], left = gap - (s.day - (c.cutDay == null ? -999 : c.cutDay)); if (left > 0) return { ok: false, msg: 'Elle se remet de la dernière bouture : encore ' + left + ' jours.' };
-    if (!((s.mats.alveoles || 0) > 0)) return { ok: false, msg: 'Il te faut une plaque alvéolée (boutique, « Atelier et serres »).' }; if (!((s.mats.terreau || 0) > 0)) return { ok: false, msg: 'Il te faut du terreau à semis (boutique, « Matériaux »).' };
+    { const pn = potNeed(s); if (pn) return { ok: false, msg: pn }; }
     return { ok: true, lv };
   }
   /* boutures : le brin met plusieurs jours à raciner dans la serre, puis on le récupère en pot */
@@ -1421,11 +1429,11 @@ function make(P) {
   function cutsOf(s) { if (!s.cuts) s.cuts = []; return s.cuts; }
   function cutReady(s, c) { return s.day >= c.ready; }
   function cutsReady(s) { return cutsOf(s).filter(c => cutReady(s, c)).length; }
-  function bouturer(s, i) { const ck = boutureCheck(s, i); if (!ck.ok) return ck; if (cutsOf(s).length >= CUT_MAX) return { ok: false, msg: 'Les ' + CUT_MAX + ' places de bouturage sont occupées : récupère celles qui sont prêtes.' }; const c = s.grid[i], p = P[c.pid], n = ck.lv >= 3 ? 2 : 1, days = CUT_DAYS[ck.lv]; s.mats.terreau--; c.cutDay = s.day; c.health = Math.max(40, c.health - 6); cutsOf(s).push({ pid: p.id, n, day: s.day, ready: s.day + days }); { const g = gqInit(s); g.cnt.cut = (g.cnt.cut || 0) + 1; } log(s, 'good', 'Bouture de ' + p.name.toLowerCase() + ' mise en pot dans la serre : prête dans ' + days + ' jours.'); gainSkill(s, 'bouture', 3); bump(s, 'bouture'); return { ok: true, n, name: p.name, days }; }
+  function bouturer(s, i) { const ck = boutureCheck(s, i); if (!ck.ok) return ck; if (cutsOf(s).length >= CUT_MAX) return { ok: false, msg: 'Les ' + CUT_MAX + ' places de bouturage sont occupées : récupère celles qui sont prêtes.' }; const c = s.grid[i], p = P[c.pid], n = ck.lv >= 3 ? 2 : 1, days = CUT_DAYS[ck.lv]; potUse(s); c.cutDay = s.day; c.health = Math.max(40, c.health - 6); cutsOf(s).push({ pid: p.id, n, day: s.day, ready: s.day + days }); { const g = gqInit(s); g.cnt.cut = (g.cnt.cut || 0) + 1; } log(s, 'good', 'Bouture de ' + p.name.toLowerCase() + ' mise en pot dans la serre : prête dans ' + days + ' jours.'); gainSkill(s, 'bouture', 3); bump(s, 'bouture'); return { ok: true, n, name: p.name, days }; }
   function collectCut(s, k) { const L = cutsOf(s), c = L[k]; if (!c) return { ok: false, msg: 'Introuvable.' }; if (!cutReady(s, c)) return { ok: false, msg: 'Elle n’a pas encore raciné : encore ' + (c.ready - s.day) + ' jour' + (c.ready - s.day > 1 ? 's' : '') + '.' }; L.splice(k, 1); s.cards[c.pid] = (s.cards[c.pid] || 0) + c.n; log(s, 'good', 'Bouture prête : ' + c.n + ' carte' + (c.n > 1 ? 's' : '') + ' de ' + P[c.pid].name.toLowerCase() + ' en pot.'); return { ok: true, n: c.n, name: P[c.pid].name, pid: c.pid }; }
   function collectCuts(s) { let n = 0; for (let k = cutsOf(s).length - 1; k >= 0; k--) { if (cutReady(s, s.cuts[k])) { const r = collectCut(s, k); if (r.ok) n += r.n; } } return n; }
   /* semis : 3 godets à la fois dans la serre, bien plus lents que les boutures */
-  const SEM_MAX = 3, SEM_DAYS = p => (['Arbre'].includes(p.strate) ? 16 : p.strate === 'Arbuste' || p.strate === 'Grimpante' ? 12 : 8);
+  const SEM_MAX = 3, semMax = s => s.nurs ? 6 : SEM_MAX, SEM_DAYS = p => (['Arbre'].includes(p.strate) ? 16 : p.strate === 'Arbuste' || p.strate === 'Grimpante' ? 12 : 8);
   function semsOf(s) { if (!s.sems) s.sems = []; return s.sems; }
   function semReady(s, c) { return s.day >= c.ready; }
   function semsReady(s) { return semsOf(s).filter(c => semReady(s, c)).length; }
@@ -1433,12 +1441,20 @@ function make(P) {
     const c = s.grid[i]; if (!c || c.treille || !P[c.pid]) return { ok: false, msg: 'Choisis une plante.' };
     const p = P[c.pid], st = phase(c).stage; if (st === 'graine' || st === 'pousse') return { ok: false, msg: 'Trop jeune : attends qu’elle ait grandi pour récolter des graines.' };
     const left = 25 - (s.day - (c.semDay == null ? -999 : c.semDay)); if (left > 0) return { ok: false, msg: 'Graines déjà prélevées : encore ' + left + ' jours.' };
-    if (!((s.mats.alveoles || 0) > 0)) return { ok: false, msg: 'Il te faut une plaque alvéolée (boutique, « Atelier et serres »).' }; if (!((s.mats.terreau || 0) > 0)) return { ok: false, msg: 'Il te faut du terreau à semis (boutique, « Matériaux »).' };
+    { const pn = potNeed(s); if (pn) return { ok: false, msg: pn }; }
     return { ok: true, days: SEM_DAYS(p) };
   }
   function semer(s, i) {
-    const ck = semisCheck(s, i); if (!ck.ok) return ck; if (semsOf(s).length >= SEM_MAX) return { ok: false, msg: 'Les ' + SEM_MAX + ' godets de semis sont occupés : récupère ceux qui sont prêts.' };
-    const c = s.grid[i], p = P[c.pid]; s.mats.terreau--; c.semDay = s.day; semsOf(s).push({ pid: p.id, n: 1, day: s.day, ready: s.day + ck.days }); log(s, 'good', 'Semis de ' + p.name.toLowerCase() + ' en godet dans la serre : levée dans ' + ck.days + ' jours.'); gainXp(s, 4); bump(s, 'semis'); return { ok: true, name: p.name, days: ck.days };
+    const ck = semisCheck(s, i); if (!ck.ok) return ck; if (semsOf(s).length >= semMax(s)) return { ok: false, msg: 'Les ' + semMax(s) + ' godets de semis sont occupés : récupère ceux qui sont prêts.' };
+    const c = s.grid[i], p = P[c.pid]; potUse(s); c.semDay = s.day; semsOf(s).push({ pid: p.id, n: 1, day: s.day, ready: s.day + ck.days }); log(s, 'good', 'Semis de ' + p.name.toLowerCase() + ' en godet dans la serre : levée dans ' + ck.days + ' jours.'); gainXp(s, 4); bump(s, 'semis'); return { ok: true, name: p.name, days: ck.days };
+  }
+  function sowSeed(s, pid) {
+    if (!s.nurs) return { ok: false, msg: 'Pas de graines à semer ici.' }; const p = P[pid];
+    if (!p || !(s.seeds && s.seeds[pid] > 0)) return { ok: false, msg: 'Tu n’as plus cette graine.' };
+    if (semsOf(s).length >= semMax(s)) return { ok: false, msg: 'Les ' + semMax(s) + ' godets de la nursery sont occupés : récupère ceux qui ont germé.' };
+    if (!((s.mats.godet || 0) > 0)) return { ok: false, msg: 'Il te faut un godet (boutique, « Atelier et serres »).' };
+    const d = germDays(p); s.seeds[pid]--; if (!s.seeds[pid]) delete s.seeds[pid]; s.mats.godet--; semsOf(s).push({ pid, n: 1, day: s.day, ready: s.day + d });
+    { const g = gqInit(s); g.cnt.sem = (g.cnt.sem || 0) + 1; } log(s, 'good', 'Tu sèmes ' + (seedKind(p) === 'noyau' ? 'le noyau' : 'la graine') + ' de ' + p.name.toLowerCase() + ' en godet : elle germe dans ' + d + ' jour' + (d > 1 ? 's' : '') + '.'); gainXp(s, 4); bump(s, 'semis'); return { ok: true, name: p.name, days: d };
   }
   function collectSem(s, k) { const L = semsOf(s), c = L[k]; if (!c) return { ok: false, msg: 'Introuvable.' }; if (!semReady(s, c)) return { ok: false, msg: 'Ça n’a pas encore levé : encore ' + (c.ready - s.day) + ' jour' + (c.ready - s.day > 1 ? 's' : '') + '.' }; L.splice(k, 1); s.cards[c.pid] = (s.cards[c.pid] || 0) + c.n; log(s, 'good', 'Semis levé : ' + c.n + ' carte de ' + P[c.pid].name.toLowerCase() + ' en pot.'); return { ok: true, n: c.n, name: P[c.pid].name, pid: c.pid }; }
   function collectSems(s) { let n = 0; for (let k = semsOf(s).length - 1; k >= 0; k--) if (semReady(s, s.sems[k])) { const r = collectSem(s, k); if (r.ok) n += r.n; } return n; }
@@ -1542,12 +1558,14 @@ function make(P) {
   const GQ = [
     { id: 'faux1', t: 'Trace tes premiers chemins à la faux', say: 'Un jardin-forêt imite une vraie forêt : des arbres, des arbustes et des plantes qui s’entraident, sans labour. Ici l’herbe est haute : on ne l’arrache pas, on la fauche et on la garde sur place. Cette herbe coupée s’appelle le paillage : étalée au pied des plantes, elle garde l’humidité, nourrit le sol et freine les mauvaises herbes. Touche « Tondre » en bas (la faux du grand-père est gratuite), puis glisse le doigt sur l’herbe pour tracer tes chemins. Fauche 3 zones : chacune te donne 1 paillage.', go: 'tuto-faux', need: 3, have: s => (s.gq.cnt.mow || 0), rw: { boost: 2 } },
     { id: 'spot1', t: 'Pose ta première guilde (qu’est-ce qu’une guilde ?)', say: 'Une guilde, c’est une petite équipe de plantes qui s’entraident, comme dans une forêt : un arbre au centre (il apporte ombre et fruits), des arbustes, des herbacées, des racines et des couvre-sol (chacun occupe un étage, ce qu’on appelle une strate). Elles se partagent la lumière, l’eau et les nutriments, et se protègent des maladies. Pour commencer : touche la Pelle, choisis « Petite guilde » et place-la sur l’herbe. Tu la rempliras ensuite avec tes cartes.', go: 'tuto-guild', need: 1, have: s => (s.spots || []).filter(o => o.t === 'guild').length, rw: { boost: 2 } },
-    { id: 'plant1', t: 'Ouvre ton premier booster', say: 'Tes plantes arrivent sous forme de cartes, dans des boosters. Ouvre ton premier booster : chaque carte est une espèce que tu pourras planter dans ta guilde.', need: 1, have: s => s.boosters || 0, rw: { boost: 1, paillage: 1 }, go: 'tuto-booster' },
-    { id: 'plant2', t: 'Plante tes premières plantes dans ta guilde', say: 'Touche ta guilde sur la carte (elle clignote en jaune) : en haut, les cartes que tu peux planter ; en dessous, ce qui est déjà planté. Touche une carte pour la planter, l’arbre au centre et les petites plantes autour. Plante 3 plantes. Tu peux aussi aller chercher des plantes dans la serre.', need: 3, have: s => s.maxPlantings, rw: { boost: 3, paillage: 2 }, go: 'tuto-plant' },
-    { id: 'serre0', t: 'Visite ta serre', say: 'La serre est l’autre façon de planter : toutes les plantes du jeu y sont, en pot, à acheter avec des ginkgos et à replanter ensuite au jardin. Plus tard, tu y multiplieras tes plantes : bouture, semis, division. Ouvre-la pour la découvrir.', need: 1, have: s => (s.gq.cnt.serre || 0), rw: { boost: 2 }, go: 'tuto-serre' },
+    { id: 'plant1', t: 'Ouvre ton premier booster', say: 'Tes plantes arrivent sous forme de cartes, dans des boosters. Ouvre ton premier booster : chaque carte est une espèce que tu pourras planter dans ta guilde.', need: 1, have: s => s.boosters || 0, rw: { boost: 1, paillage: 1 }, go: 'tuto-booster', tN: 'Ouvre ton premier sachet de graines', sayN: 'Chaque plante commence par une graine ou un noyau, rangés dans des sachets (les boosters). Ouvre ton premier sachet : les Gardiens du Noyau y ont glissé deux jeunes plants déjà en godet, prêts à planter. Les autres cartes sont des graines et des noyaux à semer dans ta nursery.' },
+    { id: 'plant2', t: 'Plante tes premières plantes dans ta guilde', say: 'Touche ta guilde sur la carte (elle clignote en jaune) : en haut, les cartes que tu peux planter ; en dessous, ce qui est déjà planté. Touche une carte pour la planter, l’arbre au centre et les petites plantes autour. Plante 3 plantes. Tu peux aussi aller chercher des plantes dans la serre.', need: 3, have: s => s.maxPlantings, rw: { boost: 3, paillage: 2 }, go: 'tuto-plant', needN: 2, tN: 'Plante tes deux premiers plants', sayN: 'Touche ta guilde (elle clignote en jaune) : en haut, les plants prêts à planter ; en dessous, ce qui est déjà planté. Touche un plant pour le mettre en terre : l’arbre au centre, les petites plantes autour. Plante tes 2 premiers plants.' },
+    { id: 'serre0', t: 'Visite ta serre', say: 'La serre est l’autre façon de planter : toutes les plantes du jeu y sont, en pot, à acheter avec des ginkgos et à replanter ensuite au jardin. Plus tard, tu y multiplieras tes plantes : bouture, semis, division. Ouvre-la pour la découvrir.', need: 1, have: s => (s.gq.cnt.serre || 0), rw: { boost: 2 }, go: 'tuto-serre', tN: 'Visite ta nursery', sayN: 'La nursery est le cœur de la révolution : c’est là que les graines et les noyaux germent en godet, avant d’être plantés. Ouvre-la : tu y trouves tes graines à semer et tes 6 godets de départ.' },
+    { id: 'semis1', t: 'Sème tes premières graines', say: 'Dans la nursery, onglet « Semis » : choisis une graine ou un noyau et touche « Semer ». Il prend un godet et germe en 1 à 3 jours. Sème 3 graines ou noyaux.', need: 3, have: s => (s.gq.cnt.sem || 0), rw: { boost: 2, compost: 1 }, go: 'tuto-serre' },
+    { id: 'plant3', t: 'Plante tes premiers semis', say: 'Quand une graine a germé, récupère le jeune plant dans la nursery, puis plante-le dans ta guilde : le godet part en terre avec lui. Atteins 5 plantes plantées au total.', need: 5, have: s => s.maxPlantings, rw: { boost: 2, paillage: 1 }, go: 'tuto-serre' },
     { id: 'wild1', t: 'Cueille tes premières plantes sauvages', say: 'La forêt nourrit gratuitement : orties, ail des ours, pissenlit, plantain… Chaque saison offre ses plantes sauvages comestibles. Touche la mission « Cueillir des plantes sauvages » (le panier sur la carte) et cueille-en 3 : elles vont dans ton garde-manger.', need: 3, have: s => (s.gq.cnt.wild || 0), rw: { boost: 2, compost: 1 }, go: 'tuto-wild' },
     { id: 'skill1', t: 'Apprends la compétence Bouture (multiplier ses plantes)', say: 'Un bon jardinier-forêt multiplie ses plantes lui-même, gratuitement. La bouture : on prélève un brin sur une vivace adulte, et il fait des racines pour devenir une nouvelle plante identique. Le semis : on fait germer des graines. Ouvre les Compétences (menu) et débloque « Bouture » avec ton point de compétence.', need: 1, have: s => skillLevel(s, 'bouture'), rw: { boost: 2, compost: 1 } },
-    { id: 'terreau1', t: 'Achète terreau et alvéoles', say: 'Pour bouturer et semer, il te faut un petit matériel : une plaque alvéolée (des godets où chaque brin ou graine a sa place, à acheter une seule fois) et du terreau à semis (fin et léger, 1 par godet). Achète les deux à la boutique, rayon « Atelier et serres » : ils te serviront dans ta serre. Touche cette mission pour y aller.', need: 2, have: s => ((s.mats.alveoles || 0) > 0 ? 1 : 0) + (((s.mats.terreau || 0) > 0 || (s.gq.cnt.cut || 0) + (s.gq.cnt.sem || 0) > 0) ? 1 : 0), rw: { boost: 2, compost: 1 }, go: 'shop' },
+    { id: 'terreau1', t: 'Achète terreau et alvéoles', say: 'Pour bouturer et semer, il te faut un petit matériel : une plaque alvéolée (des godets où chaque brin ou graine a sa place, à acheter une seule fois) et du terreau à semis (fin et léger, 1 par godet). Achète les deux à la boutique, rayon « Atelier et serres » : ils te serviront dans ta serre. Touche cette mission pour y aller.', need: 2, have: s => s.nurs ? ((s.gq.cnt.godetbuy || 0) > 0 ? 1 : 0) : ((s.mats.alveoles || 0) > 0 ? 1 : 0) + (((s.mats.terreau || 0) > 0 || (s.gq.cnt.cut || 0) + (s.gq.cnt.sem || 0) > 0) ? 1 : 0), rw: { boost: 2, compost: 1 }, go: 'shop', needN: 1, tN: 'Achète des godets', sayN: 'Chaque semis prend un godet, qui part en terre avec la plante. Tu en as 6 pour commencer ; la boutique en vend par lot de 6, rayon « Atelier et serres ». Achètes-en un lot : touche cette mission pour y aller.' },
     { id: 'booster', t: 'Ouvre 3 boosters', say: 'Les boosters sont ta source de nouvelles plantes : cinq cartes tous les trois jours au début. Chaque carte est une espèce à planter. Plus tu en ouvres, plus ton jardin est varié, et un jardin varié est un jardin résistant. Ouvres-en trois.', need: 3, have: s => s.boosters, rw: { paillage: 2 } },
     { id: 'shop1', t: 'Fais un achat à la boutique', say: 'Les ginkgos sont la monnaie du jardin : tu en gagnes en réussissant des quêtes, en récoltant et en prenant soin de tes plantes. À la boutique, dépense-les utilement : un sac de paillage pour continuer à pailler, un nichoir pour accueillir les oiseaux (qui mangent les insectes gênants) ou du mobilier. Touche cette mission pour y aller.', need: 1, have: s => (s.gq.cnt.shop || 0), rw: { compost: 1, boost: 2 }, go: 'shop' },
     { id: 'cut1', t: 'Fais ta première bouture', say: 'Ta compétence est prête ! Dans la serre, choisis une vivace adulte (menthe, sauge, thym…) et prélève un brin : quelques jours plus tard, tu récupères une nouvelle carte de la même espèce, sans rien dépenser. C’est la multiplication de ton jardin ! Touche cette mission pour ouvrir la serre.', need: 1, have: s => (s.gq.cnt.cut || 0), rw: { compost: 2, boost: 3 }, go: 'serre-bouture', gate: s => s.maxPlantings >= 4 },
@@ -1611,17 +1629,20 @@ function make(P) {
   function rwLabel(rw) { const o = []; if (rw.items) Object.keys(rw.items).forEach(k => o.push(ITEMN[k] || k)); if (rw.paillage) o.push(rw.paillage + ' paillage'); if (rw.compost) o.push(rw.compost + ' compost'); if (rw.boost) o.push('croissance accélérée ' + rw.boost + ' j'); if (rw.eau) o.push(rw.eau + ' L d’eau'); if (rw.chemin) o.push(rw.chemin + ' tronçons de sentier'); if (rw.cuve) o.push('une cuve de récupération'); if (rw.pts) o.push('1 point de compétence'); return o.join(' + '); }
   const CHAPTERS = [
     { n: 'I', t: 'Les derniers noyaux', ids: ['faux1', 'spot1'] },
-    { n: 'II', t: 'Les premières graines', ids: ['plant1', 'plant2', 'serre0'] },
-    { n: 'III', t: 'La terre se réveille', ids: ['paille1', 'wild1', 'mush1'] },
-    { n: 'IV', t: 'Multiplier pour transmettre', ids: ['skill1', 'terreau1', 'cut1'] },
-    { n: 'V', t: 'Le mouvement grandit', ids: ['booster', 'shop1', 'guilde1'] }
+    { n: 'II', t: 'Le premier sachet', ids: ['plant1', 'plant2'] },
+    { n: 'III', t: 'La nursery des Gardiens', ids: ['serre0', 'semis1', 'plant3'] },
+    { n: 'IV', t: 'La terre se réveille', ids: ['paille1', 'wild1', 'mush1'] },
+    { n: 'V', t: 'Multiplier pour transmettre', ids: ['skill1', 'terreau1', 'cut1'] },
+    { n: 'VI', t: 'Le mouvement grandit', ids: ['booster', 'shop1', 'guilde1'] }
   ];
   const STORY = {
     faux1: 'Les Gardiens du Noyau t’ont confié cette terre épuisée. Ici commence la révolution : avant de semer, on apprend à nourrir le sol.',
     spot1: 'Les Gardiens n’ont presque plus rien, mais une forêt se bâtit en équipes. Voici la première cellule de ta révolution.',
     plant1: 'Dans chaque sachet de graines dort une forêt entière. Ouvre le premier : ce sont tes premières armes.',
     plant2: 'Chaque arbre planté est un acte de révolution. Donne vie à ta guilde.',
-    serre0: 'Les Gardiens gardent leurs trésors à l’abri : la serre est le cœur de la révolution, là où tout se multiplie.',
+    serre0: 'Les Gardiens gardent leurs trésors à l’abri : la nursery est le cœur de la révolution, là où tout germe.',
+    semis1: 'Un noyau dans la main, c’est une forêt en puissance. Mets-le au chaud : la révolution germe dans l’ombre.',
+    plant3: 'Ils ont germé ! Chaque jeune plant que tu mets en terre est un acte de révolution.',
     paille1: 'Un sol couvert est un sol qui renaît. Chaque poignée de paillage est un geste de résistance.',
     wild1: 'Avant nous, la forêt nourrissait déjà tout le monde. Redécouvre ce qu’elle offre, gratuitement.',
     mush1: 'Sous la terre, le réseau du mycélium relie tout le vivant : c’est le modèle de notre mouvement.',
@@ -1638,7 +1659,7 @@ function make(P) {
     gqInit(s); const c = s.gq.cnt;
     const L = [
       { k: 'collecter', t: 'Collecter', d: 'ouvrir des boosters de graines', have: s.boosters || 0, need: 10 },
-      { k: 'semer', t: 'Semer', d: 'multiplier tes plantes (boutures, semis)', have: (c.cut || 0) + (c.sem || 0), need: 5 },
+      { k: 'semer', t: 'Semer', d: 'semer des graines et multiplier tes plantes', have: (c.cut || 0) + (c.sem || 0), need: 8 },
       { k: 'planter', t: 'Planter', d: 'mettre des plantes en terre', have: s.maxPlantings || 0, need: 30 },
       { k: 'regenerer', t: 'Régénérer', d: 'bâtir des guildes vivantes', have: guilds(s).n, need: 4 },
       { k: 'transmettre', t: 'Transmettre', d: 'nourrir ta famille et ta communauté', have: s.meals || 0, need: 15 }
@@ -1646,12 +1667,15 @@ function make(P) {
     L.forEach(x => { x.have = Math.min(x.have, x.need); x.done = x.have >= x.need; });
     return L;
   }
-  const CHAIN = ['faux1', 'spot1', 'plant1', 'plant2', 'serre0', 'paille1', 'wild1', 'mush1', 'skill1', 'terreau1', 'cut1', 'booster', 'shop1', 'guilde1'];
-  function chainCur(s) { gqInit(s); if ((s.maxPlantings || 0) >= 14) return null; for (const id of CHAIN) { const q = GQ.find(x => x.id === id); if (q && !s.gq.claimed[id] && q.have(s) < q.need) return id; } return null; }
+  const CHAIN = ['faux1', 'spot1', 'plant1', 'plant2', 'serre0', 'semis1', 'plant3', 'paille1', 'wild1', 'mush1', 'skill1', 'terreau1', 'cut1', 'booster', 'shop1', 'guilde1'];
+  const CH = s => s.nurs ? CHAIN : CHAIN.filter(id => !NURS_ONLY.has(id));
+  const qT = (q, s) => (s.nurs && q.tN) || q.t, qS = (q, s) => (s.nurs && q.sayN) || q.say, qN = (q, s) => (s.nurs && q.needN) || q.need;
+  const NURS_ONLY = new Set(['semis1', 'plant3']);
+  function chainCur(s) { gqInit(s); if ((s.maxPlantings || 0) >= 14) return null; for (const id of CH(s)) { const q = GQ.find(x => x.id === id); if (q && !s.gq.claimed[id] && q.have(s) < qN(q, s)) return id; } return null; }
   function quests(s) {
     gqInit(s); const out = [];
     const strict = (s.maxPlantings || 0) < 14; const cur = chainCur(s);
-    for (const q of GQ) { const inC = CHAIN.includes(q.id); if (strict) { if (inC && cur !== q.id && !s.gq.claimed[q.id] && !(q.have(s) >= q.need && (!cur || CHAIN.indexOf(q.id) < CHAIN.indexOf(cur)))) continue; if (!inC && cur) continue; } if (q.gate && !(strict && inC) && !q.gate(s) && !(s.gq.claimed[q.id]) && !(q.have(s) > 0)) continue; const have = Math.min(q.need, q.have(s)), done = have >= q.need, claimed = !!s.gq.claimed[q.id]; out.push({ id: q.id, t: q.t, say: (inC && strict && STORY[q.id] ? STORY[q.id] + ' ' : '') + q.say, ch: inC && strict ? chapterOf(q.id) : null, have, need: q.need, done, claimed, rw: q.rw, label: rwLabel(q.rw), daily: false, go: q.go || '', chain: inC && strict }); }
+    for (const q of GQ) { if (NURS_ONLY.has(q.id) && !s.nurs) continue; const nd = qN(q, s), inC = CH(s).includes(q.id); if (strict) { if (inC && cur !== q.id && !s.gq.claimed[q.id] && !(q.have(s) >= nd && (!cur || CH(s).indexOf(q.id) < CH(s).indexOf(cur)))) continue; if (!inC && cur) continue; } if (q.gate && !(strict && inC) && !q.gate(s) && !(s.gq.claimed[q.id]) && !(q.have(s) > 0)) continue; const have = Math.min(nd, q.have(s)), done = have >= nd, claimed = !!s.gq.claimed[q.id]; out.push({ id: q.id, t: qT(q, s), say: (inC && strict && STORY[q.id] ? STORY[q.id] + ' ' : '') + qS(q, s), ch: inC && strict ? chapterOf(q.id) : null, have, need: nd, done, claimed, rw: q.rw, label: rwLabel(q.rw), daily: false, go: q.go || '', chain: inC && strict }); }
     const dcd = s.gq.dc.day === s.day ? s.gq.dc : {}, cl = s.grid.filter(c => c && !c.treille);
     const feas = x => x.k === 'water' ? cl.filter(c => c.water < 60).length + (dcd.water || 0) >= x.need : x.k === 'harvest' ? cl.filter(c => c.ready).length + (dcd.harvest || 0) >= x.need : (s.mats.paillage > 0 || (dcd.mulch || 0) > 0) && cl.length >= x.need;
     let di = s.day % DAILY.length; for (let t = 0; t < DAILY.length && !feas(DAILY[di]) && !(dcd[DAILY[di].k] > 0); t++) di = (di + 1) % DAILY.length;
@@ -1729,7 +1753,7 @@ function make(P) {
       s.spots.push({ id: (s.sid = (s.sid || 0) + 1), t: 'guild', n: want, x: ((idx % 4) - 1.5) * 5.2, z: (((idx / 4) | 0) - 1) * 5.2, a: 0, cells: cs }); });
   }
   return { GRAZ, CHEESE, milkInfo, makeCheese, releaseCoop, MACRO, macroPer100, macroGroup, macroStats, balanceOf, spotCands, TF, tfOptions, tfSlots, startJob, jobsReady, collectJobs, useCellar, OUTFIT, dailySeeds, scores, faunaShield, FAUNA, setRhythm(b) { RHYTHM = !!b; }, targetDays, discsOf, spotFx, cleanFurnSpots, adoptLegacy, addSpot, removeSpot, spotOf, cellPos, slotsOf, spotRadius, gkOf, gcells, GW, setGuild(s, k, x, z) { s.free = true; (s.gpos = s.gpos || {})[k] = [x, z]; }, guildEmpty(s, k) { return gcells(k).every(j => !s.grid[j]) && !(s.pq || []).some(q => gkOf(q.i) === k); }, XPM, gainXp, levelOf, xpNeed, xpInfo, skillState, skillUp, advList, advUp, advState, hasAdv, ADV, queuePlant, cancelPlant, finishPlant, flushPlantQueue, plantSpeed, forecastInfo, buildPoulailler, buildGrazer, henInfo, compostInfo, SKILLS, RECIPES, skillLevel, skillList, boutureCheck, bouturer, cutsOf, cutsReady, SEM_MAX, semsOf, semsReady, semisCheck, semer, collectSem, collectSems, collectCut, collectCuts, CUT_DAYS, CUT_MAX, craft, greffeCheck, greffer, takeNotes, SHOP, RECYCLE, shopInfo, shopBuy, shoot, mgToday, mgFinish, mgInfo, quiz, quizInfo, quizResult, pochetteInfo, pochetteBuy, recycleCards, recycleDoubles, recycleValue, hamacOk, useOrtie, usePrele, placeNichoir, useOya, useMycor, useCuve, buildAtelier, installSechoir, useSavoir, preserve, guildPlan, hasGS, isExo, MAT_UNLOCK, guildOf, moveCheck, movePlant, guilds, guildAt, quests, claimQuest, guildeon, P, byName, COLS, ROWS, NCELL, MONTHS, newGame, demo, nextDay, skip, plant, placeTreille, mulch, compost, remove, waterCells, harvest, mow, openBooster, cook, learn, tips,
-    chainCur, chapterOf, revolution, CHAPTERS, blockOf, cellTall, blockTall, mowBlock, harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, grassOf, grassStage, grassRate, MOWT, MOW_USE, SOLAR_COST, activeMowTool, buySolar, mowToolsOf, buyMowTool, setMowTool, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, useCalendar, weather, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
+    chainCur, chapterOf, revolution, CHAPTERS, sowSeed, seedKind, germDays, addSeed, seedsTotal, semMax, blockOf, cellTall, blockTall, mowBlock, harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, grassOf, grassStage, grassRate, MOWT, MOW_USE, SOLAR_COST, activeMowTool, buySolar, mowToolsOf, buyMowTool, setMowTool, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, useCalendar, weather, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
 }
 const api = { make, MONTHS, COLS, ROWS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;

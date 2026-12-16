@@ -1,4 +1,4 @@
-<title>Jardin Vivant</title>
+<title>Seed Revolution · Le jeu de la forêt comestible</title>
 <meta charset="utf-8">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -817,6 +817,16 @@ html body .guil .gsay{right:0!important;top:auto!important;bottom:70px!important
 .mc-leg{margin:6px 0 4px 18px;padding:0;font-size:13px;line-height:1.45}
 .gobj .goarr{background:#f2b705;color:#3a2a00;border-radius:999px;padding:5px 12px;font-style:normal;font-weight:800;white-space:nowrap;align-self:center;flex:none;height:auto;line-height:1.2}
 .tc-wrap{position:relative;display:flex;justify-content:center;margin:8px 0 10px;padding:6px 0}.tc-wrap .card{width:210px}.tc-wrap .fr{position:absolute;border:3px solid #f2b705;border-radius:10px;pointer-events:none;box-shadow:0 0 0 2px rgba(255,255,255,.7)}.tc-wrap .fr .mc-n{position:absolute;left:-9px;top:-11px}
+
+.chap{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#7a5a00;margin:0 0 4px}
+.rev{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:5px}.rev li{display:grid;grid-template-columns:86px 1fr 38px;align-items:center;gap:8px;font-size:12px}.rev li span{font-weight:700}.rev li em{font-style:normal;color:var(--muted,#6b6b5a);text-align:right}.rev li .gqb{margin:0}.rev li.ok span{color:#2f6b2f}.rev-story{margin:0 0 8px}
+.veil.intro{background:rgba(20,28,14,.78);display:flex;align-items:center;justify-content:center;padding:16px}
+.introm{max-width:440px;width:100%;padding:22px 22px 18px;text-align:center}
+.introm h2{font-size:22px;line-height:1.2;margin:10px 0 8px}.introm p{font-size:15px;line-height:1.5;margin:0 0 10px}
+.intro-top{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;letter-spacing:.14em;color:#7a5a00}
+.intro-tag{font-weight:800;color:#2f6b2f}
+.intro-dots{display:flex;gap:6px;justify-content:center;margin:12px 0}.intro-dots i{width:8px;height:8px;border-radius:50%;background:#d8d2b6}.intro-dots i.on{background:#f2b705}
+.intro-btns{display:flex;gap:10px;justify-content:center}
 </style>
 
 <div class="app">
@@ -824,7 +834,7 @@ html body .guil .gsay{right:0!important;top:auto!important;bottom:70px!important
     <header class="top">
       <div class="brand">
         <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--leaf)"/><path d="M20 31V19" stroke="var(--on-leaf)" stroke-width="2.4" stroke-linecap="round"/><path d="M20 22c-6 0-9-3-9-8 6 0 9 3 9 8zM20 19c0-5 3-8 9-8 0 5-3 8-9 8z" fill="var(--on-leaf)"/></svg>
-        <div><h1>Jardin Vivant</h1><small>Prototype v2 · jardin isométrique</small></div>
+        <div><h1>Seed Revolution</h1><small>Une seule graine peut changer le monde</small></div>
       </div>
       <div class="when" id="when"></div>
     </header>
@@ -4938,7 +4948,7 @@ function make(P) {
   function guildOf(s, i) { let best = null; const g0 = guildAt(s, i); if (g0) best = { c: i, auto: g0.auto }; for (const j of neigh(i, s)) { const g = guildAt(s, j); if (g && (!best || (g.auto && !best.auto))) best = { c: j, auto: g.auto }; } return best; }
   function nSpecies(s) { return new Set(s.grid.filter(c => c && !c.treille).map(c => c.pid)).size; }
   const GQ = [
-    { id: 'faux1', t: 'Trace tes premiers chemins à la faux', say: 'Bienvenue dans ton jardin-forêt ! Un jardin-forêt imite une vraie forêt : des arbres, des arbustes et des plantes qui s’entraident, sans labour. Ici l’herbe est haute : on ne l’arrache pas, on la fauche et on la garde sur place. Cette herbe coupée s’appelle le paillage : étalée au pied des plantes, elle garde l’humidité, nourrit le sol et freine les mauvaises herbes. Touche « Tondre » en bas (la faux du grand-père est gratuite), puis glisse le doigt sur l’herbe pour tracer tes chemins. Fauche 3 zones : chacune te donne 1 paillage.', go: 'tuto-faux', need: 3, have: s => (s.gq.cnt.mow || 0), rw: { boost: 2 } },
+    { id: 'faux1', t: 'Trace tes premiers chemins à la faux', say: 'Un jardin-forêt imite une vraie forêt : des arbres, des arbustes et des plantes qui s’entraident, sans labour. Ici l’herbe est haute : on ne l’arrache pas, on la fauche et on la garde sur place. Cette herbe coupée s’appelle le paillage : étalée au pied des plantes, elle garde l’humidité, nourrit le sol et freine les mauvaises herbes. Touche « Tondre » en bas (la faux du grand-père est gratuite), puis glisse le doigt sur l’herbe pour tracer tes chemins. Fauche 3 zones : chacune te donne 1 paillage.', go: 'tuto-faux', need: 3, have: s => (s.gq.cnt.mow || 0), rw: { boost: 2 } },
     { id: 'spot1', t: 'Pose ta première guilde (qu’est-ce qu’une guilde ?)', say: 'Une guilde, c’est une petite équipe de plantes qui s’entraident, comme dans une forêt : un arbre au centre (il apporte ombre et fruits), des arbustes, des herbacées, des racines et des couvre-sol (chacun occupe un étage, ce qu’on appelle une strate). Elles se partagent la lumière, l’eau et les nutriments, et se protègent des maladies. Pour commencer : touche la Pelle, choisis « Petite guilde » et place-la sur l’herbe. Tu la rempliras ensuite avec tes cartes.', go: 'tuto-guild', need: 1, have: s => (s.spots || []).filter(o => o.t === 'guild').length, rw: { boost: 2 } },
     { id: 'plant1', t: 'Ouvre ton premier booster', say: 'Tes plantes arrivent sous forme de cartes, dans des boosters. Ouvre ton premier booster : chaque carte est une espèce que tu pourras planter dans ta guilde.', need: 1, have: s => s.boosters || 0, rw: { boost: 1, paillage: 1 }, go: 'tuto-booster' },
     { id: 'plant2', t: 'Plante tes premières plantes dans ta guilde', say: 'Touche ta guilde sur la carte (elle clignote en jaune) : en haut, les cartes que tu peux planter ; en dessous, ce qui est déjà planté. Touche une carte pour la planter, l’arbre au centre et les petites plantes autour. Plante 3 plantes. Tu peux aussi aller chercher des plantes dans la serre.', need: 3, have: s => s.maxPlantings, rw: { boost: 3, paillage: 2 }, go: 'tuto-plant' },
@@ -5007,12 +5017,49 @@ function make(P) {
   ];
   const ITEMN = { prairie: 'une prairie fleurie', boismort: 'un tas de bois mort', pierres: 'un tas de pierres', hotel: 'un hôtel à insectes', banc: 'un banc', mangeoire: 'une mangeoire', piege: 'un piège photo', nichoir: 'un nichoir', hamac: 'un hamac', mare: 'une mare', ruche: 'une ruche', treille: 'une treille' };
   function rwLabel(rw) { const o = []; if (rw.items) Object.keys(rw.items).forEach(k => o.push(ITEMN[k] || k)); if (rw.paillage) o.push(rw.paillage + ' paillage'); if (rw.compost) o.push(rw.compost + ' compost'); if (rw.boost) o.push('croissance accélérée ' + rw.boost + ' j'); if (rw.eau) o.push(rw.eau + ' L d’eau'); if (rw.chemin) o.push(rw.chemin + ' tronçons de sentier'); if (rw.cuve) o.push('une cuve de récupération'); if (rw.pts) o.push('1 point de compétence'); return o.join(' + '); }
+  const CHAPTERS = [
+    { n: 'I', t: 'Les derniers noyaux', ids: ['faux1', 'spot1'] },
+    { n: 'II', t: 'Les premières graines', ids: ['plant1', 'plant2', 'serre0'] },
+    { n: 'III', t: 'La terre se réveille', ids: ['paille1', 'wild1', 'mush1'] },
+    { n: 'IV', t: 'Multiplier pour transmettre', ids: ['skill1', 'terreau1', 'cut1'] },
+    { n: 'V', t: 'Le mouvement grandit', ids: ['booster', 'shop1', 'guilde1'] }
+  ];
+  const STORY = {
+    faux1: 'Les Gardiens du Noyau t’ont confié cette terre épuisée. Ici commence la révolution : avant de semer, on apprend à nourrir le sol.',
+    spot1: 'Les Gardiens n’ont presque plus rien, mais une forêt se bâtit en équipes. Voici la première cellule de ta révolution.',
+    plant1: 'Dans chaque sachet de graines dort une forêt entière. Ouvre le premier : ce sont tes premières armes.',
+    plant2: 'Chaque arbre planté est un acte de révolution. Donne vie à ta guilde.',
+    serre0: 'Les Gardiens gardent leurs trésors à l’abri : la serre est le cœur de la révolution, là où tout se multiplie.',
+    paille1: 'Un sol couvert est un sol qui renaît. Chaque poignée de paillage est un geste de résistance.',
+    wild1: 'Avant nous, la forêt nourrissait déjà tout le monde. Redécouvre ce qu’elle offre, gratuitement.',
+    mush1: 'Sous la terre, le réseau du mycélium relie tout le vivant : c’est le modèle de notre mouvement.',
+    skill1: 'Un Gardien ne garde pas pour lui : il multiplie, pour pouvoir donner.',
+    terreau1: 'Pour que la révolution se propage, il faut un petit atelier. Équipe-toi.',
+    cut1: 'Un brin devient une plante : c’est ainsi que le mouvement se transmet, de main en main.',
+    booster: 'Plus de graines, c’est plus de voix pour la forêt. La diversité fait la force du mouvement.',
+    shop1: 'Les ginkgos financent la révolution. Dépense-les là où ils redonnent de la vie.',
+    guilde1: 'Tu n’es plus seul : ta guilde est vraiment une petite forêt qui s’autonomise. La révolution est en marche.'
+  };
+  function chapterOf(id) { for (let i = 0; i < CHAPTERS.length; i++) if (CHAPTERS[i].ids.includes(id)) return { n: CHAPTERS[i].n, t: CHAPTERS[i].t, i: i + 1, of: CHAPTERS.length }; return null; }
+  /* Le fil de la révolution : 5 gestes, mesurés sur ce que le joueur a déjà fait (aucun nouvel état) */
+  function revolution(s) {
+    gqInit(s); const c = s.gq.cnt;
+    const L = [
+      { k: 'collecter', t: 'Collecter', d: 'ouvrir des boosters de graines', have: s.boosters || 0, need: 10 },
+      { k: 'semer', t: 'Semer', d: 'multiplier tes plantes (boutures, semis)', have: (c.cut || 0) + (c.sem || 0), need: 5 },
+      { k: 'planter', t: 'Planter', d: 'mettre des plantes en terre', have: s.maxPlantings || 0, need: 30 },
+      { k: 'regenerer', t: 'Régénérer', d: 'bâtir des guildes vivantes', have: guilds(s).n, need: 4 },
+      { k: 'transmettre', t: 'Transmettre', d: 'nourrir ta famille et ta communauté', have: s.meals || 0, need: 15 }
+    ];
+    L.forEach(x => { x.have = Math.min(x.have, x.need); x.done = x.have >= x.need; });
+    return L;
+  }
   const CHAIN = ['faux1', 'spot1', 'plant1', 'plant2', 'serre0', 'paille1', 'wild1', 'mush1', 'skill1', 'terreau1', 'cut1', 'booster', 'shop1', 'guilde1'];
   function chainCur(s) { gqInit(s); if ((s.maxPlantings || 0) >= 14) return null; for (const id of CHAIN) { const q = GQ.find(x => x.id === id); if (q && !s.gq.claimed[id] && q.have(s) < q.need) return id; } return null; }
   function quests(s) {
     gqInit(s); const out = [];
     const strict = (s.maxPlantings || 0) < 14; const cur = chainCur(s);
-    for (const q of GQ) { const inC = CHAIN.includes(q.id); if (strict) { if (inC && cur !== q.id && !s.gq.claimed[q.id] && !(q.have(s) >= q.need && (!cur || CHAIN.indexOf(q.id) < CHAIN.indexOf(cur)))) continue; if (!inC && cur) continue; } if (q.gate && !(strict && inC) && !q.gate(s) && !(s.gq.claimed[q.id]) && !(q.have(s) > 0)) continue; const have = Math.min(q.need, q.have(s)), done = have >= q.need, claimed = !!s.gq.claimed[q.id]; out.push({ id: q.id, t: q.t, say: q.say, have, need: q.need, done, claimed, rw: q.rw, label: rwLabel(q.rw), daily: false, go: q.go || '', chain: inC && strict }); }
+    for (const q of GQ) { const inC = CHAIN.includes(q.id); if (strict) { if (inC && cur !== q.id && !s.gq.claimed[q.id] && !(q.have(s) >= q.need && (!cur || CHAIN.indexOf(q.id) < CHAIN.indexOf(cur)))) continue; if (!inC && cur) continue; } if (q.gate && !(strict && inC) && !q.gate(s) && !(s.gq.claimed[q.id]) && !(q.have(s) > 0)) continue; const have = Math.min(q.need, q.have(s)), done = have >= q.need, claimed = !!s.gq.claimed[q.id]; out.push({ id: q.id, t: q.t, say: (inC && strict && STORY[q.id] ? STORY[q.id] + ' ' : '') + q.say, ch: inC && strict ? chapterOf(q.id) : null, have, need: q.need, done, claimed, rw: q.rw, label: rwLabel(q.rw), daily: false, go: q.go || '', chain: inC && strict }); }
     const dcd = s.gq.dc.day === s.day ? s.gq.dc : {}, cl = s.grid.filter(c => c && !c.treille);
     const feas = x => x.k === 'water' ? cl.filter(c => c.water < 60).length + (dcd.water || 0) >= x.need : x.k === 'harvest' ? cl.filter(c => c.ready).length + (dcd.harvest || 0) >= x.need : (s.mats.paillage > 0 || (dcd.mulch || 0) > 0) && cl.length >= x.need;
     let di = s.day % DAILY.length; for (let t = 0; t < DAILY.length && !feas(DAILY[di]) && !(dcd[DAILY[di].k] > 0); t++) di = (di + 1) % DAILY.length;
@@ -5090,7 +5137,7 @@ function make(P) {
       s.spots.push({ id: (s.sid = (s.sid || 0) + 1), t: 'guild', n: want, x: ((idx % 4) - 1.5) * 5.2, z: (((idx / 4) | 0) - 1) * 5.2, a: 0, cells: cs }); });
   }
   return { GRAZ, CHEESE, milkInfo, makeCheese, releaseCoop, MACRO, macroPer100, macroGroup, macroStats, balanceOf, spotCands, TF, tfOptions, tfSlots, startJob, jobsReady, collectJobs, useCellar, OUTFIT, dailySeeds, scores, faunaShield, FAUNA, setRhythm(b) { RHYTHM = !!b; }, targetDays, discsOf, spotFx, cleanFurnSpots, adoptLegacy, addSpot, removeSpot, spotOf, cellPos, slotsOf, spotRadius, gkOf, gcells, GW, setGuild(s, k, x, z) { s.free = true; (s.gpos = s.gpos || {})[k] = [x, z]; }, guildEmpty(s, k) { return gcells(k).every(j => !s.grid[j]) && !(s.pq || []).some(q => gkOf(q.i) === k); }, XPM, gainXp, levelOf, xpNeed, xpInfo, skillState, skillUp, advList, advUp, advState, hasAdv, ADV, queuePlant, cancelPlant, finishPlant, flushPlantQueue, plantSpeed, forecastInfo, buildPoulailler, buildGrazer, henInfo, compostInfo, SKILLS, RECIPES, skillLevel, skillList, boutureCheck, bouturer, cutsOf, cutsReady, SEM_MAX, semsOf, semsReady, semisCheck, semer, collectSem, collectSems, collectCut, collectCuts, CUT_DAYS, CUT_MAX, craft, greffeCheck, greffer, takeNotes, SHOP, RECYCLE, shopInfo, shopBuy, shoot, mgToday, mgFinish, mgInfo, quiz, quizInfo, quizResult, pochetteInfo, pochetteBuy, recycleCards, recycleDoubles, recycleValue, hamacOk, useOrtie, usePrele, placeNichoir, useOya, useMycor, useCuve, buildAtelier, installSechoir, useSavoir, preserve, guildPlan, hasGS, isExo, MAT_UNLOCK, guildOf, moveCheck, movePlant, guilds, guildAt, quests, claimQuest, guildeon, P, byName, COLS, ROWS, NCELL, MONTHS, newGame, demo, nextDay, skip, plant, placeTreille, mulch, compost, remove, waterCells, harvest, mow, openBooster, cook, learn, tips,
-    chainCur, blockOf, cellTall, blockTall, mowBlock, harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, grassOf, grassStage, grassRate, MOWT, MOW_USE, SOLAR_COST, activeMowTool, buySolar, mowToolsOf, buyMowTool, setMowTool, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, useCalendar, weather, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
+    chainCur, chapterOf, revolution, CHAPTERS, blockOf, cellTall, blockTall, mowBlock, harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, grassOf, grassStage, grassRate, MOWT, MOW_USE, SOLAR_COST, activeMowTool, buySolar, mowToolsOf, buyMowTool, setMowTool, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, useCalendar, weather, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
 }
 const api = { make, MONTHS, COLS, ROWS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
@@ -6888,7 +6935,7 @@ function gForm(first) {
     '<div class="acts" style="justify-content:flex-start"><button type="button" class="btn sm primary" data-act="g-save">' + (first ? 'Commencer' : 'Enregistrer') + '</button></div></div>';
 }
 function gardenerCreate() { modal('Crée ton jardinier', '<p class="note-p">Qui va cultiver la forêt comestible ? Donne-lui un prénom et un nom. Tu pourras les changer plus tard dans la serre, onglet « Mon équipe ».</p>' + gForm(true)); }
-function gardenerMaybeCreate() { if (!S.gardener && !S.demo && !(S.maxPlantings > 0) && S.tuto && !S.tuto.done) { if (!S.prog) S.prog = { seen: {} }; render(); gardenerCreate(); } }
+function gardenerMaybeCreate() { if ($('layer').querySelector('.introm')) return; if (!S.gardener && !S.demo && !(S.maxPlantings > 0) && S.tuto && !S.tuto.done) { if (!S.prog) S.prog = { seen: {} }; render(); gardenerCreate(); } }
 
 function harmonyHtml() {
   const H = G.harmony(S), nm = (S.family || []).map(m => m.n).join(' et ') || 'La famille';
@@ -7250,6 +7297,20 @@ function applyView() {
 const CAM = { zoomMinDesk: .45, zoomMinPhone: .6, zoomMax: 3.2, wheelStep: 1.1, btnStep: 1.3, dragPx: 8, keyPxPerSec: 500, edgeScroll: false };
 const camMin = () => PHONE() ? CAM.zoomMinPhone : CAM.zoomMinDesk;
 function zoomBy(f) { view.z *= f; applyView(); }
+/* ---------- Seed Revolution : l'histoire ---------- */
+const INTRO = [
+  { t: 'Le monde a perdu sa terre vivante', x: 'Les sols se sont épuisés. La biodiversité s’effondre. Peu à peu, on a perdu la capacité de se nourrir près de chez soi.' },
+  { t: 'Il reste une poignée de graines', x: 'Quelques sachets de graines, une poignée de noyaux : c’est tout ce que possède une petite communauté, les Gardiens du Noyau. Leur mission : semer, multiplier, partager, et transformer peu à peu les terres abîmées en forêts comestibles.' },
+  { t: 'Chaque arbre planté est un acte de révolution', x: 'Tu es leur nouveau jardinier. Ta terre est en friche, l’herbe est haute. Cinq gestes feront grandir le mouvement : <b>Collecter</b>, <b>Semer</b>, <b>Planter</b>, <b>Régénérer</b>, <b>Transmettre</b>.' },
+  { t: 'La révolution commence par un noyau', x: 'Guildéon, le gardien du jardin, te guide pas à pas, chapitre après chapitre. Une seule graine peut changer le monde.' }
+];
+function introShow(i) {
+  i = Math.max(0, Math.min(INTRO.length - 1, i | 0)); const p = INTRO[i], last = i === INTRO.length - 1;
+  $('layer').innerHTML = '<div class="veil intro" data-act="intro-veil"><div class="modal introm" role="dialog" aria-modal="true" aria-label="Seed Revolution"><div class="intro-top"><span class="intro-k">SEED REVOLUTION</span><span class="intro-n">' + (i + 1) + ' / ' + INTRO.length + '</span></div><h2>' + p.t + '</h2><p>' + p.x + '</p>' + (last ? '<p class="intro-tag">Une seule graine peut changer le monde.</p>' : '') + '<div class="intro-dots">' + INTRO.map((_, k) => '<i' + (k === i ? ' on' : '') + '></i>').join('') + '</div><div class="intro-btns">' + (last ? '' : '<button type="button" class="btn sm" data-act="intro-skip">Passer</button>') + '<button type="button" class="btn pri" data-act="' + (last ? 'intro-skip' : 'intro-next') + '" data-i="' + (i + 1) + '">' + (last ? 'Commencer' : 'Suite') + '</button></div></div></div>';
+  const f = $('layer').querySelector('.btn.pri'); if (f) f.focus();
+}
+function introDone() { if (!S.prog) S.prog = { seen: {} }; if (!S.prog.seen) S.prog.seen = {}; S.prog.seen.intro = 1; try { save(); } catch (e) {} closeModal(); gardenerMaybeCreate(); }
+function introMaybe() { if (S && !S.demo && !(S.maxPlantings > 0) && !(S.prog && S.prog.seen && S.prog.seen.intro) && !$('layer').innerHTML) introShow(0); }
 function renderGuil() {
   const m = $('gmasc'); if (!m) return; const g = G.guildeon(S), say = $('gsay'), card = $('gcard'), bd = $('gbadge'), now = Date.now(), tk = tasksHtml(), notif = g.ready + tk.n;
   if (!g.ready && tk.L.length && !(g.qs.find(q => !q.done && !q.daily) || {}).chain) { const t0 = tk.L[0]; g.text = 'Mission : ' + t0.label.charAt(0).toLowerCase() + t0.label.slice(1) + '. En récompense : ' + taskRew(t0.id).charAt(0).toLowerCase() + taskRew(t0.id).slice(1) + '.'; }
@@ -7261,7 +7322,7 @@ function renderGuil() {
   card.hidden = !ui.gOpen; m.setAttribute('aria-expanded', ui.gOpen ? 'true' : 'false');
   const row = q => '<li class="gq' + (q.done ? ' done' : '') + (q.go && !q.done ? ' go' : '') + '"' + (q.go && !q.done ? ' data-act="guil-go" data-go="' + q.go + '" role="button" tabindex="0" title="Touche pour y aller"' : '') + '><div class="gqt"><b>' + esc(q.t) + '</b>' + (q.go && !q.done ? '<em class="goarr">' + (GOLBL[q.go] || 'Y aller') + ' ›</em>' : '') + (q.daily ? '<em>Défi du jour</em>' : '') + '</div><div class="gqb"><i style="width:' + Math.round(q.have / q.need * 100) + '%"></i></div><div class="gqr"><span>' + q.have + ' / ' + q.need + ' · ' + esc(q.label) + '</span>' + (q.done && !q.claimed ? '<button type="button" class="btn sm pri" data-act="guil-claim" data-id="' + q.id + '">Récupérer</button>' : q.claimed ? '<span class="ok">Fait</span>' : '') + '</div></li>';
   const ready = g.qs.filter(q => q.done && !q.claimed), open = g.qs.filter(q => !q.done && !q.daily).slice(0, 4), daily = g.qs.find(q => q.daily && !ready.includes(q)), nd = g.qs.filter(q => q.claimed && !q.daily).length;
-  card.innerHTML = '<div class="gh"><b>Guildéon</b><button type="button" class="gx" data-act="guil-toggle" aria-label="Fermer">×</button></div><p class="gsp">' + esc(g.text) + '</p>' + (open[0] && open[0].chain ? '<div class="gobj"><h4 class="gh2">Ton objectif</h4><p class="gqs">' + esc(open[0].say) + '</p><ul class="gl">' + row(open[0]) + '</ul></div>' : '') + '<h4 class="gh2">Aujourd’hui</h4><div class="gtasks">' + tk.h + '</div>' + (g.boost ? '<p class="gbo">Croissance accélérée : encore ' + g.boost + ' j</p>' : '') + '<ul class="gl">' + ready.map(row).join('') + open.slice(open[0] && open[0].chain ? 1 : 0).map(row).join('') + (daily ? row(daily) : '') + '</ul><p class="gfoot">' + nd + ' objectif' + (nd > 1 ? 's' : '') + ' réussi' + (nd > 1 ? 's' : '') + ' · ' + g.guilds + ' guilde' + (g.guilds > 1 ? 's' : '') + ' dans ta forêt</p>';
+  card.innerHTML = '<div class="gh"><b>Guildéon</b><button type="button" class="gx" data-act="guil-toggle" aria-label="Fermer">×</button></div><p class="gsp">' + esc(g.text) + '</p>' + (open[0] && open[0].chain ? '<div class="gobj">' + (open[0].ch ? '<div class="chap">Chapitre ' + open[0].ch.n + ' sur V · ' + esc(open[0].ch.t) + '</div>' : '') + '<h4 class="gh2">Ton objectif</h4><p class="gqs">' + esc(open[0].say) + '</p><ul class="gl">' + row(open[0]) + '</ul></div>' : '') + '<h4 class="gh2">Le fil de la révolution</h4><ul class="rev">' + G.revolution(S).map(x => '<li' + (x.done ? ' class="ok"' : '') + ' title="' + esc(x.d) + '"><span>' + x.t + '</span><div class="gqb"><i style="width:' + Math.round(x.have / x.need * 100) + '%"></i></div><em>' + x.have + '/' + x.need + '</em></li>').join('') + '</ul><button type="button" class="btn sm rev-story" data-act="intro-open">Revoir l’histoire</button>'+ '<h4 class="gh2">Aujourd’hui</h4><div class="gtasks">' + tk.h + '</div>' + (g.boost ? '<p class="gbo">Croissance accélérée : encore ' + g.boost + ' j</p>' : '') + '<ul class="gl">' + ready.map(row).join('') + open.slice(open[0] && open[0].chain ? 1 : 0).map(row).join('') + (daily ? row(daily) : '') + '</ul><p class="gfoot">' + nd + ' objectif' + (nd > 1 ? 's' : '') + ' réussi' + (nd > 1 ? 's' : '') + ' · ' + g.guilds + ' guilde' + (g.guilds > 1 ? 's' : '') + ' dans ta forêt</p>';
 }
 function renderStr() {
   const m = $('strmenu'); if (!m) return; m.hidden = !ui.strOpen;
@@ -7338,7 +7399,7 @@ const cam = (function initCamera() {
 })();
 window.addEventListener('resize', () => { applyView(); }); window.addEventListener('orientationchange', () => setTimeout(applyView, 120));
 const TUTO = [
-  { t: 'Bienvenue au Jardin Vivant', x: 'Ici, tu cultives une vraie forêt comestible, un petit geste par jour. Touche Guildéon en bas à droite : il te propose ton booster, des cartes de plantes de saison.', target: '#gmasc', done: () => S.boosters >= 1 },
+  { t: 'Bienvenue, Gardien du Noyau', x: 'Ici, tu cultives une vraie forêt comestible, un petit geste par jour. Touche Guildéon en bas à droite : il te propose ton booster, des cartes de plantes de saison.', target: '#gmasc', done: () => S.boosters >= 1 },
   { t: 'Prends la pelle', x: 'Touche ton jardinier (la bulle verte flotte au-dessus de lui), puis « Prendre la pelle ». Choisis une guilde (petite, moyenne ou grande), une haie ou une plante isolée, puis touche le sol du jardin pour la poser.', target: '#garden', done: () => (S.spots || []).length > 0 },
   { t: 'Choisis une plante', x: 'Touche ta guilde : tu vois ses emplacements libres et la strate de chacun (arbre, arbuste, herbacées…). Choisis une carte : elle rejoint la liste du jardinier.', target: '#garden', done: () => (S.pq && S.pq.length) || S.maxPlantings > 0 },
   { t: 'Le jardinier travaille', x: 'Il suit les sentiers et fait les tâches une par une : planter, puis arroser, pailler, récolter. Rien n’est instantané, il faut un peu de patience. Plante au moins trois cartes pour lancer ton jardin.', target: '#garden', done: () => S.maxPlantings >= 3 },
@@ -7513,9 +7574,13 @@ document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act, i = ui.sel;
   if (act === 'veil') { if (e.target === a) closeModal(); return; }
+  if (act === 'intro-veil') return;
   switch (act) {
     case 'trap-at': closeLayer(); actTrapSet(a.dataset.i); break;
     case 'close': closeModal(); break;
+    case 'intro-open': ui.gOpen = false; introShow(0); break;
+    case 'intro-next': introShow(+a.dataset.i); break;
+    case 'intro-skip': introDone(); break;
     case 'tuto-do': { const k = a.dataset.k; $('layer').innerHTML = '';
       if (k === 'faux') { G.setMowTool(S, 'faux'); ui.tool = 'faux'; ui.spade = null; save(); render(); toast('Faux en main : glisse le doigt sur l’herbe, chaque zone fauchée te donne du paillage.'); }
       else if (k === 'guild') { render(); openSpade(); }
@@ -7692,7 +7757,7 @@ document.addEventListener('click', e => {
     case 'g-del': { const i = +a.dataset.i; modal('Supprimer le jardin ' + (i + 1) + ' ?', '<p class="note-p">Ce jardin sera effacé de cet appareil et de ton compte à la prochaine sauvegarde. <b>C’est définitif.</b></p><div class="menu" style="gap:10px"><button type="button" class="btn warn" data-act="g-del-ok" data-i="' + i + '">Oui, supprimer</button><button type="button" class="btn primary" data-act="gardens">Non, garder</button></div>'); break; }
     case 'g-del-ok': { const i = +a.dataset.i; if (i !== gActive()) { try { localStorage.removeItem(slotKey(i)); } catch (e) {} cloudDirty(); } openGardens('Jardin ' + (i + 1) + ' supprimé.'); break; }
     case 'g-reset': modal('Recommencer ce jardin ?', '<p class="note-p">Le jardin en cours sera remplacé par un jardin vide. <b>C’est définitif.</b></p><div class="menu" style="gap:10px"><button type="button" class="btn warn" data-act="newgame">Oui, recommencer</button><button type="button" class="btn primary" data-act="gardens">Non, annuler</button></div>'); break;
-    case 'newgame': S = G.newGame(); catchUp(); ui = { sel: -1, mode: null, confirmDel: false, tool: 'select', delPending: -1 }; $('layer').innerHTML = ''; render(); toast('Nouvelle partie.'); gardenerMaybeCreate(); break;
+    case 'newgame': S = G.newGame(); catchUp(); ui = { sel: -1, mode: null, confirmDel: false, tool: 'select', delPending: -1 }; $('layer').innerHTML = ''; render(); toast('Nouvelle partie.'); introMaybe(); gardenerMaybeCreate(); break;
   }
 });
 document.addEventListener('keydown', e => {
@@ -7764,7 +7829,7 @@ const trace = (function initTrace() {
 })();
 window.__jv = { _t: () => ({ S, G, ui, openSpot, forestAct, render, openKitchen, forestRefresh, queueTask, cellAct, TQ, doneGet, flushTasks }), flushTasks, fieldJob, openAtelier: () => openAtelier(), openSerre: t => openSerre(t), openHouse: t => openHouse(t), cardHtml: (id, o) => cardHtml(P[id], o || {}), openGardener: () => openGardener(), openMg: id => openMg(id), openMgList: () => openMgList(), openLearn: () => openLearn(), openQuiz: id => openQuiz(id), openAct: id => openAct(id), openAlbum: () => openAlbum(), cookAnim: (r, p) => cookAnim(r, p), ag: () => { const g = agents.g; return { p: g.path.length, act: g.act, aT: +(g.actT||0).toFixed(1), pause: +(g.pause||0).toFixed(1), tq: TQ.length, node: g.node, arr: g.arr }; }, enterVisit: r => enterVisit(r), endVisit: () => endVisit(), tq: () => ({ n: TQ.length, live: charsLive, anim: animOn, g: agents.g && { act: agents.g.act, task: !!agents.g.task, path: agents.g.path.length, pause: agents.g.pause, actT: agents.g.actT, el: !!agents.g.el, conn: !!(agents.g.el && agents.g.el.isConnected), ring: walk.ring && walk.ring.length } }), G, ui, cam, trace, CAM, view: () => view, state: () => S, flush() { G.flushPlantQueue(S); PQ.job = null; save(); render(); } };
 if (!(window.V3D && V3D.mount)) document.querySelectorAll('[data-act="view3d"],[data-act="tool-spade"]').forEach(b => b.remove()); else V3D.mount({ mushPend: id => !!MUSH_PEND[id], forestAct: (kind, k) => forestAct(kind, k), pendI: i => pendI(i), waterSpot: id => waterSpot(id), furnTap: (x, z, b) => furnTap(x, z, b), rotSpot: (id, da, fin) => rotSpot(id, da, fin), openSpot: id => openSpot(id), spadeTap: (x, z, a, b) => spadeTap(x, z, a, b), toast: m => toast(m), S: () => S, P, G, STR, ui: () => ui, agents, walk: () => walk, svg: () => $('garden'), leafColor, dims: () => G.dims(S), rerender: () => render(), openHouse: () => openHouse(), openSerre: () => openSerre(), openGardener: () => openGardener(), openGardener: () => openGardener(), openAtelier: () => openAtelier(), gmow: ks => gmowJob(ks), gmowTall: key => G.blockTall(S, key), mowAll: () => { const r = []; for (let k = 0; k < G.LAWN_N; k++) if (G.lawnReady(S, k)) r.push(k); if (r.length) fieldJob('mow', r); else toast('L’herbe repousse : rien à tondre pour l’instant.'); }, collect: () => collectAtelier(), spadeCands: () => (ui.tool === 'spade' && ui.spade) ? G.spotCands(S, ui.spade.t, ui.spade.n, V3D.dims()) : [], dogScare: i => { const r = G.dogScareWild(S, i); if (r.ok) { toast('Le chien a fait fuir le ' + G.WILD[r.k].n + ' !'); save(); render(); } else if (r.fail) toast('Le chien aboie, mais le ' + G.WILD[r.k].n + ' ne bouge pas : effarouche-le toi-même !'); }, scare: i => { const w = (S.wilds || [])[i]; if (!w) return; if (w.scared || w.done) { toast('Il est déjà parti.'); return; } if (G.WILD[w.k] && G.WILD[w.k].good) { toast('Ce visiteur est le bienvenu : le hérisson mange les limaces.'); return; } const r = G.scareWild(S, i); if (r.ok) { toast('Tu as fait fuir le ' + G.WILD[r.k].n + '.'); save(); render(); } } });
-catchUp(); claimDaily(); render(); startChars(); calNote(); gardenerMaybeCreate();
+catchUp(); claimDaily(); render(); startChars(); calNote(); introMaybe(); gardenerMaybeCreate();
 if (LIVE) { const tickDay = () => { if (!VIS && S.day < realDay() && catchUp()) { claimDaily(); $('layer').innerHTML = ''; render(); } }; setInterval(tickDay, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tickDay(); }); }
 cloudHandleReturn();
 })();

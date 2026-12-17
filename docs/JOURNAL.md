@@ -4,6 +4,14 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-17 (lot 2) — Claude (Sonnet 5.5) — branche `refonte-seed-keepers`
+- **Fait (lot 2)** : en vue 3D, une nouvelle partie affiche les quatre refuges avec des visuels provisoires qui réutilisent l'existant : Gardiens = la serre vitrée existante (ouvre la nursery) ; Semeurs = l'atelier existant, visible dès le départ ; Mycéliens = la maison existante, semi-enterrée sous un talus ; Veilleurs = une plateforme et une cabane dans un grand arbre (nouveau, simple). Étiquettes provisoires au-dessus de chaque refuge (`refugeLabel`, sprite de texte), clic sur un refuge = fenêtre `openRefuge` (communauté, tradition, bonheur). Points d'intervention des futurs représentants exposés par `V3D.refugeXZ(k)`. Camille et Léa ne sortent plus dans les nouvelles parties (`famStep`). Pastille de niveau « Yali · niv. N ».
+- **Reste à faire** : représentants visibles (aucun personnage dessiné pour eux), déclencheurs des rencontres, vue 2D (la cour 2D n'a pas les refuges), modèle 3D propre de la maison semi-enterrée et du refuge dans l'arbre, réglage de la position des étiquettes. Camille/Léa restent dans les anciennes parties.
+- **Non vérifié** : vrai téléphone ; rendu des refuges en hiver et de nuit ; chevauchement avec de grands jardins.
+- **Push / publication / Supabase** : branche seulement, rien sur `main`, rien de publié, aucune écriture Supabase.
+
+---
+
 ## 2026-12-17 (suite) — Claude (Sonnet 5.5) — branche `refonte-seed-keepers`
 - **Fait (lot 1 de la refonte, Notion « Refonte Seed Keepers »)** : nouvelle partie = Yali (héros fixe, plus de création de jardinier) ; la famille Camille/Léa est remplacée, pour les nouvelles parties seulement, par les quatre communautés (Gardiens du Noyau, Semeurs, Mycéliens, Veilleurs du Vivant, 1000 kcal chacune : 4000 kcal au total, équilibre de cuisine inchangé via `famCount`) ; état `yali`, `trad` (4 traditions, Gardiens acquis, les autres à découvrir via `learnTrad`), `met` ; fenêtre « Les communautés » avec les quatre traditions et leurs refuges ; titre de Yali selon ses traditions. Sauvegarde et reprise vérifiées (moteur + navigateur). Anciennes parties : rien n'est converti, elles gardent la famille. 8 tests moteur ajoutés.
 - **Reste à faire** : lot 2 (refuges et Yali en 3D, personnages Camille/Léa encore présents en 3D), lot 3 (oiseau et colis), lot 4 (cinématique en 5 tableaux, remplace l'intro actuelle), lot 5 (début guidé). Textes « famille » restants dans l'aide, les infobulles et les quêtes (tranche alimentation). Rencontres des Semeurs, Mycéliens et Veilleurs : `learnTrad` existe mais aucun déclencheur encore.

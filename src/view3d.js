@@ -591,12 +591,37 @@ function serreJ() {
 }
 
 function house() {
-  const h = new T.Group();
+  const h = new T.Group(), Y = !!(A.S() && A.S().yali);
+  if (Y) { /* refuge provisoire des Mycéliens : la maison existante, semi-enterrée sous un talus */
+    const gr = L(0x6f9d4f), dome = (rx, ry, rz, x, y, z) => { const m = mesh(new T.SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), gr, x, y, z); m.scale.set(rx, ry, rz); return m; };
+    h.add(dome(4.6, 2.3, 3.4, 0, -1.2, -1.5), dome(2.2, 1.7, 2.2, -3.4, -1.1, .2), dome(2.2, 1.7, 2.2, 3.4, -1.1, .2));
+    try { const m = dcMesh('maison', dcHouseMat); m.position.y = -1.05; h.add(m); return h; } catch (e) { }
+  }
   try { const m = dcMesh('maison', dcHouseMat); h.add(m); return h; } catch (e) { }
   h.add(mesh(geo.box(4.2, 2.4, 3.4), mat.wall, 0, 1.2, 0));
   const roof = mesh(new T.ConeGeometry(3.5, 1.9, 4), mat.roof, 0, 3.3, 0); roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, .82); h.add(roof);
   h.add(mesh(geo.box(.7, 1.4, .1), mat.wood, .6, .7, 1.72)); h.add(mesh(geo.box(.7, .6, .1), L(0xa9d0e0), -.9, 1.4, 1.72)); h.add(mesh(geo.box(.5, 1.2, .5), mat.rock, 1.2, 3.5, -.6));
   return h;
+}
+/* refuge des Veilleurs : plateforme et cabane dans un grand arbre (visuel provisoire, facile à remplacer) */
+function treeRefuge() {
+  const g = new T.Group(), bark = mat.trunk;
+  g.add(mesh(geo.cyl(.75, 1.05, 7.2, 10), bark, 0, 3.6, 0));
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + .3, b = mesh(blob(2.3 + (i % 2) * .5, 1), i % 2 ? mat.leafA : mat.leafB, Math.cos(a) * 2.2, 7.6 + (i % 3) * .5, Math.sin(a) * 2.2); g.add(b); }
+  g.add(mesh(geo.box(3.6, .22, 3.6), L(0x8a6a48), 0, 4.2, 0));
+  [[-1.7, -1.7], [1.7, -1.7], [-1.7, 1.7], [1.7, 1.7]].forEach(([x, z]) => g.add(mesh(geo.box(.12, .9, .12), L(0x6b4a2c), x, 4.76, z)));
+  g.add(mesh(geo.box(2.1, 1.5, 2.1), L(0xc9a46c), -.4, 5.1, -.4));
+  const roof = mesh(new T.ConeGeometry(1.9, 1.0, 4), L(0x7a4a32), -.4, 6.35, -.4); roof.rotation.y = Math.PI / 4; g.add(roof);
+  g.add(mesh(geo.box(.5, .8, .08), L(0x5a3a22), -.4, 4.75, .68));
+  for (let i = 0; i < 6; i++) g.add(mesh(geo.box(.9, .08, .1), L(0x6b4a2c), 1.2, .5 + i * .62, 2.1 - i * .02));
+  return g;
+}
+/* étiquette provisoire d'un refuge : un simple sprite de texte */
+function refugeLabel(txt) {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const c = cv.getContext('2d');
+  c.fillStyle = 'rgba(255,250,240,.92)'; c.strokeStyle = '#2d6a44'; c.lineWidth = 6; c.beginPath(); c.roundRect ? c.roundRect(6, 6, 500, 84, 30) : c.rect(6, 6, 500, 84); c.fill(); c.stroke();
+  c.fillStyle = '#2d4a34'; c.font = '700 40px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 256, 50);
+  const sp = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(cv), transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); sp.scale.set(3.4, .64, 1); sp.renderOrder = 998; sp.userData.refLabel = 1; return sp;
 }
 function barrel(level) {
   const g = new T.Group(); g.add(dcMesh('barrique', dcHouseMat));
@@ -1145,7 +1170,7 @@ function smokeTick(dt) {
 }
 const SMK = [0.5, -0.2, 4.4];
 V.fx = kind => burst(kind, V.atelierXZ());
-V.houseXZ = () => deco.chim ? [deco.chim.x - 1.1, deco.chim.z + .9] : null; V.atelierXZ = () => { const w = workXZ(); return [w[0] + 3.2, w[1] + 1.6]; };
+V.refugeXZ = k => (deco.ref && deco.ref[k]) || null; V.houseXZ = () => deco.chim ? [deco.chim.x - 1.1, deco.chim.z + .9] : null; V.atelierXZ = () => { const w = workXZ(); return [w[0] + 3.2, w[1] + 1.6]; };
 const fmCache = {};
 function fmGeos(n) {
   if (fmCache[n]) return fmCache[n];
@@ -1565,6 +1590,7 @@ function tap(cx, cy) {
   else if (pk.t === 'deco' && pk.k === 'serre') A.openSerre();
   else if (pk.t === 'deco' && pk.k === 'tondeuse') A.mowAll();
   else if (pk.t === 'deco' && pk.k === 'atelier') A.openAtelier();
+  else if (pk.t === 'deco' && pk.k === 'refuge') A.openRefuge(pk.r);
   else if (pk.t === 'wild') A.scare(pk.i);
   else if (pk.t === 'deco') fire(svg.querySelector('[data-' + pk.k + ']'));
 }
@@ -1991,7 +2017,7 @@ function hab() { const h = habHP(); return [h[0] - 9, h[0] + 9, h[1] - 6.5, h[1]
 function ypos(k, dx, dz) { const N = A.walk().N, n = N['y' + k]; if (!n) return null; const q = cr2xz(n.c, n.r); return [q[0] + (dx || 0), q[1] + (dz || 0)]; }
 function syncDecor(S, sk) {
   const tr = S.trees.map((t, k) => t.formed ? (A.G.treeReady(S, k) ? 2 : 1) : 0).join('')+season, lw = [0, 1, 2, 3, 4, 5, 6, 7].map(k => A.G.grassStage(S, k)).join('');
-  const sg = [COLS, ROWS, S.cuves | 0, S.poulailler ? 1 : 0, S.atelier ? 1 : 0, Math.round(S.tank / S.tankMax * 8), Math.round(Math.min(1, (S.waste || 0) / 6) * 6), Math.min(4, Math.floor((S.wood || 0) / 6)), tr, lw, sk, A.walk().N.y0 ? 1 : 0, (S.graze && S.graze.moutons) ? 1 : 0, (S.graze && S.graze.oies) ? 1 : 0, S.solar ? 1 : 0, (S.meadow || []).map(m => m ? Math.round(m.fl * 4) : 0).join('')].join('|');
+  const sg = [COLS, ROWS, S.cuves | 0, S.poulailler ? 1 : 0, S.atelier ? 1 : 0, Math.round(S.tank / S.tankMax * 8), Math.round(Math.min(1, (S.waste || 0) / 6) * 6), Math.min(4, Math.floor((S.wood || 0) / 6)), tr, lw, sk, A.walk().N.y0 ? 1 : 0, (S.graze && S.graze.moutons) ? 1 : 0, (S.graze && S.graze.oies) ? 1 : 0, S.solar ? 1 : 0, S.yali ? 1 : 0, (S.meadow || []).map(m => m ? Math.round(m.fl * 4) : 0).join('')].join('|');
   if (sg === sigDec) return; sigDec = sg;
   while (gDecor.children.length) gDecor.remove(gDecor.children[0]); pickRoots.length = 0; pickRoots.push(gBeds, gDecor, terrain, gGG); rng = rngMaker(4242);
   const add = (o, x, z, ry, pick) => { o.position.set(x, hAt(x, z), z); if (ry) o.rotation.y = ry; if (pick) o.userData.pick = pick; gDecor.add(o); return o; };
@@ -2005,7 +2031,14 @@ function syncDecor(S, sk) {
   add(puits(), hp[0] + 3.2, hp[1] + 5.2, 0);
   const cp = ypos(3, -1.6, -1.6) || [-HW - 5, -HH + 5]; add(composter(Math.min(1, (S.waste || 0) / 6)), cp[0], cp[1], .5, { t: 'deco', k: 'compost' });
   if (S.poulailler && !S.grid.some(c => c && c.furn === 'poulailler')) add(poulailler(), HW + 3.4, -HH * .2, -Math.PI / 2 + .2, { t: 'deco', k: 'poulailler' });
-  if (S.atelier) { const w = workXZ(); add(atelier(), w[0] + 3.2, w[1] + 1.6, .6, { t: 'deco', k: 'atelier' }); }
+  if (S.atelier || S.yali) { const w = workXZ(); add(atelier(), w[0] + 3.2, w[1] + 1.6, .6, S.atelier ? { t: 'deco', k: 'atelier' } : { t: 'deco', k: 'refuge', r: 'semeurs' }); }
+  deco.ref = null;
+  if (S.yali) {
+    const w = workXZ(), vp = [hp[0] - 6.5, hp[1] + 7.5];
+    add(treeRefuge(), vp[0], vp[1], 0, { t: 'deco', k: 'refuge', r: 'veilleurs' });
+    deco.ref = { gardiens: [w[0] - 1.2, w[1] - 1.5], semeurs: [w[0] + 3.2, w[1] + 1.6], myceliens: [hp[0], hp[1]], veilleurs: vp };
+    [['gardiens', 'Gardiens du Noyau', 5.4], ['semeurs', 'Semeurs', 4.6], ['myceliens', 'Mycéliens', 4.6], ['veilleurs', 'Veilleurs du Vivant', 9.8]].forEach(([k, n, hh]) => { const q = deco.ref[k], lb = refugeLabel(n); lb.position.set(0, hh, 0); const lg = new T.Group(); lg.add(lb); add(lg, q[0], q[1], 0); });
+  }
   S.trees.forEach((t, k) => { const x = -HW + 1 + (HW * 2 + 10) * (k / 7), z = -HH - 3.4 - (k % 2) * 3.2; add(borderTree(t, A.G.treeReady(S, k)), x, z, k * 1.7, { t: 'tree', k }); });
   for (let k = 0; k < 8; k++) { const ready = A.G.grassStage(S, k), bw = (2 * HW + 6) / 4, bd = 3.6, x = -HW - 3 + bw * (k % 4 + .5), z = -HH - 1.6 - bd * (Math.floor(k / 4) + .5); const mdw = S.meadow && S.meadow[k], lp = lawnPatch(ready, k, bw + .05, bd + .05, mdw ? Math.min(1, mdw.fl) : null); add(lp, x, z, 0, { t: 'lawn', k }); deco['L' + k] = [x, z]; deco['T' + k] = [-HW + 2 + (HW * 2 + 8) * (k / 4), -HH - 4 - (k % 2) * 1.5]; }
   { const bw = (2 * HW + 6) / 4, x0 = -HW - 3, x1 = x0 + bw * 4, z0 = -HH - 1.6, z1 = z0 - 3.6 * 2;

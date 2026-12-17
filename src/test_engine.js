@@ -345,6 +345,17 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   const yo = NG0(); delete yo.yali; yo.family = G.defaultFamily(); const yo2 = G.fixSave(yo); ok(!yo2.yali && yo2.family.length === 2 && G.famCount(yo2) === 2, 'ancienne partie : rien n’est converti');
   const cook = G.newGame(); ok(G.famCount(cook) === 2, 'cuisine : plafonds identiques à avant');
 }
+{ // Lot 3 : colis de l'oiseau messager
+  const y = NG0(); ok(!y.parcel && G.boosterReady(y), 'colis : au départ aucun colis, booster prêt');
+  const pc = G.parcelArrive(y); ok(!!pc && y.parcel && y.parcel.msg.length > 10, 'colis : l’oiseau dépose un colis avec un message');
+  ok(G.parcelArrive(y) === null && y.parcel.id === pc.id, 'colis : un seul colis à la fois (pas de doublon)');
+  const y2 = G.fixSave(JSON.parse(JSON.stringify(y))); ok(y2.parcel && y2.parcel.id === pc.id, 'colis : toujours là après sauvegarde et rechargement');
+  const b0 = y2.boosters, c1 = G.parcelOpen(y2); ok(Array.isArray(c1) && c1.length >= 5 && !y2.parcel && y2.boosters === b0 + 1, 'colis : ouverture = un booster, colis retiré');
+  const xp = y2.xp, c2 = G.parcelOpen(y2); ok(c2 === null && y2.xp === xp && y2.boosters === b0 + 1, 'colis : double clic = rien de plus');
+  ok(G.parcelArrive(y2) === null, 'colis : pas de nouveau colis avant le délai');
+  y2.day += 3; const n2 = G.parcelArrive(y2); ok(!!n2 && n2.id !== pc.id, 'colis : nouveau colis quand le booster est prêt (rythme conservé)');
+  const o = NG0(); delete o.yali; ok(G.parcelArrive(o) === null && Array.isArray(G.parcelOpen(o)), 'ancienne partie : booster direct inchangé');
+}
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);
 

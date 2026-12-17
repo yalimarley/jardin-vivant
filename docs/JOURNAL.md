@@ -4,6 +4,14 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-17 (lot 3) — Claude (Sonnet 5.5) — branche `refonte-seed-keepers`
+- **Fait (lot 3)** : livraison des boosters par l'oiseau messager, nouvelles parties seulement. Moteur : `s.parcel` (id, jour, expéditeur, message), `parcelArrive` (dépose un colis quand le booster est prêt, un seul à la fois), `parcelOpen` (ouvre une seule fois : un booster, colis retiré ; double clic = rien). Le colis vit dans la sauvegarde : rechargement ou absence ne le perdent pas. Rythme et contenu des boosters inchangés (on réutilise `openBooster`). Interface : fenêtre « Un colis de graines » avec message de la communauté voisine et bouton « Ouvrir le colis » ; le message d'attente dit « colis » au lieu de « booster ». 3D : perchoir et caisse près de la maison, oiseau (modèle existant) qui vole jusqu'au perchoir quand un colis arrive pendant la session et reste posé tant que le colis n'est pas ouvert ; clic sur la caisse = ouverture. 8 tests moteur ajoutés.
+- **Reste à faire** : expéditeur réel (qui envoie quoi : non décidé, textes et « Une communauté voisine » provisoires, liste `PARCEL_MSGS`) ; envoi du premier booster par le joueur ; modèle d'oiseau et caisse plus soignés ; l'oiseau ne repart pas à l'ouverture ; vue 2D sans oiseau ni caisse (le colis reste accessible par le bouton booster / la tâche) ; son.
+- **Non vérifié** : vrai téléphone ; nuit et pluie (l'oiseau reste visible).
+- **Push / publication / Supabase** : branche seulement, rien sur `main`, rien publié, aucune écriture Supabase.
+
+---
+
 ## 2026-12-17 (lot 2) — Claude (Sonnet 5.5) — branche `refonte-seed-keepers`
 - **Fait (lot 2)** : en vue 3D, une nouvelle partie affiche les quatre refuges avec des visuels provisoires qui réutilisent l'existant : Gardiens = la serre vitrée existante (ouvre la nursery) ; Semeurs = l'atelier existant, visible dès le départ ; Mycéliens = la maison existante, semi-enterrée sous un talus ; Veilleurs = une plateforme et une cabane dans un grand arbre (nouveau, simple). Étiquettes provisoires au-dessus de chaque refuge (`refugeLabel`, sprite de texte), clic sur un refuge = fenêtre `openRefuge` (communauté, tradition, bonheur). Points d'intervention des futurs représentants exposés par `V3D.refugeXZ(k)`. Camille et Léa ne sortent plus dans les nouvelles parties (`famStep`). Pastille de niveau « Yali · niv. N ».
 - **Reste à faire** : représentants visibles (aucun personnage dessiné pour eux), déclencheurs des rencontres, vue 2D (la cour 2D n'a pas les refuges), modèle 3D propre de la maison semi-enterrée et du refuge dans l'arbre, réglage de la position des étiquettes. Camille/Léa restent dans les anciennes parties.

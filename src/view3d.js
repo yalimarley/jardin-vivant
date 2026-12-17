@@ -1238,7 +1238,7 @@ function dog() {
 
 /* ---------- initialisation ---------- */
 let gGG, ggSig = '', ggBrush = null; let hemi, sun, terrain, tg, tvar, gTerr, gBeds, gDecor, gPaths, gOver, gChars, gFauna, gAmb, gPlate, gBloom, bloomSig = '';
-let gFld, fldSig = '', gFor = null, fSig = '', fBtns = [], fAn = [], gateBtn = null, fbar = null, fSave = null, gardener, gW = {}, dogM, fam = {}, cg = {}, deco = {}, pickRoots = [];
+let msgBird = null, gFld, fldSig = '', gFor = null, fSig = '', fBtns = [], fAn = [], gateBtn = null, fbar = null, fSave = null, gardener, gW = {}, dogM, fam = {}, cg = {}, deco = {}, pickRoots = [];
 const butter = [], beesA = [], birdsA = [], clouds = [], fx = [], pulse = [], rainL = { m: null };
 let parts, pg, pm, NP = 140, pp, pvel;
 const mistMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false });
@@ -1299,6 +1299,10 @@ function setup() {
     [1, 2].forEach(k => { const q = new T.Group(); q.position.set(P[k].pv[0], P[k].pv[1], P[k].pv[2]); q.add(new T.Mesh(P[k].g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))); inner.add(q); wp.push(q); });
     g.userData = { w: [wp[1], wp[0]], ph: rng() * 6.28, R: 11 + rng() * 8, sp: .14 + rng() * .1, h: 9 + rng() * 3 }; gFauna.add(g); birdsA.push(g);
   }
+  { const g = new T.Group(), P = dcParts('oiseau_vol'), inner = new T.Group(); inner.rotation.y = Math.PI; inner.scale.setScalar(3.1); g.add(inner);
+    inner.add(new T.Mesh(P[0].g, dcSolidMat)); const wp = [];
+    [1, 2].forEach(k => { const q = new T.Group(); q.position.set(P[k].pv[0], P[k].pv[1], P[k].pv[2]); q.add(new T.Mesh(P[k].g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))); inner.add(q); wp.push(q); });
+    g.userData = { w: [wp[1], wp[0]], known: undefined, fly: 1 }; g.visible = false; gFauna.add(g); msgBird = g; }
   // personnages
   gardener = human(0, true); dogM = dog(); gChars.add(gardener, dogM); gW.m = gardener;
   { const hf = humanR('jardiniere', 'camille'); hf.visible = false; gChars.add(hf); gW.f = hf;
@@ -1591,6 +1595,7 @@ function tap(cx, cy) {
   else if (pk.t === 'deco' && pk.k === 'tondeuse') A.mowAll();
   else if (pk.t === 'deco' && pk.k === 'atelier') A.openAtelier();
   else if (pk.t === 'deco' && pk.k === 'refuge') A.openRefuge(pk.r);
+  else if (pk.t === 'deco' && pk.k === 'parcel') A.openParcel();
   else if (pk.t === 'wild') A.scare(pk.i);
   else if (pk.t === 'deco') fire(svg.querySelector('[data-' + pk.k + ']'));
 }
@@ -2017,7 +2022,7 @@ function hab() { const h = habHP(); return [h[0] - 9, h[0] + 9, h[1] - 6.5, h[1]
 function ypos(k, dx, dz) { const N = A.walk().N, n = N['y' + k]; if (!n) return null; const q = cr2xz(n.c, n.r); return [q[0] + (dx || 0), q[1] + (dz || 0)]; }
 function syncDecor(S, sk) {
   const tr = S.trees.map((t, k) => t.formed ? (A.G.treeReady(S, k) ? 2 : 1) : 0).join('')+season, lw = [0, 1, 2, 3, 4, 5, 6, 7].map(k => A.G.grassStage(S, k)).join('');
-  const sg = [COLS, ROWS, S.cuves | 0, S.poulailler ? 1 : 0, S.atelier ? 1 : 0, Math.round(S.tank / S.tankMax * 8), Math.round(Math.min(1, (S.waste || 0) / 6) * 6), Math.min(4, Math.floor((S.wood || 0) / 6)), tr, lw, sk, A.walk().N.y0 ? 1 : 0, (S.graze && S.graze.moutons) ? 1 : 0, (S.graze && S.graze.oies) ? 1 : 0, S.solar ? 1 : 0, S.yali ? 1 : 0, (S.meadow || []).map(m => m ? Math.round(m.fl * 4) : 0).join('')].join('|');
+  const sg = [COLS, ROWS, S.cuves | 0, S.poulailler ? 1 : 0, S.atelier ? 1 : 0, Math.round(S.tank / S.tankMax * 8), Math.round(Math.min(1, (S.waste || 0) / 6) * 6), Math.min(4, Math.floor((S.wood || 0) / 6)), tr, lw, sk, A.walk().N.y0 ? 1 : 0, (S.graze && S.graze.moutons) ? 1 : 0, (S.graze && S.graze.oies) ? 1 : 0, S.solar ? 1 : 0, S.yali ? 1 : 0, S.parcel ? 1 : 0, (S.meadow || []).map(m => m ? Math.round(m.fl * 4) : 0).join('')].join('|');
   if (sg === sigDec) return; sigDec = sg;
   while (gDecor.children.length) gDecor.remove(gDecor.children[0]); pickRoots.length = 0; pickRoots.push(gBeds, gDecor, terrain, gGG); rng = rngMaker(4242);
   const add = (o, x, z, ry, pick) => { o.position.set(x, hAt(x, z), z); if (ry) o.rotation.y = ry; if (pick) o.userData.pick = pick; gDecor.add(o); return o; };
@@ -2032,8 +2037,12 @@ function syncDecor(S, sk) {
   const cp = ypos(3, -1.6, -1.6) || [-HW - 5, -HH + 5]; add(composter(Math.min(1, (S.waste || 0) / 6)), cp[0], cp[1], .5, { t: 'deco', k: 'compost' });
   if (S.poulailler && !S.grid.some(c => c && c.furn === 'poulailler')) add(poulailler(), HW + 3.4, -HH * .2, -Math.PI / 2 + .2, { t: 'deco', k: 'poulailler' });
   if (S.atelier || S.yali) { const w = workXZ(); add(atelier(), w[0] + 3.2, w[1] + 1.6, .6, S.atelier ? { t: 'deco', k: 'atelier' } : { t: 'deco', k: 'refuge', r: 'semeurs' }); }
-  deco.ref = null;
+  deco.ref = null; deco.perch = null;
   if (S.yali) {
+    { const pp = [hp[0] - 4.6, hp[1] + 1.4]; deco.perch = pp; const pg = new T.Group(), wd = L(0x7a5a3a);
+      pg.add(mesh(geo.cyl(.1, .12, 2.2, 8), wd, 0, 1.1, 0), mesh(geo.box(1.3, .1, .1), wd, 0, 2.15, 0), mesh(geo.box(.1, .1, .5), wd, 0, 2.15, 0));
+      add(pg, pp[0], pp[1], 0, { t: 'deco', k: 'parcel' });
+      if (S.parcel) { const cr = new T.Group(); cr.add(mesh(geo.box(1.1, .7, .8), L(0xc9a46c), 0, .35, 0), mesh(geo.box(1.14, .08, .84), L(0x8a6a48), 0, .72, 0), mesh(geo.box(.14, .72, .86), L(0xb9503a), 0, .36, 0)); add(cr, pp[0] + 1.5, pp[1] + .9, .4, { t: 'deco', k: 'parcel' }); } }
     const w = workXZ(), vp = [hp[0] - 6.5, hp[1] + 7.5];
     add(treeRefuge(), vp[0], vp[1], 0, { t: 'deco', k: 'refuge', r: 'veilleurs' });
     deco.ref = { gardiens: [w[0] - 1.2, w[1] - 1.5], semeurs: [w[0] + 3.2, w[1] + 1.6], myceliens: [hp[0], hp[1]], veilleurs: vp };
@@ -2256,6 +2265,12 @@ function fauna(t) {
   butter.forEach((b, i) => { const u = b.userData; b.visible = warm && i < nB && hour > 7.5 && hour < 19 && cl.length > 0; if (!b.visible) return; const c = anchor(u), q = t * u.sp + u.ph, nx = c.x + Math.sin(q) * 1.7 + Math.sin(q * 2.3) * .5, nz = c.z + Math.cos(q * .9) * 1.7, ny = 1.4 + Math.sin(q * 1.7) * .4 + Math.sin(t * 6 + u.ph) * .05; b.rotation.y = Math.atan2(nx - b.position.x, nz - b.position.z); b.position.set(nx, ny, nz); const f = Math.sin(t * 16 + u.ph) * .9; u.w[0].rotation.z = f; u.w[1].rotation.z = -f; });
   if (V.dragA) V.dragA.forEach((b, i) => { const u = b.userData; b.visible = (season === 'summer' || season === 'spring') && warm && hour > 9 && hour < 18.5 && cl.length > 0 && i < (season === 'summer' ? 3 : 1); if (!b.visible) return; const c = anchor(u), q = t * u.sp + u.ph, nx = c.x + Math.sin(q) * 2.2 + Math.sin(q * 2.7) * .6, nz = c.z + Math.cos(q * .8) * 2.2, ny = .9 + Math.sin(q * 1.3) * .35; b.rotation.y = Math.atan2(nx - b.position.x, nz - b.position.z); b.position.set(nx, ny, nz); const f = Math.sin(t * 38 + u.ph) * .5; u.w[0].rotation.z = f; u.w[1].rotation.z = -f; });
   beesA.forEach((b, i) => { const u = b.userData; b.visible = (warm || season === 'autumn') && i < nBee && hour > 8 && hour < 18.5 && cl.length > 0; if (!b.visible) return; const c = anchor(u), q = t * u.sp + u.ph, nx = c.x + Math.sin(q * 1.3) * .9 + Math.sin(q * 3.1) * .2, nz = c.z + Math.cos(q) * .9, ny = 1.1 + Math.sin(q * 2) * .25; b.rotation.y = Math.atan2(nx - b.position.x, nz - b.position.z); b.position.set(nx, ny, nz); u.bm.rotation.z = Math.sin(t * 40 + u.ph) * .12; u.bm.rotation.x = Math.sin(t * 7 + u.ph) * .15; });
+  if (msgBird) { const S0 = A.S(), u = msgBird.userData, pc = S0 && S0.yali ? S0.parcel : null;
+    if (u.known === undefined) u.known = pc ? pc.id : null; else if (pc && pc.id !== u.known) { u.known = pc.id; u.fly = 0; u.t0 = t; } else if (!pc) u.known = null;
+    if (!pc || !deco.perch) msgBird.visible = false;
+    else { const px = deco.perch[0], pz = deco.perch[1], py = hAt(px, pz) + 2.35; msgBird.visible = true;
+      if (u.fly < 1) { u.fly = Math.min(1, (t - u.t0) / 4.5); const e = 1 - Math.pow(1 - u.fly, 2), sx = px + 16, sy = py + 11, sz = pz - 20; msgBird.position.set(sx + (px - sx) * e, sy + (py - sy) * e + Math.sin(e * Math.PI) * 2.4, sz + (pz - sz) * e); msgBird.rotation.y = Math.atan2(px - sx, pz - sz); msgBird.rotation.z = -.15 * (1 - e); const f = Math.sin(t * 14) * .8 * (1 - e * .6); u.w[0].rotation.z = f; u.w[1].rotation.z = -f; }
+      else { msgBird.position.set(px, py, pz); msgBird.rotation.y = -.7; msgBird.rotation.z = 0; const f = Math.max(0, Math.sin(t * .9)) > .97 ? Math.sin(t * 30) * .5 : 0; u.w[0].rotation.z = .12 + f; u.w[1].rotation.z = -.12 - f; } } }
   birdsA.forEach(b => { const u = b.userData, q = t * u.sp + u.ph; b.visible = hour > 6.5 && hour < 19.5 && !rainOn; const nx = Math.cos(q) * u.R * 1.2, nz = Math.sin(q) * u.R, ny = u.h + Math.sin(q * 3) * .6; b.rotation.y = Math.atan2(nx - b.position.x, nz - b.position.z); b.rotation.z = -.25; b.position.set(nx, ny, nz); const f = Math.sin(t * 9 + u.ph) * .7; u.w[0].rotation.z = f; u.w[1].rotation.z = -f; });
 }
 const WORKS = { water: 1, harvest: 1, prune: 1, mulch: 1, compost: 1, plant: 1 };

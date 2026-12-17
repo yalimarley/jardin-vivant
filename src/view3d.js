@@ -804,6 +804,7 @@ function sampleClip(c, t, nb, out) {
 }
 const _bw = new Float32Array(41 * 4), _bi = new Float32Array(41 * 4), _wq = [];
 function rigTick(g, dt, sp, ph) {
+  if (g.userData.y) { yTick(g, dt, sp); return; }
   const u = g.userData, cur = u.cur, d = u.d; if (!cur) return; const nb = d.nb, W = d.clips.walk, I = d.clips.idle;
   u.tw = (u.tw + dt * Math.max(0, sp) / (W.spd || 1.4)) % W.dur; u.ti = (u.ti + dt) % I.dur;
   const w = Math.min(1, sp / .55); if (_bw.length < nb * 4) { /* tailles fixes : 41 os */ }
@@ -823,6 +824,44 @@ function rigTick(g, dt, sp, ph) {
   g.updateMatrixWorld(true);
   const hand = (name, prop, off, quat) => { const bo = cur.bones[d.nm[name]]; bo.getWorldPosition(_v3); g.worldToLocal(_v3); prop.position.copy(_v3).add(off); if (quat) { bo.getWorldQuaternion(_qa); } };
   hand('R_Hand', u.can, new T.Vector3(0, .02, .12)); hand('L_Hand', u.bask, new T.Vector3(0, .02, .05)); hand('L_Hand', u.torch, new T.Vector3(0, .02, .08)); u.torch.rotation.set(Math.PI / 2 - .12 + Math.max(0, -ov.aL) * 0, 0, 0);
+}
+/* ---------- Gardien de Yali : personnage texturé Tripo (GLB riggé Mixamo + animations), chargé à la demande ---------- */
+const GLB_Y = '/*__GARDIEN_GLB__*/';
+const gY = { st: 0, g: null, orig: null };
+function humanY(gltf) {
+  const g = new T.Group(), model = gltf.scene, H = 1.3; /* hauteur du personnage dans le monde */
+  model.scale.setScalar(H / .98);
+  const mt = new T.MeshLambertMaterial({ side: T.DoubleSide }); mt.skinning = true;
+  model.traverse(o => { if (o.isSkinnedMesh) { const old = o.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; o.material = mt; o.frustumCulled = false; o.castShadow = true; } });
+  g.add(model);
+  const mixer = new T.AnimationMixer(model), acts = {};
+  gltf.animations.forEach(c => { /* en place : on retire le déplacement horizontal du bassin */
+    c.tracks.forEach(tr => { if (/Hips\.position$/.test(tr.name)) { const v = tr.values; for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; } } });
+    acts[c.name] = mixer.clipAction(c); });
+  const dummy = () => new T.Group(), can = dummy(), bask = dummy(), torch = dummy(); can.visible = bask.visible = torch.visible = false; g.add(can, bask, torch);
+  g.userData = { rig: true, y: true, mixer, acts, cur: null, body: dummy(), head: dummy(), legL: dummy(), legR: dummy(), armL: dummy(), armR: dummy(), heading: 0, lx: Math.random() * 6, lz: 0, rzL: 0, rzR: 0, can, bask, torch, model: 'gardien', setModel() { }, ty: 0 };
+  yPlay(g.userData, 'idle', 0); return g;
+}
+function yPlay(u, name, fade) {
+  const a = u.acts[name]; if (!a || u.cur === name) return; const prev = u.cur && u.acts[u.cur];
+  a.reset().setEffectiveWeight(1).play(); if (prev) a.crossFadeFrom(prev, fade == null ? .25 : fade, false); u.cur = name;
+}
+function yTick(g, dt, sp) {
+  const u = g.userData, working = Math.abs(u.armR.rotation.x) > .05 || u.body.rotation.x > .05;
+  let want = 'idle', ts = 1;
+  if (working) { want = 'dig'; ts = 1; } else if (sp > 1.55) { want = 'run'; ts = Math.min(1.5, sp / 2.6); } else if (sp > .12) { want = 'walk'; ts = Math.max(.55, Math.min(1.5, sp / 1.1)); }
+  yPlay(u, want); const a = u.acts[want]; if (a) a.timeScale = ts; u.mixer.update(Math.min(dt, .1));
+}
+function yaliSwap(S) { /* parties « Yali » : le Gardien remplace l'ancien jardinier dès que le personnage est chargé */
+  if (!S) return; const isY = !!(S.yali && S.chosen && GLB_Y.length > 100 && T.GLTFLoader);
+  if (isY && gY.st === 0) { gY.st = 1; try { const b = atob(GLB_Y), ab = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) ab[i] = b.charCodeAt(i); new T.GLTFLoader().parse(ab.buffer, '', gl => { gY.g = humanY(gl); gChars.add(gY.g); gY.g.visible = false; gY.st = 2; }, () => { gY.st = 3; }); } catch (e) { gY.st = 3; } }
+  if (isY && gY.st === 2 && gardener !== gY.g) { gY.orig = gW.m !== gY.g ? gW.m : gY.orig; swapTo(gY.g); gW.m = gY.g; }
+  else if (!isY && gY.g && gardener === gY.g && gY.orig) { gW.m = gY.orig; swapTo(gY.orig); }
+}
+function swapTo(n) {
+  const o = gardener, ic = o.userData.icon; if (!n || n === o) return;
+  n.position.copy(o.position); n.rotation.y = o.rotation.y; n.userData.heading = o.userData.heading || 0; n.userData.init = 1; n.visible = o.visible; o.visible = false;
+  if (ic) { o.remove(ic); n.add(ic); n.userData.icon = ic; } gardener = n;
 }
 /* ---------- tenues du jardinier : 4 tenues complètes (modèles Tripo) ---------- */
 function outfitName(o) { const t = (o && o.tenue) || 'auto', k = t === 'auto' ? ({ spring: 'pri', summer: 'ete', autumn: 'aut', winter: 'hiv' })[season] || 'ete' : ({ printemps: 'pri', ete: 'ete', automne: 'aut', hiver: 'hiv' })[t] || 'ete'; return 'jard_' + k; }
@@ -2417,7 +2456,7 @@ function scArrive(obj, dt) {
 }
 let fieldBusy = false;
 V.spos = () => sheep.map(o => [o.m.position.x, o.m.position.z, o.m.userData.sk ? o.m.userData.sk.cur : null]);
-V.dpos = () => dogM ? [dogM.position.x, dogM.position.z, dogM.visible] : null; V.fieldBusy = () => fieldBusy; V.wpos = () => wilds[0] && wilds[0].g.visible ? [wilds[0].g.position.x, wilds[0].g.position.z, wilds[0].st, +wilds[0].g.userData.v.toFixed(2), wilds[0].g.userData.sk && wilds[0].g.userData.sk.cur] : null; V.solarPos = () => solarO && solarO.visible ? [solarO.position.x, solarO.position.z] : null; V.dbg = () => gardener ? [!!gardener.userData.sc, gardener.userData.scyT, gardener.userData.scy && gardener.userData.scy.visible, gardener.visible, fieldBusy] : null; V.chimPos = () => deco.chim ? [deco.chim.x, deco.chim.z] : null; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.cam = cam;
+V.dpos = () => dogM ? [dogM.position.x, dogM.position.z, dogM.visible] : null; V.fieldBusy = () => fieldBusy; V.wpos = () => wilds[0] && wilds[0].g.visible ? [wilds[0].g.position.x, wilds[0].g.position.z, wilds[0].st, +wilds[0].g.userData.v.toFixed(2), wilds[0].g.userData.sk && wilds[0].g.userData.sk.cur] : null; V.solarPos = () => solarO && solarO.visible ? [solarO.position.x, solarO.position.z] : null; V.dbg = () => gardener ? [!!gardener.userData.sc, gardener.userData.scyT, gardener.userData.scy && gardener.userData.scy.visible, gardener.visible, fieldBusy] : null; V.chimPos = () => deco.chim ? [deco.chim.x, deco.chim.z] : null; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.gy = () => [gY.st, gardener === gY.g, gY.g ? gY.g.userData.cur : null, gardener ? gardener.position.x : 0, gardener ? gardener.position.z : 0]; V.cam = cam;
 V.hlSpot = id => { focusSp = id == null ? null : { id, t: performance.now(), keep: true }; };
 V.fieldRun = function (kind, ks, step, done) {
   if (fieldBusy || !gardener || !deco.zone) { ks.forEach(step); done && done(); return; }
@@ -2551,7 +2590,7 @@ function frame() {
   if (deco.chim) { }
   if (trans) { const k = Math.min(1, (now - trans.t0) / 1.5), e = k * k * (3 - 2 * k); curS = lerpSeason(trans.a, trans.b, e); setColors(curS); paintTerrain(); gradientSky(); if (k >= 1) { curS = trans.b; trans = null; } }
   mists.forEach(m => { m.position.x += dt * m.userData.sp; if (m.position.x > 40) m.position.x = -40; });
-  if (V.inForest) updForest(dt, t); const ag = A.agents; moveChar(gardener, ag.g, dt, t, 'g'); { const ic = gardener.userData.icon; if (ic) { const gu = gardener.userData, busy = window.__gBusy && window.__gBusy(); ic.visible = gardener.visible && !busy && !(A.ui().mode) && !(A.ui().tool && A.ui().tool !== 'select');
+  if (V.inForest) updForest(dt, t); const ag = A.agents; yaliSwap(A.S()); moveChar(gardener, ag.g, dt, t, 'g'); { const ic = gardener.userData.icon; if (ic) { const gu = gardener.userData, busy = window.__gBusy && window.__gBusy(); ic.visible = gardener.visible && !busy && !(A.ui().mode) && !(A.ui().tool && A.ui().tool !== 'select');
     ic.position.set(0, (gardener.userData.ball ? 2.8 : 3.0) + Math.sin(t * 2.6) * .12, 0); const ws = gardener.getWorldScale(new T.Vector3()).x || 1; { const wp = gardener.getWorldPosition(new T.Vector3()); wp.y += 3; const dc = wp.distanceTo(camera.position), sz = Math.min(2.3, dc * .12); ic.scale.set(sz / ws, sz / ws, 1); if (dc < 2.5) ic.visible = false; } } } moveChar(dogM, ag.d, dt, t, 'd'); updSheep(dt, t); [['f0', 'f0'], ['f1', 'f2']].forEach(([k, ak]) => { const q = ag[ak] || ag[k]; if (q) moveChar(fam[k], q, dt, t, 'f'); });
   for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; if (f.life <= 0) { gAmb.remove(f.m); fx.splice(i, 1); continue; } f.v.y -= 9 * (f.g == null ? 1 : f.g) * dt; f.m.position.addScaledVector(f.v, dt); if (f.s) { f.m.rotation.x += f.s * dt; f.m.rotation.z += f.s * .7 * dt; } if (f.life < .25) f.m.scale.multiplyScalar(Math.max(.2, 1 - dt * 5)); }
   fauna(t); critters(t, dt); slugTick(t); wildTick(t, dt); henTick(t, dt); smokeTick(dt);

@@ -20,6 +20,8 @@ if os.path.exists(D('guildeon3d.json')): t = t.replace('/*__GUIL3D__*/null', jso
 spr = {f[:-5]: 'data:image/webp;base64,' + base64.b64encode(open(S('spr/' + f), 'rb').read()).decode() for f in sorted(os.listdir(S('spr'))) if f.endswith('.webp')}
 rg = {f[:-5]: json.load(open(S('rigs/' + f))) for f in sorted(os.listdir(S('rigs'))) if f.endswith('.json')} if os.path.isdir(S('rigs')) else {}
 t = t.replace('/*__RIGS__*/{}', json.dumps(rg, separators=(',', ':')))
+t = t.replace('/*__GLTFLOADER__*/', rd(S('lib/GLTFLoader.r128.js')))
+t = t.replace('/*__GARDIEN_GLB__*/', base64.b64encode(open(S('chars/gardien_yali.glb'), 'rb').read()).decode() if os.path.exists(S('chars/gardien_yali.glb')) else '')
 
 # Contrôle des images : tout animal du jeu doit avoir une illustration (les plantes sont dessinées automatiquement).
 import re

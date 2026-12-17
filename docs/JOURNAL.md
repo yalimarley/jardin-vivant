@@ -68,3 +68,9 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 ## 2026-12-17 (peuples) — 4 peuples, 4 membres chacun
 - Vocabulaire aligné sur Notion : « les quatre peuples » (Gardiens du Noyau, Semeurs, Mycéliens, Veilleurs du Vivant) réunis dans « la Communauté du Noyau ».
 - 4 membres par peuple (noms provisoires, à remplacer par les personnages des planches V3 Notion) ; tests mis à jour.
+
+## 2026-12-17 (premier personnage 3D : le Gardien de Yali)
+- Personnage Tripo texturé (GLB riggé Mixamo, 65 os) + 8 animations (idle, walk, run, dig, bow, turn, wave, agree) préparé par `tools/prep_glb.py` (texture 1K JPEG en data-URI, 2,5 Mo) → `src/chars/gardien_yali.glb`.
+- `src/lib/GLTFLoader.r128.js` (three r128) intégré à la page ; le personnage est chargé à la demande, **uniquement dans les parties « Yali » après le choix du peuple** (`yaliSwap` dans view3d.js). Les anciennes parties gardent l'ancien jardinier.
+- Animation choisie selon la vitesse (idle / walk / run) et `dig` quand le jardinier agit (planter, arroser, soigner…). Déplacement horizontal du bassin retiré (animations en place).
+- À faire : 15 autres personnages (autres peuples / membres), chargement par peuple, animations propres à chaque geste (arroser, récolter), portrait du jardinier.

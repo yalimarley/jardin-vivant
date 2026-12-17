@@ -317,7 +317,7 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
 }
 
 
-{ const sg = NG0(); const pc = G.P.find(p => p.id < 51 && G.sowable(p, G.dateOf(sg.day).m) && p.strate !== 'Arbre' && p.strate !== 'Grimpante'); sg.cards[pc.id] = 2; const ci = sg.grid.findIndex((c, i) => !c && G.isActive(sg, i)); const r1 = G.plant(sg, ci, pc.id); ok(r1.ok, 'herbe haute : on peut planter directement'); const b = G.blockOf(ci); const b2 = '99,99'; ok(G.blockTall(sg, b2), 'bloc libre haut au départ'); ok(G.mowBlock(sg, b2), 'faux : bloc fauché'); const bb = b;  ok(!G.mowBlock(sg, b2), 'bloc déjà fauché');  }
+{ const sg = NG0(); sg.ggAll = false; const pc = G.P.find(p => p.id < 51 && G.sowable(p, G.dateOf(sg.day).m) && p.strate !== 'Arbre' && p.strate !== 'Grimpante'); sg.cards[pc.id] = 2; const ci = sg.grid.findIndex((c, i) => !c && G.isActive(sg, i)); const r1 = G.plant(sg, ci, pc.id); ok(r1.ok, 'herbe haute : on peut planter directement'); const b = G.blockOf(ci); const b2 = '99,99'; ok(G.blockTall(sg, b2), 'bloc libre haut au départ'); ok(G.mowBlock(sg, b2), 'faux : bloc fauché'); const bb = b;  ok(!G.mowBlock(sg, b2), 'bloc déjà fauché');  }
 /* --- Seed Revolution : nursery --- */
 {
   const sn = NG0(); sn.ggAll = true; ok(sn.nurs === true && sn.mats.godet === 6, 'nouvelle partie en mode nursery avec 6 godets');
@@ -377,6 +377,17 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
 { // Choix de communauté
   for (const k of G.TRAD_KEYS) { const s = NG0(), g0 = JSON.stringify([s.mats.compost, s.mats.paillage, s.mats.godet, s.feves]); const r = G.chooseCommunity(s, '  Ama<b>  ', k); ok(r.ok && s.trad[k] === 1 && s.met[k] === 1 && G.TRAD_KEYS.filter(x => x !== k).every(x => !s.trad[x]), 'choix ' + k + ' : seule cette tradition est connue'); ok(JSON.stringify([s.mats.compost, s.mats.paillage, s.mats.godet, s.feves]) !== g0, 'choix ' + k + ' : cadeau de départ reçu'); ok(s.gardener.first === 'Amab', 'choix ' + k + ' : prénom nettoyé'); }
   const s2 = NG0(); G.chooseCommunity(s2, '', 'semeurs'); ok(s2.gardener.first === 'Voyageur', 'choix : prénom par défaut'); ok(!G.chooseCommunity(s2, 'X', 'veilleurs').ok && s2.trad.veilleurs === 0, 'choix : on ne choisit qu’une fois');
+}
+{ // Succession écologique, source, quêtes de Yali
+  const s = NG0(); G.chooseCommunity(s, 'Ama', 'gardiens');
+  ok(s.ggAll === true && G.succession(s) === 0, 'succession : terre nue au départ');
+  ok(s.tank === 150 && s.tankMax === 300, 'source : petite réserve au départ');
+  const ids = G.quests(s).map(q => q.id); ok(!ids.includes('faux1') && !ids.includes('wild1') && !ids.includes('mush1'), 'quêtes : pas de faux, de cueillette ni de champignons au départ');
+  ok(s.family.every(f => f.members && f.members.length === 3), 'communautés : 3 membres chacune');
+  const pc = G.P.find(p => p.id < 51 && G.sowable(p, G.dateOf(s.day).m) && p.strate !== 'Arbre' && p.strate !== 'Grimpante');
+  for (let i = 0; i < 40; i++) { s.cards[pc.id] = 1; const ci = s.grid.findIndex((c, k) => !c && G.isActive(s, k)); if (ci < 0) break; G.plant(s, ci, pc.id); }
+  ok(G.succession(s) > .5, 'succession : monte quand on plante (' + G.succession(s).toFixed(2) + ')');
+  s.tank = 0; const t0 = s.tank; if (G.nextDay) { G.nextDay(s); ok(s.tank > t0, 'source : alimente la réserve chaque jour (' + s.tank + ')'); }
 }
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);

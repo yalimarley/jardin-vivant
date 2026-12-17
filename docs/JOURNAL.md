@@ -4,6 +4,13 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-17 (succession écologique)
+- Branche `succession-ecologique` (non publiée). Nouvelles parties : terre nue au départ (`ggAll`), plus d'herbe haute ni de faux dans le parcours. `succession(s)` (0 à 1) monte avec les plantations : le sol verdit, l'herbe autour et les arbres épars reviennent progressivement.
+- Petite source (décor « La source », touchable) : réserve d'eau de départ plus faible (150/300), débit quotidien 10 → 60 L et réserve max 300 → 600 selon la succession.
+- Chaîne de quêtes : colis, guilde, 2 plants, nursery, semis, etc. Cueillette sauvage et champignons n'apparaissent plus que quand la succession est assez avancée (≥ 0,3 puis ≥ 0,55). Glanage de noyaux/graines dans la nature : pas encore codé (prévu après succession).
+- Le « jardinier » devient « le gardien / le semeur / le mycélien / le veilleur » selon la communauté (fonction `yt`). Chaque communauté a 3 membres nommés (provisoires), affichés dans « Les communautés ».
+- Tests moteur OK, audit 60,7 fps, aucune erreur. Forêt lointaine et pelouses nord inchangées.
+
 ## 2026-12-17 (choix de communauté)
 - Branche `choix-communaute` (non publiée). Yali n'est plus le héros : après la cinématique, écran « Choisis ton chemin » (prénom libre + 4 communautés : Gardiens, Semeurs, Mycéliens, Veilleurs). Guildéon guide. Le choix donne la tradition niveau 1 et un cadeau de départ (compost / godets / paillage / ginkgos) ; les autres communautés se rencontrent en jouant.
 - Le colis et l'oiseau n'arrivent qu'après le choix. Si on quitte avant de choisir, l'écran revient au rechargement. Le tutoriel reste commun aux quatre.

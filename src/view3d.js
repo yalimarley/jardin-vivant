@@ -1488,6 +1488,7 @@ function shapeTerrain() {
 }
 const cDry = new T.Color(0xc9b25a), cSoilW = new T.Color(0x8a7a62), cFrostW = new T.Color(0xf4f8fb);
 function gnoise(x, z) { return Math.sin(x * .31 + Math.sin(z * .23) * 2) * .5 + Math.sin(z * .37 - x * .17 + 1.7) * .35 + Math.sin((x + z) * .13 + Math.sin(x * .09) * 3) * .4; }
+const cBareY = new T.Color(0xb8a27e); let succB = 0;
 function paintTerrain() {
   const p = tg.attributes.position, col = tg.attributes.color, S = curS; cA.setHex(S.gA); cB.setHex(S.gB);
   for (let i = 0; i < p.count; i++) {
@@ -1496,6 +1497,7 @@ function paintTerrain() {
     { const gn = gnoise(x, z); cT.multiplyScalar(1 + gn * .1); if (season === 'summer' || season === 'autumn') cT.lerp(cDry, Math.max(0, gn - .25) * (season === 'summer' ? .28 : .35)); }
     { const dd = Math.hypot(x, z); if (dd > HW + 8) { const f = gnoise(x * .7 + 11, z * .7 - 5) + gnoise(x * 1.9, z * 1.9) * .5; cFor.setHex(S.leafA).multiplyScalar(.78); cT.lerp(cFor, smooth(-.15, .5, f) * smooth(HW + 8, HW + 24, dd) * .6); } }
     if (y > 11) cT.lerp(cR, smooth(11, 18, y) * .55); if (season === 'winter') { cT.lerp(cS, smooth(-.5, 2.5, y) * .5 + .3); const sn = gnoise(x * 1.1 + 7, z * 1.1 - 3) + gnoise(x * 2.7, z * 2.7) * .4 + (tvar[i] - .5) * .5; cT.lerp(cSoilW, (1 - smooth(-.2, .6, sn)) * .6); cT.lerp(cFrostW, smooth(.35, .9, sn) * .35); } if (frost) cT.lerp(cF, frost * .35);
+    if (succB > 0) { const dd = Math.hypot(x, z), gn2 = gnoise(x * .6 + 3, z * .6 - 8); cT.lerp(cBareY, Math.min(.85, succB * (.55 + .3 * smooth(-.3, .4, gn2)) * (1 - smooth(HW + 14, HW + 60, dd) * .35))); }
     col.setXYZ(i, cT.r, cT.g, cT.b);
   }
   col.needsUpdate = true;
@@ -1598,6 +1600,7 @@ function tap(cx, cy) {
   else if (pk.t === 'deco' && pk.k === 'atelier') A.openAtelier();
   else if (pk.t === 'deco' && pk.k === 'refuge') A.openRefuge(pk.r);
   else if (pk.t === 'deco' && pk.k === 'parcel') A.openParcel();
+  else if (pk.t === 'deco' && pk.k === 'source') A.openSource();
   else if (pk.t === 'wild') A.scare(pk.i);
   else if (pk.t === 'deco') fire(svg.querySelector('[data-' + pk.k + ']'));
 }
@@ -2000,7 +2003,7 @@ function syncTracks(S) {
 function ggKey(bx, by) { return bx + ',' + by; }
 function syncGGrass(S) {
   const occ = []; for (let by = 0; by < BROWS; by++) for (let bx = 0; bx < BCOLS; bx++) { let o = 0; for (let dc = 0; dc < 2; dc++) for (let dr = 0; dr < 2; dr++) { const c = bx * 2 + dc, r = by * 2 + dr; if (c < COLS && r < ROWS && S.grid[r * STRN + c]) o = 1; } occ.push(o); }
-  const gms = Object.keys(S.gm || {}).sort().join(';'), sg = [COLS, ROWS, BCOLS, BROWS, season, S.ggAll ? 1 : 0, gms, occ.join(''), (S.spots || []).length, hab()[0] | 0].join('|');
+  const stg = S.yali ? Math.round(A.G.succession(S) * 10) : 10, gms = Object.keys(S.gm || {}).sort().join(';'), sg = [stg, COLS, ROWS, BCOLS, BROWS, season, S.ggAll ? 1 : 0, gms, occ.join(''), (S.spots || []).length, hab()[0] | 0].join('|');
   if (sg === ggSig) return; ggSig = sg;
   while (gGG.children.length) { const c = gGG.children[0]; gGG.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   const ph = innerWidth <= 560, dens = ph ? .5 : .8, H = hab(), inH = (x, z, m) => x > H[0] - m && x < H[1] + m && z > H[2] - m && z < H[3] + m;
@@ -2015,7 +2018,7 @@ function syncGGrass(S) {
   }
   /* couronne d'herbe tout autour (décor, non fauchable) : le jardin est une clairière dans l'herbe haute */
   const rg = []; for (let bx = -1; bx <= BCOLS; bx++) { rg.push([bx, BROWS]); rg.push([bx, BROWS + 1]); } for (let by = 0; by < BROWS; by++) { rg.push([-1, by]); rg.push([BCOLS, by]); rg.push([-2, by]); rg.push([BCOLS + 1, by]); }
-  rg.forEach(([bx, by], n) => { const q = bcenter(bx, by); if (inH(q[0], q[1], GS * .5)) return; put(q[0], q[1], GS + .6, GS + .6, 300 + n, null); });
+  rg.forEach(([bx, by], n) => { const q = bcenter(bx, by); if (inH(q[0], q[1], GS * .5)) return; if (S.yali && ((n * 37) % 100) / 100 >= stg / 10 * .95) return; put(q[0], q[1], GS + .6, GS + .6, 300 + n, null); });
 }
 let sigDec = '';
 function habHP() { return ypos(0, -2.8, -2.4) || [-HW - 6, -HH + 1]; }
@@ -2024,7 +2027,7 @@ function hab() { const h = habHP(); return [h[0] - 9, h[0] + 9, h[1] - 6.5, h[1]
 function ypos(k, dx, dz) { const N = A.walk().N, n = N['y' + k]; if (!n) return null; const q = cr2xz(n.c, n.r); return [q[0] + (dx || 0), q[1] + (dz || 0)]; }
 function syncDecor(S, sk) {
   const tr = S.trees.map((t, k) => t.formed ? (A.G.treeReady(S, k) ? 2 : 1) : 0).join('')+season, lw = [0, 1, 2, 3, 4, 5, 6, 7].map(k => A.G.grassStage(S, k)).join('');
-  const sg = [COLS, ROWS, S.cuves | 0, S.poulailler ? 1 : 0, S.atelier ? 1 : 0, Math.round(S.tank / S.tankMax * 8), Math.round(Math.min(1, (S.waste || 0) / 6) * 6), Math.min(4, Math.floor((S.wood || 0) / 6)), tr, lw, sk, A.walk().N.y0 ? 1 : 0, (S.graze && S.graze.moutons) ? 1 : 0, (S.graze && S.graze.oies) ? 1 : 0, S.solar ? 1 : 0, S.yali ? 1 : 0, S.parcel ? 1 : 0, (S.meadow || []).map(m => m ? Math.round(m.fl * 4) : 0).join('')].join('|');
+  const sg = [COLS, ROWS, S.cuves | 0, S.poulailler ? 1 : 0, S.atelier ? 1 : 0, Math.round(S.tank / S.tankMax * 8), Math.round(Math.min(1, (S.waste || 0) / 6) * 6), Math.min(4, Math.floor((S.wood || 0) / 6)), tr, lw, sk, A.walk().N.y0 ? 1 : 0, (S.graze && S.graze.moutons) ? 1 : 0, (S.graze && S.graze.oies) ? 1 : 0, S.solar ? 1 : 0, S.yali ? 1 : 0, S.parcel ? 1 : 0, S.yali ? Math.round(A.G.succession(S) * 10) : 0, (S.meadow || []).map(m => m ? Math.round(m.fl * 4) : 0).join('')].join('|');
   if (sg === sigDec) return; sigDec = sg;
   while (gDecor.children.length) gDecor.remove(gDecor.children[0]); pickRoots.length = 0; pickRoots.push(gBeds, gDecor, terrain, gGG); rng = rngMaker(4242);
   const add = (o, x, z, ry, pick) => { o.position.set(x, hAt(x, z), z); if (ry) o.rotation.y = ry; if (pick) o.userData.pick = pick; gDecor.add(o); return o; };
@@ -2045,6 +2048,13 @@ function syncDecor(S, sk) {
       pg.add(mesh(geo.cyl(.1, .12, 2.2, 8), wd, 0, 1.1, 0), mesh(geo.box(1.3, .1, .1), wd, 0, 2.15, 0), mesh(geo.box(.1, .1, .5), wd, 0, 2.15, 0));
       add(pg, pp[0], pp[1], 0, { t: 'deco', k: 'parcel' });
       if (S.parcel) { const cr = new T.Group(); cr.add(mesh(geo.box(1.1, .7, .8), L(0xc9a46c), 0, .35, 0), mesh(geo.box(1.14, .08, .84), L(0x8a6a48), 0, .72, 0), mesh(geo.box(.14, .72, .86), L(0xb9503a), 0, .36, 0)); add(cr, pp[0] + 1.5, pp[1] + .9, .4, { t: 'deco', k: 'parcel' }); } }
+    { const sc = A.G.succession(S), rad = .8 + 2.2 * sc, sx = HW + 7, sz = 1.5, sg = new T.Group();
+      const wm = new T.MeshLambertMaterial({ color: sc < .2 ? 0x7a8a7a : 0x5aa0c0, transparent: true, opacity: .85 }), rm = L(0x8a8478);
+      const disc = new T.Mesh(new T.CylinderGeometry(rad, rad, .08, 28), wm); disc.position.y = .06; sg.add(disc);
+      for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, r2 = rad + .15, st = mesh(geo.ico(.28 + (k % 3) * .08, 0), rm, Math.cos(a) * r2, .12, Math.sin(a) * r2); st.scale.y = .7; sg.add(st); }
+      if (sc > .3) for (let k = 0; k < Math.round(sc * 7); k++) { const a = k * 2.1, r2 = rad + .5 + (k % 3) * .25; sg.add(mesh(geo.cone(.05, .5 + (k % 2) * .25, 4), L(0x5f9e3d), Math.cos(a) * r2, .25, Math.sin(a) * r2)); }
+      add(sg, sx, sz, 0, { t: 'deco', k: 'source' }); deco.source = [sx, sz];
+      const lb = refugeLabel('La source'); lb.position.set(0, 2.6, 0); const lg = new T.Group(); lg.add(lb); add(lg, sx, sz, 0); }
     const w = workXZ(), vp = [HW + 10, HH + 8];
     add(treeRefuge(), vp[0], vp[1], 0, { t: 'deco', k: 'refuge', r: 'veilleurs' });
     deco.ref = { gardiens: [w[0] - 1.2, w[1] - 1.5], semeurs: V.atelierXZ(), myceliens: [hq[0], hq[1]], veilleurs: vp };
@@ -2069,7 +2079,8 @@ function syncDecor(S, sk) {
     deco.FS = [-HW * .5, -HH - 12.6]; deco.FC = [HW * .55, -HH - 13.4]; add(forageDecor('sauv'), deco.FS[0], deco.FS[1], 0); add(forageDecor('champ'), deco.FC[0], deco.FC[1], 0);
   }
   const SEA = { winter: 0xb9a58c, autumn: 0xffb870, spring: 0xdcffc4 }, tmat = new T.MeshLambertMaterial({ vertexColors: true, color: SEA[season] || 0xffffff });
-  for (let i = 0; i < 14; i++) { const a = rng() * 6.28, rr = Math.max(HW, HH) + 12 + rng() * 16, x = Math.cos(a) * rr * 1.2, z = Math.sin(a) * rr, g = new T.Group(), s = .8 + rng() * .8; if (fieldMask(x, z) > .004 || nearGate(x, z)) continue; const m = dcMesh('chene', tmat); g.add(m); g.scale.setScalar(s); g.rotation.y = rng() * 6.28; add(g, x, z, g.rotation.y); }
+  const stS = S.yali ? A.G.succession(S) : 1;
+  for (let i = 0; i < 14; i++) { const a = rng() * 6.28, rr = Math.max(HW, HH) + 12 + rng() * 16, x = Math.cos(a) * rr * 1.2, z = Math.sin(a) * rr, g = new T.Group(), s = .8 + rng() * .8; if (fieldMask(x, z) > .004 || nearGate(x, z)) continue; if (S.yali && i / 14 >= stS) continue; const m = dcMesh('chene', tmat); g.add(m); g.scale.setScalar(s); g.rotation.y = rng() * 6.28; add(g, x, z, g.rotation.y); }
   for (let i = 0; i < 10; i++) { const a = rng() * 6.28, rr = Math.max(HW, HH) + 6 + rng() * 22, x = Math.cos(a) * rr * 1.2, z = Math.sin(a) * rr, rk = mesh(rockGeo(.4 + rng() * .7), mat.rock, 0, .2, 0); rk.scale.y = .7; if (fieldMask(x, z) > .004 || nearGate(x, z)) continue; add(rk, x, z, 0); }
 }
 
@@ -2217,6 +2228,7 @@ let first = true, lastHour = -1, frostPrev = -1, sigAll = '';
 function sync() {
   if (!A || !V.on || !R) return;
   const S = A.S(), d = A.dims(); const ncols = d[0], nrows = d[1];
+  { const nb = S.yali ? Math.round((1 - A.G.succession(S)) * 10) / 10 : 0; if (nb !== succB) { succB = nb; if (tg) paintTerrain(); } }
   if (!S.spots) { if (S.grid.some(c => c)) A.G.adoptLegacy(S); else S.spots = []; }
   const m = A.G.dateOf(S.day).m, sk = seasonKey(m);
   COLS = ncols; ROWS = nrows; STRN = A.STR; BCOLS = Math.ceil(COLS / 2); BROWS = Math.ceil(ROWS / 2); HW = BCOLS * GS / 2 + 1.5; HH = BROWS * GS / 2 + 1.5;

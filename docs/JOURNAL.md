@@ -4,6 +4,12 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-17 (retours du premier test)
+- Branche `retours-test-1` (non publiée). Intro : ligne « Séquence animée » (action vidéo, pour plus tard) au-dessus, puis titre et texte lu par le joueur ; tableau 4 a maintenant un texte.
+- Parties de Yali : champs, grange et tracteur retirés ; Semeurs (atelier) au coin nord-est, Veilleurs (arbre) au coin sud-est, Mycéliens (maison) et Gardiens (serre) à l'ouest. Oiseau plus gros avec une lettre, vol plus lent, caméra qui le suit jusqu'au perchoir.
+- Germination : les 3 premiers semis de Yali lèvent en 1 minute réelle (`rt` dans `sems`) pour ne plus bloquer la chaîne au chapitre 3 ; anciennes parties inchangées.
+- À faire (avec Tripo) : refaire nursery, atelier, maison enterrée des Mycéliens, arbre des Veilleurs ; refaire la carte. Audit 51 fps (rendu logiciel), aucune erreur.
+
 ## 2026-12-17 (lot 5)
 - Branche `refonte-seed-keepers` : début guidé de Yali. Chaîne de quêtes des nouvelles parties : colis d'abord (plant1), puis faux, guilde, 2 premiers plants, nursery des Gardiens, premier semis avec le Semeur. Textes propres à Yali (`GQY` dans engine.js), sans « famille » ; ancien tutoriel inchangé pour les anciennes parties.
 - Le premier semis fait rencontrer le Semeur (`learnTrad('semeurs')`). Les autres rencontres (Mycéliens, Veilleurs) restent à faire.

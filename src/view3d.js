@@ -1010,6 +1010,7 @@ function cropRows(g, cx, cz, crop, gr, k) {
   });
 }
 function syncFields(S) {
+  if (S.yali) { if (fldSig !== 'none') { fldSig = 'none'; while (gFld.children.length) gFld.remove(gFld.children[0]); deco.tractor = null; } return; }
   const F = A.G.fieldsOf(S), m = A.G.dateOf(S.day).m;
   const sg = F.map((f, k) => f.b + ':' + (f.crop || '-') + ':' + Math.round(A.G.fieldGrowth(S, k) * 12)).join('|') + '|' + HW + '|' + season; if (sg === fldSig) return; fldSig = sg;
   while (gFld.children.length) { const c = gFld.children[0]; gFld.remove(c); c.traverse(o => { if (o.geometry && !cache[o.geometry.uuid]) o.geometry.dispose && 0; }); }
@@ -1170,7 +1171,7 @@ function smokeTick(dt) {
 }
 const SMK = [0.5, -0.2, 4.4];
 V.fx = kind => burst(kind, V.atelierXZ());
-V.refugeXZ = k => (deco.ref && deco.ref[k]) || null; V.houseXZ = () => deco.chim ? [deco.chim.x - 1.1, deco.chim.z + .9] : null; V.atelierXZ = () => { const w = workXZ(); return [w[0] + 3.2, w[1] + 1.6]; };
+V.refugeXZ = k => (deco.ref && deco.ref[k]) || null; V.houseXZ = () => deco.chim ? [deco.chim.x - 1.1, deco.chim.z + .9] : null; V.atelierXZ = () => { if (V.yaliMode) return [HW + 10, -HH - 3]; const w = workXZ(); return [w[0] + 3.2, w[1] + 1.6]; };
 const fmCache = {};
 function fmGeos(n) {
   if (fmCache[n]) return fmCache[n];
@@ -1299,10 +1300,11 @@ function setup() {
     [1, 2].forEach(k => { const q = new T.Group(); q.position.set(P[k].pv[0], P[k].pv[1], P[k].pv[2]); q.add(new T.Mesh(P[k].g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))); inner.add(q); wp.push(q); });
     g.userData = { w: [wp[1], wp[0]], ph: rng() * 6.28, R: 11 + rng() * 8, sp: .14 + rng() * .1, h: 9 + rng() * 3 }; gFauna.add(g); birdsA.push(g);
   }
-  { const g = new T.Group(), P = dcParts('oiseau_vol'), inner = new T.Group(); inner.rotation.y = Math.PI; inner.scale.setScalar(3.1); g.add(inner);
+  { const g = new T.Group(), P = dcParts('oiseau_vol'), inner = new T.Group(); inner.rotation.y = Math.PI; inner.scale.setScalar(4.3); g.add(inner);
     inner.add(new T.Mesh(P[0].g, dcSolidMat)); const wp = [];
     [1, 2].forEach(k => { const q = new T.Group(); q.position.set(P[k].pv[0], P[k].pv[1], P[k].pv[2]); q.add(new T.Mesh(P[k].g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))); inner.add(q); wp.push(q); });
-    g.userData = { w: [wp[1], wp[0]], known: undefined, fly: 1 }; g.visible = false; gFauna.add(g); msgBird = g; }
+    const env = new T.Group(); env.add(mesh(geo.box(.9, .06, .6), L(0xf4ecd8), 0, 0, 0), mesh(geo.box(.2, .08, .2), L(0xb9503a), 0, .02, 0)); env.position.set(0, -1.1, .5); g.add(env);
+    g.userData = { w: [wp[1], wp[0]], known: undefined, fly: 1, env }; g.visible = false; gFauna.add(g); msgBird = g; }
   // personnages
   gardener = human(0, true); dogM = dog(); gChars.add(gardener, dogM); gW.m = gardener;
   { const hf = humanR('jardiniere', 'camille'); hf.visible = false; gChars.add(hf); gW.f = hf;
@@ -2036,16 +2038,16 @@ function syncDecor(S, sk) {
   add(puits(), hp[0] + 3.2, hp[1] + 5.2, 0);
   const cp = ypos(3, -1.6, -1.6) || [-HW - 5, -HH + 5]; add(composter(Math.min(1, (S.waste || 0) / 6)), cp[0], cp[1], .5, { t: 'deco', k: 'compost' });
   if (S.poulailler && !S.grid.some(c => c && c.furn === 'poulailler')) add(poulailler(), HW + 3.4, -HH * .2, -Math.PI / 2 + .2, { t: 'deco', k: 'poulailler' });
-  if (S.atelier || S.yali) { const w = workXZ(); add(atelier(), w[0] + 3.2, w[1] + 1.6, .6, S.atelier ? { t: 'deco', k: 'atelier' } : { t: 'deco', k: 'refuge', r: 'semeurs' }); }
+  V.yaliMode = !!S.yali; if (S.atelier || S.yali) { const w = V.atelierXZ(); add(atelier(), w[0], w[1], .6, S.atelier ? { t: 'deco', k: 'atelier' } : { t: 'deco', k: 'refuge', r: 'semeurs' }); }
   deco.ref = null; deco.perch = null;
   if (S.yali) {
     { const pp = [hp[0] - 4.6, hp[1] + 1.4]; deco.perch = pp; const pg = new T.Group(), wd = L(0x7a5a3a);
       pg.add(mesh(geo.cyl(.1, .12, 2.2, 8), wd, 0, 1.1, 0), mesh(geo.box(1.3, .1, .1), wd, 0, 2.15, 0), mesh(geo.box(.1, .1, .5), wd, 0, 2.15, 0));
       add(pg, pp[0], pp[1], 0, { t: 'deco', k: 'parcel' });
       if (S.parcel) { const cr = new T.Group(); cr.add(mesh(geo.box(1.1, .7, .8), L(0xc9a46c), 0, .35, 0), mesh(geo.box(1.14, .08, .84), L(0x8a6a48), 0, .72, 0), mesh(geo.box(.14, .72, .86), L(0xb9503a), 0, .36, 0)); add(cr, pp[0] + 1.5, pp[1] + .9, .4, { t: 'deco', k: 'parcel' }); } }
-    const w = workXZ(), vp = [hp[0] - 6.5, hp[1] + 7.5];
+    const w = workXZ(), vp = [HW + 10, HH + 8];
     add(treeRefuge(), vp[0], vp[1], 0, { t: 'deco', k: 'refuge', r: 'veilleurs' });
-    deco.ref = { gardiens: [w[0] - 1.2, w[1] - 1.5], semeurs: [w[0] + 3.2, w[1] + 1.6], myceliens: [hp[0], hp[1]], veilleurs: vp };
+    deco.ref = { gardiens: [w[0] - 1.2, w[1] - 1.5], semeurs: V.atelierXZ(), myceliens: [hp[0], hp[1]], veilleurs: vp };
     [['gardiens', 'Gardiens du Noyau', 5.4], ['semeurs', 'Semeurs', 4.6], ['myceliens', 'Mycéliens', 4.6], ['veilleurs', 'Veilleurs du Vivant', 9.8]].forEach(([k, n, hh]) => { const q = deco.ref[k], lb = refugeLabel(n); lb.position.set(0, hh, 0); const lg = new T.Group(); lg.add(lb); add(lg, q[0], q[1], 0); });
   }
   S.trees.forEach((t, k) => { const x = -HW + 1 + (HW * 2 + 10) * (k / 7), z = -HH - 3.4 - (k % 2) * 3.2; add(borderTree(t, A.G.treeReady(S, k)), x, z, k * 1.7, { t: 'tree', k }); });
@@ -2266,10 +2268,12 @@ function fauna(t) {
   if (V.dragA) V.dragA.forEach((b, i) => { const u = b.userData; b.visible = (season === 'summer' || season === 'spring') && warm && hour > 9 && hour < 18.5 && cl.length > 0 && i < (season === 'summer' ? 3 : 1); if (!b.visible) return; const c = anchor(u), q = t * u.sp + u.ph, nx = c.x + Math.sin(q) * 2.2 + Math.sin(q * 2.7) * .6, nz = c.z + Math.cos(q * .8) * 2.2, ny = .9 + Math.sin(q * 1.3) * .35; b.rotation.y = Math.atan2(nx - b.position.x, nz - b.position.z); b.position.set(nx, ny, nz); const f = Math.sin(t * 38 + u.ph) * .5; u.w[0].rotation.z = f; u.w[1].rotation.z = -f; });
   beesA.forEach((b, i) => { const u = b.userData; b.visible = (warm || season === 'autumn') && i < nBee && hour > 8 && hour < 18.5 && cl.length > 0; if (!b.visible) return; const c = anchor(u), q = t * u.sp + u.ph, nx = c.x + Math.sin(q * 1.3) * .9 + Math.sin(q * 3.1) * .2, nz = c.z + Math.cos(q) * .9, ny = 1.1 + Math.sin(q * 2) * .25; b.rotation.y = Math.atan2(nx - b.position.x, nz - b.position.z); b.position.set(nx, ny, nz); u.bm.rotation.z = Math.sin(t * 40 + u.ph) * .12; u.bm.rotation.x = Math.sin(t * 7 + u.ph) * .15; });
   if (msgBird) { const S0 = A.S(), u = msgBird.userData, pc = S0 && S0.yali ? S0.parcel : null;
-    if (u.known === undefined) u.known = pc ? pc.id : null; else if (pc && pc.id !== u.known) { u.known = pc.id; u.fly = 0; u.t0 = t; } else if (!pc) u.known = null;
+    if (u.known === undefined) u.known = pc ? pc.id : null; else if (pc && pc.id !== u.known) { u.known = pc.id; u.fly = 0; u.t0 = t; u.foc = 1; } else if (!pc) u.known = null;
+    if (u.foc && deco.perch) { if (t - u.t0 > 11) u.foc = 0; else { cam.auto = false; cam.tx += (deco.perch[0] - cam.tx) * .05; cam.tz += (deco.perch[1] - cam.tz) * .05; cam.tdist = 24; cam.pol += (.8 - cam.pol) * .05; } }
     if (!pc || !deco.perch) msgBird.visible = false;
     else { const px = deco.perch[0], pz = deco.perch[1], py = hAt(px, pz) + 2.35; msgBird.visible = true;
-      if (u.fly < 1) { u.fly = Math.min(1, (t - u.t0) / 4.5); const e = 1 - Math.pow(1 - u.fly, 2), sx = px + 16, sy = py + 11, sz = pz - 20; msgBird.position.set(sx + (px - sx) * e, sy + (py - sy) * e + Math.sin(e * Math.PI) * 2.4, sz + (pz - sz) * e); msgBird.rotation.y = Math.atan2(px - sx, pz - sz); msgBird.rotation.z = -.15 * (1 - e); const f = Math.sin(t * 14) * .8 * (1 - e * .6); u.w[0].rotation.z = f; u.w[1].rotation.z = -f; }
+      u.env.visible = u.fly < 1;
+      if (u.fly < 1) { u.fly = Math.min(1, (t - u.t0) / 6.5); const e = 1 - Math.pow(1 - u.fly, 2), sx = px + 16, sy = py + 11, sz = pz - 20; msgBird.position.set(sx + (px - sx) * e, sy + (py - sy) * e + Math.sin(e * Math.PI) * 2.4, sz + (pz - sz) * e); msgBird.rotation.y = Math.atan2(px - sx, pz - sz); msgBird.rotation.z = -.15 * (1 - e); const f = Math.sin(t * 14) * .8 * (1 - e * .6); u.w[0].rotation.z = f; u.w[1].rotation.z = -f; }
       else { msgBird.position.set(px, py, pz); msgBird.rotation.y = -.7; msgBird.rotation.z = 0; const f = Math.max(0, Math.sin(t * .9)) > .97 ? Math.sin(t * 30) * .5 : 0; u.w[0].rotation.z = .12 + f; u.w[1].rotation.z = -.12 - f; } } }
   birdsA.forEach(b => { const u = b.userData, q = t * u.sp + u.ph; b.visible = hour > 6.5 && hour < 19.5 && !rainOn; const nx = Math.cos(q) * u.R * 1.2, nz = Math.sin(q) * u.R, ny = u.h + Math.sin(q * 3) * .6; b.rotation.y = Math.atan2(nx - b.position.x, nz - b.position.z); b.rotation.z = -.25; b.position.set(nx, ny, nz); const f = Math.sin(t * 9 + u.ph) * .7; u.w[0].rotation.z = f; u.w[1].rotation.z = -f; });
 }

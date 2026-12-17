@@ -368,6 +368,12 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   const o = G.newGame(); o.yali = false; ok(!o.met || !o.met.semeurs, 'lot 5 : ancienne partie sans rencontre');
   const L = G.quests(NG0()).map(x => x.t || x.title || '').join('|'); ok(!/Camille|famille/i.test(L), 'lot 5 : pas de « famille » dans les premières quêtes de Yali');
 }
+{ // Retours test 1 : germination rapide des premiers semis de Yali
+  const y = NG0(); G.addSeed(y, 1, 5); const pid = +Object.keys(y.seeds)[0]; const r = G.sowSeed(y, pid); ok(r.ok, 'germination : semis possible');
+  const c = y.sems[y.sems.length - 1]; ok(c.rt > Date.now() && c.rt - Date.now() <= 60000, 'germination : premier semis de Yali lève en environ une minute');
+  ok(!G.semReady(y, c), 'germination : pas prêt tout de suite'); c.rt = Date.now() - 1; ok(G.semReady(y, c), 'germination : prêt après la minute');
+  const o = G.newGame(); o.nurs = true; o.yali = false; G.addSeed(o, 1, 5); const o2 = G.sowSeed(o, +Object.keys(o.seeds)[0]); ok(!o2.ok || !o.sems[o.sems.length - 1].rt, 'germination : anciennes parties inchangées');
+}
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);
 

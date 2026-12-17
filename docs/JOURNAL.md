@@ -4,6 +4,11 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-17 (lot 4)
+- Branche `refonte-seed-keepers` : cinématique d'ouverture de la Révolution du Noyau pour les nouvelles parties de Yali (4 tableaux illustrés provisoirement en SVG, textes poétiques, Passer/Suite), puis arrivée réelle de l'oiseau messager dans le jardin et 5e temps jouable (Guildéon : « Un paquet de graines ! … Ouvre-le »), bouton « Ouvrir le colis ».
+- Le colis n'est créé qu'une fois l'intro terminée ou passée (`S.prog.seen.intro`). Passer ou « Revoir l'histoire » ne crée aucun booster en plus.
+- Anciennes parties : intro inchangée. Tests moteur OK, audit mobile OK (60 fps, aucune erreur). Illustrations à remplacer par celles de Yali.
+
 ## 2026-12-17 (lot 3) — Claude (Sonnet 5.5) — branche `refonte-seed-keepers`
 - **Fait (lot 3)** : livraison des boosters par l'oiseau messager, nouvelles parties seulement. Moteur : `s.parcel` (id, jour, expéditeur, message), `parcelArrive` (dépose un colis quand le booster est prêt, un seul à la fois), `parcelOpen` (ouvre une seule fois : un booster, colis retiré ; double clic = rien). Le colis vit dans la sauvegarde : rechargement ou absence ne le perdent pas. Rythme et contenu des boosters inchangés (on réutilise `openBooster`). Interface : fenêtre « Un colis de graines » avec message de la communauté voisine et bouton « Ouvrir le colis » ; le message d'attente dit « colis » au lieu de « booster ». 3D : perchoir et caisse près de la maison, oiseau (modèle existant) qui vole jusqu'au perchoir quand un colis arrive pendant la session et reste posé tant que le colis n'est pas ouvert ; clic sur la caisse = ouverture. 8 tests moteur ajoutés.
 - **Reste à faire** : expéditeur réel (qui envoie quoi : non décidé, textes et « Une communauté voisine » provisoires, liste `PARCEL_MSGS`) ; envoi du premier booster par le joueur ; modèle d'oiseau et caisse plus soignés ; l'oiseau ne repart pas à l'ouverture ; vue 2D sans oiseau ni caisse (le colis reste accessible par le bouton booster / la tâche) ; son.

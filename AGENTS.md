@@ -59,3 +59,14 @@ Le jeu utilise **le projet Supabase du carnet JF Lab** (compte commun), pas l'an
 1. `python3 src/build.py` sans erreur ; tests moteur « Tous les tests passent ».
 2. Vérification visuelle sur écran de téléphone, sans erreur dans la console.
 3. Résumer à Yali en français ce qui change, ce qui n'a pas pu être vérifié, puis **attendre son accord avant de pousser ou publier**.
+
+## 8. Journal de travail partagé (obligatoire)
+Codex et Claude ne partagent aucune mémoire : le dépôt est le seul lien entre eux. À la **fin de chaque session**, ajouter une entrée **en haut** de `docs/JOURNAL.md` (la plus récente d'abord), en français, avec :
+- la date, ton nom (Codex) et la branche de travail ;
+- ce qui a été fait (fichiers principaux touchés, version concernée) ;
+- ce qui reste à faire ou ce qui bloque ;
+- ce qui n'a pas pu être vérifié (tests, téléphone, Supabase…) ;
+- si quelque chose a été poussé, publié ou touché dans Supabase (la réponse attendue est « non » sans accord de Yali).
+
+Au **début** de chaque session : lire `docs/JOURNAL.md` et `git log -10` pour reprendre là où l'autre s'est arrêté, puis relire ces consignes. Ne jamais effacer les entrées des autres.
+

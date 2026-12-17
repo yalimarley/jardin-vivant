@@ -36,13 +36,13 @@ Le jeu utilise **le projet Supabase du carnet JF Lab** (compte commun), pas l'an
 - **À ne jamais toucher dans ce projet** : toutes les autres tables (catalogue botanique `app_419707b973_plant_catalog`, profils `app_419707b973_profiles`, tables `jf_*`, `auth.users`). Aucune écriture, aucun trigger sur `auth.users`, aucune modification de réglages d'authentification sans accord.
 - **Ancien projet `wbdduslvjqeersekxaxw`** (tables `profiles`, `saves`, `gardens`) : conservé comme filet de sécurité en lecture seule. **Ne rien y supprimer ni y écrire.** Le fichier `supabase/README.md` du dépôt est périmé (il parle encore de ce projet).
 - Si Codex a un accès Supabase : **lecture seule par défaut**. Tout `CREATE`, `ALTER`, `DROP`, migration ou création de compte de test demande l'accord de Yali, avec sauvegarde vérifiée et retour arrière prévu.
-- Format de sauvegarde : changer la structure de l'état de jeu doit rester **compatible avec les anciennes sauvegardes** (voir §5).
+- Format de sauvegarde : les nouvelles parties doivent rester sauvegardables et reprenables (voir §5) ; la compatibilité avec les anciennes sauvegardes n'est plus exigée (décision du 17/12/2026), mais aucune donnée distante ne doit être supprimée.
 
 ## 5. Architecture du jeu en bref
 - `src/engine.js` : état `S` (sauvegardé tel quel) et API `G`. Pas d'accès au DOM. Tout changement de règle se teste dans `src/test_engine.js`.
 - `src/ui.js` : interface et actions (`switch(act)` pour les `data-act="..."`), fenêtres, Guildéon, boutique.
 - `src/view3d.js` : jardin 3D (jardinier, faune, plantes, mini-jeux de la ferme).
-- Compatibilité : toute nouvelle propriété de `S` doit avoir une valeur par défaut au chargement (voir `fixSave`) ; **ne jamais casser une ancienne partie**. L'indicateur `S.nurs` distingue les nouvelles parties (mode nursery) des anciennes (cartes directes) ; garder les deux modes.
+- Compatibilité : **décision de Yali (17/12/2026) : la refonte « Seed Keepers / Révolution du Noyau » repart sur de NOUVELLES PARTIES.** Il n'est plus nécessaire de reprendre les anciennes sauvegardes ni de maintenir le mode historique à cartes directes (`S.nurs` faux) ; le mode nursery est la base. En revanche, les nouvelles parties doivent pouvoir être **sauvegardées et reprises**, et toute nouvelle propriété de `S` doit avoir une valeur par défaut au chargement (voir `fixSave`). Ne supprimer aucune donnée distante (Supabase) pour autant.
 - Débogage : `window.__jv._t()` renvoie `{S, G, ui, …}` dans la console.
 - Vitesse du jeu : 1 jour de jeu = 1 jour réel ; 1 saison = 1 mois réel. Ne pas ajouter d'accélération x2/x3.
 
@@ -53,6 +53,7 @@ Le jeu utilise **le projet Supabase du carnet JF Lab** (compte commun), pas l'an
 - Guildéon (assistant) : en bas à droite, donne les quêtes une par une (chaîne séquentielle) avec popups explicatifs et surbrillances jaunes ; les mini-jeux ne sont pas dans Guildéon.
 - Jardin Vivant reste un **jeu ludique indépendant** : pas un outil de conception professionnelle (c'est le rôle de JF Designer).
 - Monde ouvert / ville : en pause. On reste sur la parcelle n°1.
+- Refonte en cours : voir la page Notion « Jardin Vivant — Refonte Seed Keepers : La Révolution du Noyau » (héros Yali, quatre communautés et leurs refuges, introduction en cinq tableaux, lots 1 à 5). Le nom définitif (« Seed Keepers » ou « Seed Revolution ») n'est pas tranché ni vérifié juridiquement ; garder le titre actuel du jeu.
 - Les modèles 3D sont produits avec Tripo/Blender ; **ne jamais afficher ni stocker la clé Tripo.**
 
 ## 7. Avant de livrer

@@ -4,6 +4,13 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-17 (choix de communauté)
+- Branche `choix-communaute` (non publiée). Yali n'est plus le héros : après la cinématique, écran « Choisis ton chemin » (prénom libre + 4 communautés : Gardiens, Semeurs, Mycéliens, Veilleurs). Guildéon guide. Le choix donne la tradition niveau 1 et un cadeau de départ (compost / godets / paillage / ginkgos) ; les autres communautés se rencontrent en jouant.
+- Le colis et l'oiseau n'arrivent qu'après le choix. Si on quitte avant de choisir, l'écran revient au rechargement. Le tutoriel reste commun aux quatre.
+- Moteur : `chooseCommunity`, `TRAD_GIFT`, `s.chosen`, `s.chosenTrad`. Textes « Yali » remplacés par le prénom du joueur. Tableau 3 de l'intro rendu neutre.
+- Maison des Mycéliens au coin sud-ouest, séparée de la serre des Gardiens (ouest). Tests moteur OK, audit 59,7 fps, aucune erreur.
+- À faire : dédier un début propre à chaque communauté (plus tard), refaire les modèles avec Tripo.
+
 ## 2026-12-17 (retours du premier test)
 - Branche `retours-test-1` (non publiée). Intro : ligne « Séquence animée » (action vidéo, pour plus tard) au-dessus, puis titre et texte lu par le joueur ; tableau 4 a maintenant un texte.
 - Parties de Yali : champs, grange et tracteur retirés ; Semeurs (atelier) au coin nord-est, Veilleurs (arbre) au coin sud-est, Mycéliens (maison) et Gardiens (serre) à l'ouest. Oiseau plus gros avec une lettre, vol plus lent, caméra qui le suit jusqu'au perchoir.

@@ -2028,7 +2028,7 @@ function syncDecor(S, sk) {
   if (sg === sigDec) return; sigDec = sg;
   while (gDecor.children.length) gDecor.remove(gDecor.children[0]); pickRoots.length = 0; pickRoots.push(gBeds, gDecor, terrain, gGG); rng = rngMaker(4242);
   const add = (o, x, z, ry, pick) => { o.position.set(x, hAt(x, z), z); if (ry) o.rotation.y = ry; if (pick) o.userData.pick = pick; gDecor.add(o); return o; };
-  const hp = ypos(0, -2.8, -2.4) || [-HW - 6, -HH + 1]; add(house(), hp[0], hp[1], .5, { t: 'deco', k: 'house' }); deco.chim = new T.Vector3(hp[0] - .3, hAt(hp[0], hp[1]) + 4.9, hp[1] - .8);
+  const hp = ypos(0, -2.8, -2.4) || [-HW - 6, -HH + 1], hq = S.yali ? [-HW - 10, HH + 9] : hp; add(house(), hq[0], hq[1], .5, { t: 'deco', k: 'house' }); deco.chim = new T.Vector3(hq[0] - .3, hAt(hq[0], hq[1]) + 4.9, hq[1] - .8);
   if ((S.wood || 0) >= 3) { const bw = dcMesh('buches', dcSolidMat); bw.scale.setScalar(.8 + Math.min(.9, (S.wood || 0) / 30)); const bg = new T.Group(); bg.add(bw); add(bg, hp[0] + 3.4, hp[1] + 1.6, .2); }
   /* espace de travail des jardiniers : serre et atelier collés, à l’écart de la maison */
   { const wp = workXZ(), H = hab(), pad = mesh(new T.CylinderGeometry(1, 1.02, .1, 40), L(0xb9ad8f), 0, .05, 0); pad.scale.set((H[1] - H[0]) / 2, 1, (H[3] - H[2]) / 2); const pg = new T.Group(); pg.add(pad); add(pg, (H[0] + H[1]) / 2, (H[2] + H[3]) / 2, 0);
@@ -2047,7 +2047,7 @@ function syncDecor(S, sk) {
       if (S.parcel) { const cr = new T.Group(); cr.add(mesh(geo.box(1.1, .7, .8), L(0xc9a46c), 0, .35, 0), mesh(geo.box(1.14, .08, .84), L(0x8a6a48), 0, .72, 0), mesh(geo.box(.14, .72, .86), L(0xb9503a), 0, .36, 0)); add(cr, pp[0] + 1.5, pp[1] + .9, .4, { t: 'deco', k: 'parcel' }); } }
     const w = workXZ(), vp = [HW + 10, HH + 8];
     add(treeRefuge(), vp[0], vp[1], 0, { t: 'deco', k: 'refuge', r: 'veilleurs' });
-    deco.ref = { gardiens: [w[0] - 1.2, w[1] - 1.5], semeurs: V.atelierXZ(), myceliens: [hp[0], hp[1]], veilleurs: vp };
+    deco.ref = { gardiens: [w[0] - 1.2, w[1] - 1.5], semeurs: V.atelierXZ(), myceliens: [hq[0], hq[1]], veilleurs: vp };
     [['gardiens', 'Gardiens du Noyau', 5.4], ['semeurs', 'Semeurs', 4.6], ['myceliens', 'Mycéliens', 4.6], ['veilleurs', 'Veilleurs du Vivant', 9.8]].forEach(([k, n, hh]) => { const q = deco.ref[k], lb = refugeLabel(n); lb.position.set(0, hh, 0); const lg = new T.Group(); lg.add(lb); add(lg, q[0], q[1], 0); });
   }
   S.trees.forEach((t, k) => { const x = -HW + 1 + (HW * 2 + 10) * (k / 7), z = -HH - 3.4 - (k % 2) * 3.2; add(borderTree(t, A.G.treeReady(S, k)), x, z, k * 1.7, { t: 'tree', k }); });

@@ -336,12 +336,12 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
 }
 
 { // Lot 1 : nouveau départ de Yali
-  const y = NG0(); ok(y.yali === true && y.gardener.first === 'Yali', 'départ : le héros est Yali');
+  const y = NG0(); ok(y.yali === true && y.gardener.first === '' && !y.chosen, 'départ : aucun héros imposé, choix en attente'); ok(G.chooseCommunity(y, 'Léa', 'gardiens').ok && y.gardener.first === 'Léa' && y.chosen, 'choix : prénom et communauté enregistrés');
   ok(y.family.length === 4 && y.family.every(f => f.role === 'Communauté'), 'départ : quatre communautés à la place de la famille');
   ok(G.famNeed(y) === 4000 && G.famCount(y) === 2, 'besoins des communautés = 4000 kcal (équilibre inchangé)');
-  ok(y.trad.gardiens === 1 && y.trad.semeurs === 0 && y.trad.myceliens === 0 && y.trad.veilleurs === 0, 'Yali commence Gardien du Noyau');
+  ok(y.trad.gardiens === 1 && y.trad.semeurs === 0 && y.trad.myceliens === 0 && y.trad.veilleurs === 0, 'le joueur commence avec la tradition choisie seulement');
   ok(G.learnTrad(y, 'semeurs') && y.trad.semeurs === 1 && y.met.semeurs === 1 && y.trad.gardiens === 1, 'apprendre une tradition ne fait rien perdre');
-  const y2 = G.fixSave(JSON.parse(JSON.stringify(y))); ok(y2.yali && y2.trad.semeurs === 1 && y2.met.gardiens === 1 && y2.family.length === 4 && y2.nurs === true, 'sauvegarde puis reprise : Yali, traditions et communautés conservés');
+  const y2 = G.fixSave(JSON.parse(JSON.stringify(y))); ok(y2.yali && y2.trad.semeurs === 1 && y2.met.gardiens === 1 && y2.family.length === 4 && y2.nurs === true, 'sauvegarde puis reprise : choix, traditions et communautés conservés');
   const yo = NG0(); delete yo.yali; yo.family = G.defaultFamily(); const yo2 = G.fixSave(yo); ok(!yo2.yali && yo2.family.length === 2 && G.famCount(yo2) === 2, 'ancienne partie : rien n’est converti');
   const cook = G.newGame(); ok(G.famCount(cook) === 2, 'cuisine : plafonds identiques à avant');
 }
@@ -360,7 +360,7 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   const y = NG0(); ok(!!y.nurs, 'lot 5 : nouvelle partie de Yali avec nursery');
   const qy = G.quests(y); const q1 = qy.find(x => x.id === 'plant1');
   ok(!q1 || /colis/i.test(q1.t || q1.title || ''), 'lot 5 : quête du premier booster = colis (Yali)');
-  ok(!(y.met && y.met.semeurs) && y.met.gardiens === 1, 'lot 5 : Gardiens connus, Semeur pas encore rencontré');
+  G.chooseCommunity(y, 'Noé', 'gardiens'); ok(!(y.met && y.met.semeurs) && y.met.gardiens === 1, 'lot 5 : Gardiens connus, Semeur pas encore rencontré');
   const pid = +Object.keys(y.seeds || {})[0]; G.addSeed(y, 1, 3); const pid2 = +Object.keys(y.seeds)[0];
   const r = G.sowSeed(y, pid2); ok(r.ok, 'lot 5 : premier semis possible');
   ok(y.met.semeurs === 1 && y.trad.semeurs >= 1, 'lot 5 : le premier semis fait rencontrer le Semeur');
@@ -373,6 +373,10 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   const c = y.sems[y.sems.length - 1]; ok(c.rt > Date.now() && c.rt - Date.now() <= 60000, 'germination : premier semis de Yali lève en environ une minute');
   ok(!G.semReady(y, c), 'germination : pas prêt tout de suite'); c.rt = Date.now() - 1; ok(G.semReady(y, c), 'germination : prêt après la minute');
   const o = G.newGame(); o.nurs = true; o.yali = false; G.addSeed(o, 1, 5); const o2 = G.sowSeed(o, +Object.keys(o.seeds)[0]); ok(!o2.ok || !o.sems[o.sems.length - 1].rt, 'germination : anciennes parties inchangées');
+}
+{ // Choix de communauté
+  for (const k of G.TRAD_KEYS) { const s = NG0(), g0 = JSON.stringify([s.mats.compost, s.mats.paillage, s.mats.godet, s.feves]); const r = G.chooseCommunity(s, '  Ama<b>  ', k); ok(r.ok && s.trad[k] === 1 && s.met[k] === 1 && G.TRAD_KEYS.filter(x => x !== k).every(x => !s.trad[x]), 'choix ' + k + ' : seule cette tradition est connue'); ok(JSON.stringify([s.mats.compost, s.mats.paillage, s.mats.godet, s.feves]) !== g0, 'choix ' + k + ' : cadeau de départ reçu'); ok(s.gardener.first === 'Amab', 'choix ' + k + ' : prénom nettoyé'); }
+  const s2 = NG0(); G.chooseCommunity(s2, '', 'semeurs'); ok(s2.gardener.first === 'Voyageur', 'choix : prénom par défaut'); ok(!G.chooseCommunity(s2, 'X', 'veilleurs').ok && s2.trad.veilleurs === 0, 'choix : on ne choisit qu’une fois');
 }
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);

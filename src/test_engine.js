@@ -335,6 +335,16 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   const q0 = G.quests(sn).find(x => !x.done); ok(q0 && q0.ch && q0.ch.i === 1, 'chapitre 1 affiché');
 }
 
+{ // Lot 1 : nouveau départ de Yali
+  const y = NG0(); ok(y.yali === true && y.gardener.first === 'Yali', 'départ : le héros est Yali');
+  ok(y.family.length === 4 && y.family.every(f => f.role === 'Communauté'), 'départ : quatre communautés à la place de la famille');
+  ok(G.famNeed(y) === 4000 && G.famCount(y) === 2, 'besoins des communautés = 4000 kcal (équilibre inchangé)');
+  ok(y.trad.gardiens === 1 && y.trad.semeurs === 0 && y.trad.myceliens === 0 && y.trad.veilleurs === 0, 'Yali commence Gardien du Noyau');
+  ok(G.learnTrad(y, 'semeurs') && y.trad.semeurs === 1 && y.met.semeurs === 1 && y.trad.gardiens === 1, 'apprendre une tradition ne fait rien perdre');
+  const y2 = G.fixSave(JSON.parse(JSON.stringify(y))); ok(y2.yali && y2.trad.semeurs === 1 && y2.met.gardiens === 1 && y2.family.length === 4 && y2.nurs === true, 'sauvegarde puis reprise : Yali, traditions et communautés conservés');
+  const yo = NG0(); delete yo.yali; yo.family = G.defaultFamily(); const yo2 = G.fixSave(yo); ok(!yo2.yali && yo2.family.length === 2 && G.famCount(yo2) === 2, 'ancienne partie : rien n’est converti');
+  const cook = G.newGame(); ok(G.famCount(cook) === 2, 'cuisine : plafonds identiques à avant');
+}
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);
 

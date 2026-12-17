@@ -4,6 +4,14 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-17 (suite) — Claude (Sonnet 5.5) — branche `refonte-seed-keepers`
+- **Fait (lot 1 de la refonte, Notion « Refonte Seed Keepers »)** : nouvelle partie = Yali (héros fixe, plus de création de jardinier) ; la famille Camille/Léa est remplacée, pour les nouvelles parties seulement, par les quatre communautés (Gardiens du Noyau, Semeurs, Mycéliens, Veilleurs du Vivant, 1000 kcal chacune : 4000 kcal au total, équilibre de cuisine inchangé via `famCount`) ; état `yali`, `trad` (4 traditions, Gardiens acquis, les autres à découvrir via `learnTrad`), `met` ; fenêtre « Les communautés » avec les quatre traditions et leurs refuges ; titre de Yali selon ses traditions. Sauvegarde et reprise vérifiées (moteur + navigateur). Anciennes parties : rien n'est converti, elles gardent la famille. 8 tests moteur ajoutés.
+- **Reste à faire** : lot 2 (refuges et Yali en 3D, personnages Camille/Léa encore présents en 3D), lot 3 (oiseau et colis), lot 4 (cinématique en 5 tableaux, remplace l'intro actuelle), lot 5 (début guidé). Textes « famille » restants dans l'aide, les infobulles et les quêtes (tranche alimentation). Rencontres des Semeurs, Mycéliens et Veilleurs : `learnTrad` existe mais aucun déclencheur encore.
+- **Non vérifié** : test sur vrai téléphone ; visuels provisoires non faits.
+- **Push / publication / Supabase** : aucun push sur `main`, aucune publication, aucune écriture Supabase.
+
+---
+
 ## 2026-12-17 — Claude (Sonnet 5.5) — branche `main`
 - **Fait** : v215 (narration « Seed Revolution » : intro, 6 chapitres de quêtes, fil de la révolution, titre) et v216 (nursery : cartes = graines et noyaux, godets en boutique, germination 1 à 3 jours, graines ramassées en forêt, premier sachet avec 2 jeunes plants). Ajout d'`AGENTS.md` et de ce journal. Version publiée : v216 (commit `37dc77c`).
 - **Reste à faire / idées** : vérifier de bout en bout sur téléphone la plantation des semis et les quêtes `plant3`, `paille1`, `wild1` ; repousse de l'herbe sur les blocs tondus laissés vides ; saule et bouleau comme vraies plantes ; texte de l'ancienne quête « Plante depuis la serre » à adapter au mode nursery ; vérification du nom « Seed Revolution » (INPI, domaines, réseaux).

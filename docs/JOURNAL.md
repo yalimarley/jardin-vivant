@@ -8,7 +8,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Branche `succession-ecologique` (non publiée). Nouvelles parties : terre nue au départ (`ggAll`), plus d'herbe haute ni de faux dans le parcours. `succession(s)` (0 à 1) monte avec les plantations : le sol verdit, l'herbe autour et les arbres épars reviennent progressivement.
 - Petite source (décor « La source », touchable) : réserve d'eau de départ plus faible (150/300), débit quotidien 10 → 60 L et réserve max 300 → 600 selon la succession.
 - Chaîne de quêtes : colis, guilde, 2 plants, nursery, semis, etc. Cueillette sauvage et champignons n'apparaissent plus que quand la succession est assez avancée (≥ 0,3 puis ≥ 0,55). Glanage de noyaux/graines dans la nature : pas encore codé (prévu après succession).
-- Le « jardinier » devient « le gardien / le semeur / le mycélien / le veilleur » selon la communauté (fonction `yt`). Chaque communauté a 3 membres nommés (provisoires), affichés dans « Les communautés ».
+- Le « jardinier » devient « le gardien / le semeur / le mycélien / le veilleur » selon la communauté (fonction `yt`). Chaque communauté a 4 membres nommés (provisoires), affichés dans « Les communautés ».
 - Tests moteur OK, audit 60,7 fps, aucune erreur. Forêt lointaine et pelouses nord inchangées.
 
 ## 2026-12-17 (choix de communauté)
@@ -63,3 +63,8 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - **Reste à faire / idées** : vérifier de bout en bout sur téléphone la plantation des semis et les quêtes `plant3`, `paille1`, `wild1` ; repousse de l'herbe sur les blocs tondus laissés vides ; saule et bouleau comme vraies plantes ; texte de l'ancienne quête « Plante depuis la serre » à adapter au mode nursery ; vérification du nom « Seed Revolution » (INPI, domaines, réseaux).
 - **Non vérifié** : test réel sur appareil mobile ; connexion Supabase de bout en bout depuis cet environnement (réseau bloqué).
 - **Push / publication / Supabase** : `main` poussé et version v216 publiée sur accord de Yali. Aucune écriture Supabase.
+
+
+## 2026-12-17 (peuples) — 4 peuples, 4 membres chacun
+- Vocabulaire aligné sur Notion : « les quatre peuples » (Gardiens du Noyau, Semeurs, Mycéliens, Veilleurs du Vivant) réunis dans « la Communauté du Noyau ».
+- 4 membres par peuple (noms provisoires, à remplacer par les personnages des planches V3 Notion) ; tests mis à jour.

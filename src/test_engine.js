@@ -337,7 +337,7 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
 
 { // Lot 1 : nouveau départ de Yali
   const y = NG0(); ok(y.yali === true && y.gardener.first === '' && !y.chosen, 'départ : aucun héros imposé, choix en attente'); ok(G.chooseCommunity(y, 'Léa', 'gardiens').ok && y.gardener.first === 'Léa' && y.chosen, 'choix : prénom et communauté enregistrés');
-  ok(y.family.length === 4 && y.family.every(f => f.role === 'Communauté'), 'départ : quatre communautés à la place de la famille');
+  ok(y.family.length === 4 && y.family.every(f => f.role === 'Peuple'), 'départ : quatre peuples à la place de la famille');
   ok(G.famNeed(y) === 4000 && G.famCount(y) === 2, 'besoins des communautés = 4000 kcal (équilibre inchangé)');
   ok(y.trad.gardiens === 1 && y.trad.semeurs === 0 && y.trad.myceliens === 0 && y.trad.veilleurs === 0, 'le joueur commence avec la tradition choisie seulement');
   ok(G.learnTrad(y, 'semeurs') && y.trad.semeurs === 1 && y.met.semeurs === 1 && y.trad.gardiens === 1, 'apprendre une tradition ne fait rien perdre');
@@ -383,7 +383,7 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   ok(s.ggAll === true && G.succession(s) === 0, 'succession : terre nue au départ');
   ok(s.tank === 150 && s.tankMax === 300, 'source : petite réserve au départ');
   const ids = G.quests(s).map(q => q.id); ok(!ids.includes('faux1') && !ids.includes('wild1') && !ids.includes('mush1'), 'quêtes : pas de faux, de cueillette ni de champignons au départ');
-  ok(s.family.every(f => f.members && f.members.length === 3), 'communautés : 3 membres chacune');
+  ok(s.family.every(f => f.members && f.members.length === 4), 'peuples : 4 membres chacun');
   const pc = G.P.find(p => p.id < 51 && G.sowable(p, G.dateOf(s.day).m) && p.strate !== 'Arbre' && p.strate !== 'Grimpante');
   for (let i = 0; i < 40; i++) { s.cards[pc.id] = 1; const ci = s.grid.findIndex((c, k) => !c && G.isActive(s, k)); if (ci < 0) break; G.plant(s, ci, pc.id); }
   ok(G.succession(s) > .5, 'succession : monte quand on plante (' + G.succession(s).toFixed(2) + ')');

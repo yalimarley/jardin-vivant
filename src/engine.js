@@ -57,9 +57,9 @@ function defaultFamily() { return [{ n: 'Camille', role: 'Adulte', need: 2100, j
 const famNeed = s => (s.family || []).reduce((a, m) => a + m.need, 0) || NEED_KCAL;
 const famCount = s => Math.max(1, Math.round(famNeed(s) / 2000));
 /* Refonte « Révolution du Noyau » : Yali + quatre communautés (humains de cultures différentes) */
-const TRADS = { gardiens: { n: 'Gardiens du Noyau', g: 'Les Gardiens du Noyau', refuge: 'La grande serre (nursery)', m: ['Elior', 'Maëlle', 'Basile'], d: 'Préserver les semences et les faire germer.' }, semeurs: { n: 'Semeurs', g: 'Les Semeurs', refuge: 'L’atelier', m: ['Tanguy', 'Solène', 'Ismaël'], d: 'Préparer le terrain et planter.' }, myceliens: { n: 'Mycéliens', g: 'Les Mycéliens', refuge: 'La maison semi-enterrée', m: ['Ysée', 'Corentin', 'Aya'], d: 'Nourrir le sol et reconnecter les écosystèmes.' }, veilleurs: { n: 'Veilleurs du Vivant', g: 'Les Veilleurs du Vivant', refuge: 'Le refuge dans l’arbre', m: ['Lior', 'Nolwenn', 'Samir'], d: 'Observer et protéger la faune.' } };
+const TRADS = { gardiens: { n: 'Gardiens du Noyau', g: 'Les Gardiens du Noyau', refuge: 'La grande serre (nursery)', m: ['Elior', 'Maëlle', 'Basile', 'Inès'], d: 'Préserver les semences et les faire germer.' }, semeurs: { n: 'Semeurs', g: 'Les Semeurs', refuge: 'L’atelier', m: ['Tanguy', 'Solène', 'Ismaël', 'Jade'], d: 'Préparer le terrain et planter.' }, myceliens: { n: 'Mycéliens', g: 'Les Mycéliens', refuge: 'La maison semi-enterrée', m: ['Ysée', 'Corentin', 'Aya', 'Octave'], d: 'Nourrir le sol et reconnecter les écosystèmes.' }, veilleurs: { n: 'Veilleurs du Vivant', g: 'Les Veilleurs du Vivant', refuge: 'Le refuge dans l’arbre', m: ['Lior', 'Nolwenn', 'Samir', 'Clémence'], d: 'Observer et protéger la faune.' } };
 const TRAD_KEYS = ['gardiens', 'semeurs', 'myceliens', 'veilleurs'];
-function communities() { return TRAD_KEYS.map(k => ({ n: TRADS[k].g, role: 'Communauté', need: 1000, joy: 50, hist: [], trad: k, members: TRADS[k].m.slice() })); }
+function communities() { return TRAD_KEYS.map(k => ({ n: TRADS[k].g, role: 'Peuple', need: 1000, joy: 50, hist: [], trad: k, members: TRADS[k].m.slice() })); }
 function yaliStart(s) { s.yali = true; s.chosen = false; s.ggAll = true; s.tank = 150; s.tankMax = 300; s.gardener = { first: '', last: '', g: 'm', yali: true }; s.trad = { gardiens: 0, semeurs: 0, myceliens: 0, veilleurs: 0 }; s.met = {}; s.family = communities(); return s; }
 /* Le joueur choisit son prénom et sa communauté après la cinématique : sa tradition passe au niveau 1 et il reçoit un petit cadeau de départ. */
 const TRAD_GIFT = { gardiens: { t: '2 sacs de compost', f: s => { s.mats.compost = (s.mats.compost || 0) + 2; } }, semeurs: { t: '4 godets supplémentaires', f: s => { s.mats.godet = (s.mats.godet || 0) + 4; } }, myceliens: { t: '2 sacs de paillage', f: s => { s.mats.paillage = (s.mats.paillage || 0) + 2; } }, veilleurs: { t: '10 ginkgos', f: s => { s.feves = (s.feves || 0) + 10; } } };
@@ -68,7 +68,7 @@ function chooseCommunity(s, name, k) {
   const nm = String(name || '').replace(/[<>&"]/g, '').trim().slice(0, 20) || 'Voyageur';
   s.gardener = { first: nm, last: '', g: 'm', yali: true }; s.chosen = true; learnTrad(s, k); s.chosenTrad = k;
   if (!s.mats) s.mats = {}; TRAD_GIFT[k].f(s);
-  if (s.log) s.log.unshift({ day: s.day, type: 'good', text: nm + ', tu rejoins ' + TRADS[k].g + '. Guildéon t’accompagne : un colis de graines est en route.' });
+  if (s.log) s.log.unshift({ day: s.day, type: 'good', text: nm + ', tu rejoins ' + TRADS[k].g + ', au sein de la Communauté du Noyau. Guildéon t’accompagne : un colis de graines est en route.' });
   return { ok: true, name: nm, trad: k, gift: TRAD_GIFT[k].t };
 }
 function learnTrad(s, k) { if (!s.yali || !TRADS[k]) return false; if (!s.trad) s.trad = {}; if (!s.met) s.met = {}; s.met[k] = 1; s.trad[k] = Math.max(1, s.trad[k] || 0); return true; }

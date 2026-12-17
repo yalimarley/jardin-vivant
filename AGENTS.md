@@ -54,6 +54,7 @@ Le jeu utilise **le projet Supabase du carnet JF Lab** (compte commun), pas l'an
 - Jardin Vivant reste un **jeu ludique indépendant** : pas un outil de conception professionnelle (c'est le rôle de JF Designer).
 - Monde ouvert / ville : en pause. On reste sur la parcelle n°1.
 - Refonte en cours : voir la page Notion « Jardin Vivant — Refonte Seed Keepers : La Révolution du Noyau » (héros Yali, quatre communautés et leurs refuges, introduction en cinq tableaux, lots 1 à 5). Le nom définitif (« Seed Keepers » ou « Seed Revolution ») n'est pas tranché ni vérifié juridiquement ; garder le titre actuel du jeu.
+- **Réutiliser d'abord l'existant** (demande de Yali, 17/12/2026) : graphismes, modèles 3D, animations, interfaces et mécaniques déjà faits. On adapte textes, rôles et dispositions au nouveau récit, on ne crée que ce qui manque, et les visuels doivent rester faciles à remplacer.
 - Les modèles 3D sont produits avec Tripo/Blender ; **ne jamais afficher ni stocker la clé Tripo.**
 
 ## 7. Avant de livrer

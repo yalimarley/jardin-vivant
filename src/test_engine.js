@@ -356,6 +356,18 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   y2.day += 3; const n2 = G.parcelArrive(y2); ok(!!n2 && n2.id !== pc.id, 'colis : nouveau colis quand le booster est prêt (rythme conservé)');
   const o = NG0(); delete o.yali; ok(G.parcelArrive(o) === null && Array.isArray(G.parcelOpen(o)), 'ancienne partie : booster direct inchangé');
 }
+{ // Lot 5 : début guidé de Yali
+  const y = NG0(); ok(!!y.nurs, 'lot 5 : nouvelle partie de Yali avec nursery');
+  const qy = G.quests(y); const q1 = qy.find(x => x.id === 'plant1');
+  ok(!q1 || /colis/i.test(q1.t || q1.title || ''), 'lot 5 : quête du premier booster = colis (Yali)');
+  ok(!(y.met && y.met.semeurs) && y.met.gardiens === 1, 'lot 5 : Gardiens connus, Semeur pas encore rencontré');
+  const pid = +Object.keys(y.seeds || {})[0]; G.addSeed(y, 1, 3); const pid2 = +Object.keys(y.seeds)[0];
+  const r = G.sowSeed(y, pid2); ok(r.ok, 'lot 5 : premier semis possible');
+  ok(y.met.semeurs === 1 && y.trad.semeurs >= 1, 'lot 5 : le premier semis fait rencontrer le Semeur');
+  ok(G.quests(NG0())[0].id === 'plant1', 'lot 5 : la première quête de Yali est le colis');
+  const o = G.newGame(); o.yali = false; ok(!o.met || !o.met.semeurs, 'lot 5 : ancienne partie sans rencontre');
+  const L = G.quests(NG0()).map(x => x.t || x.title || '').join('|'); ok(!/Camille|famille/i.test(L), 'lot 5 : pas de « famille » dans les premières quêtes de Yali');
+}
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);
 

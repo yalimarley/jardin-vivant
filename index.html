@@ -4938,7 +4938,7 @@ function make(P) {
     if (semsOf(s).length >= semMax(s)) return { ok: false, msg: 'Les ' + semMax(s) + ' godets de la nursery sont occupés : récupère ceux qui ont germé.' };
     if (!((s.mats.godet || 0) > 0)) return { ok: false, msg: 'Il te faut un godet (boutique, « Atelier et serres »).' };
     const d = germDays(p); s.seeds[pid]--; if (!s.seeds[pid]) delete s.seeds[pid]; s.mats.godet--; semsOf(s).push({ pid, n: 1, day: s.day, ready: s.day + d });
-    { const g = gqInit(s); g.cnt.sem = (g.cnt.sem || 0) + 1; } log(s, 'good', 'Tu sèmes ' + (seedKind(p) === 'noyau' ? 'le noyau' : 'la graine') + ' de ' + p.name.toLowerCase() + ' en godet : elle germe dans ' + d + ' jour' + (d > 1 ? 's' : '') + '.'); gainXp(s, 4); bump(s, 'semis'); return { ok: true, name: p.name, days: d };
+    { const g = gqInit(s); g.cnt.sem = (g.cnt.sem || 0) + 1;  if (s.yali && !(s.met && s.met.semeurs)) learnTrad(s, 'semeurs'); } log(s, 'good', 'Tu sèmes ' + (seedKind(p) === 'noyau' ? 'le noyau' : 'la graine') + ' de ' + p.name.toLowerCase() + ' en godet : elle germe dans ' + d + ' jour' + (d > 1 ? 's' : '') + '.'); gainXp(s, 4); bump(s, 'semis'); return { ok: true, name: p.name, days: d };
   }
   function collectSem(s, k) { const L = semsOf(s), c = L[k]; if (!c) return { ok: false, msg: 'Introuvable.' }; if (!semReady(s, c)) return { ok: false, msg: 'Ça n’a pas encore levé : encore ' + (c.ready - s.day) + ' jour' + (c.ready - s.day > 1 ? 's' : '') + '.' }; L.splice(k, 1); s.cards[c.pid] = (s.cards[c.pid] || 0) + c.n; log(s, 'good', 'Semis levé : ' + c.n + ' carte de ' + P[c.pid].name.toLowerCase() + ' en pot.'); return { ok: true, n: c.n, name: P[c.pid].name, pid: c.pid }; }
   function collectSems(s) { let n = 0; for (let k = semsOf(s).length - 1; k >= 0; k--) if (semReady(s, s.sems[k])) { const r = collectSem(s, k); if (r.ok) n += r.n; } return n; }
@@ -5122,7 +5122,7 @@ function make(P) {
   const STORY = {
     faux1: 'Les Gardiens du Noyau t’ont confié cette terre épuisée. Ici commence la révolution : avant de semer, on apprend à nourrir le sol.',
     spot1: 'Les Gardiens n’ont presque plus rien, mais une forêt se bâtit en équipes. Voici la première cellule de ta révolution.',
-    plant1: 'Dans chaque sachet de graines dort une forêt entière. Ouvre le premier : ce sont tes premières armes.',
+    plant1: 'Dans chaque sachet de graines dort une forêt entière. Ouvre le colis que l’oiseau t’a apporté : ce sont tes premières armes.',
     plant2: 'Chaque arbre planté est un acte de révolution. Donne vie à ta guilde.',
     serre0: 'Les Gardiens gardent leurs trésors à l’abri : la nursery est le cœur de la révolution, là où tout germe.',
     semis1: 'Un noyau dans la main, c’est une forêt en puissance. Mets-le au chaud : la révolution germe dans l’ombre.',
@@ -5152,8 +5152,17 @@ function make(P) {
     return L;
   }
   const CHAIN = ['faux1', 'spot1', 'plant1', 'plant2', 'serre0', 'semis1', 'plant3', 'paille1', 'wild1', 'mush1', 'skill1', 'terreau1', 'cut1', 'booster', 'shop1', 'guilde1'];
-  const CH = s => s.nurs ? CHAIN : CHAIN.filter(id => !NURS_ONLY.has(id));
-  const qT = (q, s) => (s.nurs && q.tN) || q.t, qS = (q, s) => (s.nurs && q.sayN) || q.say, qN = (q, s) => (s.nurs && q.needN) || q.need;
+  const CHAIN_Y = ['plant1'].concat(CHAIN.filter(id => id !== 'plant1')); // Yali : on ouvre d'abord le colis
+  const CH = s => s.nurs ? (s.yali ? CHAIN_Y : CHAIN) : CHAIN.filter(id => !NURS_ONLY.has(id));
+  /* Textes propres au début de Yali (nouvelles parties) : colis, Gardiens, rencontre du Semeur. */
+  const GQY = {
+    plant1: { t: 'Ouvre le colis de graines', say: 'L’oiseau messager a déposé un colis : une autre communauté nous confie des graines. Ouvre-le avec Guildéon. Les Gardiens du Noyau y ont glissé deux jeunes plants déjà en godet, prêts à planter. Les autres cartes sont des graines et des noyaux à semer dans la nursery.' },
+    plant2: { t: 'Plante tes deux premiers plants', say: 'Touche ta guilde (elle clignote en jaune) : en haut, les plants prêts à planter ; en dessous, ce qui est déjà planté. Touche un plant pour le mettre en terre : l’arbre au centre, les petites plantes autour. Guildéon te montre : plante tes 2 premiers plants.' },
+    serre0: { t: 'Retrouve les Gardiens à la nursery', say: 'La grande serre est le refuge des Gardiens du Noyau, ta communauté. Ils y gardent les semences et les font germer en godet avant la mise en terre. Ouvre la nursery : tes graines à semer et tes 6 godets de départ t’y attendent.' },
+    semis1: { t: 'Fais ton premier semis avec le Semeur', say: 'À l’atelier, un Semeur t’apprend à préparer le terrain et à semer au bon moment. Dans la nursery, onglet « Semis » : choisis une graine ou un noyau et touche « Semer ». Il prend un godet et germe en 1 à 3 jours. Sème 3 graines ou noyaux.' }
+  };
+  const qY = (q, s) => s.yali && GQY[q.id] || null;
+  const qT = (q, s) => { const y = qY(q, s); return y ? y.t : (s.nurs && q.tN) || q.t; }, qS = (q, s) => { const y = qY(q, s); return y ? y.say : (s.nurs && q.sayN) || q.say; }, qN = (q, s) => (s.nurs && q.needN) || q.need;
   const NURS_ONLY = new Set(['semis1', 'plant3']);
   function chainCur(s) { gqInit(s); if ((s.maxPlantings || 0) >= 14) return null; for (const id of CH(s)) { const q = GQ.find(x => x.id === id); if (q && !s.gq.claimed[id] && q.have(s) < qN(q, s)) return id; } return null; }
   function quests(s) {
@@ -7551,7 +7560,7 @@ const cam = (function initCamera() {
 })();
 window.addEventListener('resize', () => { applyView(); }); window.addEventListener('orientationchange', () => setTimeout(applyView, 120));
 const TUTO = [
-  { t: 'Bienvenue, Gardien du Noyau', x: 'Ici, tu cultives une vraie forêt comestible, un petit geste par jour. Touche Guildéon en bas à droite : il te propose ton booster, des cartes de plantes de saison.', target: '#gmasc', done: () => S.boosters >= 1 },
+  { get t() { return isY() ? 'Bienvenue, Yali' : 'Bienvenue, Gardien du Noyau'; }, get x() { return isY() ? 'Ici, tu cultives une vraie forêt comestible, un petit geste par jour. L’oiseau messager t’a apporté un colis de graines : touche Guildéon en bas à droite, il t’aide à l’ouvrir.' : 'Ici, tu cultives une vraie forêt comestible, un petit geste par jour. Touche Guildéon en bas à droite : il te propose ton booster, des cartes de plantes de saison.'; }, target: '#gmasc', done: () => S.boosters >= 1 },
   { t: 'Prends la pelle', x: 'Touche ton jardinier (la bulle verte flotte au-dessus de lui), puis « Prendre la pelle ». Choisis une guilde (petite, moyenne ou grande), une haie ou une plante isolée, puis touche le sol du jardin pour la poser.', target: '#garden', done: () => (S.spots || []).length > 0 },
   { t: 'Choisis une plante', x: 'Touche ta guilde : tu vois ses emplacements libres et la strate de chacun (arbre, arbuste, herbacées…). Choisis une carte : elle rejoint la liste du jardinier.', target: '#garden', done: () => (S.pq && S.pq.length) || S.maxPlantings > 0 },
   { t: 'Le jardinier travaille', x: 'Il suit les sentiers et fait les tâches une par une : planter, puis arroser, pailler, récolter. Rien n’est instantané, il faut un peu de patience. Plante au moins trois cartes pour lancer ton jardin.', target: '#garden', done: () => S.maxPlantings >= 3 },

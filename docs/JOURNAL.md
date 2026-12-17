@@ -4,6 +4,11 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-17 (lot 5)
+- Branche `refonte-seed-keepers` : début guidé de Yali. Chaîne de quêtes des nouvelles parties : colis d'abord (plant1), puis faux, guilde, 2 premiers plants, nursery des Gardiens, premier semis avec le Semeur. Textes propres à Yali (`GQY` dans engine.js), sans « famille » ; ancien tutoriel inchangé pour les anciennes parties.
+- Le premier semis fait rencontrer le Semeur (`learnTrad('semeurs')`). Les autres rencontres (Mycéliens, Veilleurs) restent à faire.
+- Tests moteur (7 nouveaux) OK ; navigateur mobile : colis ouvert → quête suivante, 3 graines, aucune erreur ; audit 60 fps, aucune erreur. Non testé sur vrai téléphone.
+
 ## 2026-12-17 (lot 4)
 - Branche `refonte-seed-keepers` : cinématique d'ouverture de la Révolution du Noyau pour les nouvelles parties de Yali (4 tableaux illustrés provisoirement en SVG, textes poétiques, Passer/Suite), puis arrivée réelle de l'oiseau messager dans le jardin et 5e temps jouable (Guildéon : « Un paquet de graines ! … Ouvre-le »), bouton « Ouvrir le colis ».
 - Le colis n'est créé qu'une fois l'intro terminée ou passée (`S.prog.seen.intro`). Passer ou « Revoir l'histoire » ne crée aucun booster en plus.

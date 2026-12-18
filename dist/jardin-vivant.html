@@ -6091,14 +6091,14 @@ function crackTex() {
     if (e < 1.1) { im.data[o] = 42; im.data[o + 1] = 30; im.data[o + 2] = 20; im.data[o + 3] = 170 * (1 - e / 1.1); }
     else { const t = (c1 * 37 % 17) / 17; im.data[o] = 150 + t * 40; im.data[o + 1] = 125 + t * 30; im.data[o + 2] = 90 + t * 20; im.data[o + 3] = 40 + t * 25; }
   }
-  x.putImageData(im, 0, 0); const tx = new T.CanvasTexture(c); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(24, 24); tx.anisotropy = 4; return tx;
+  x.putImageData(im, 0, 0); const tx = new T.CanvasTexture(c); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(44, 44); tx.anisotropy = 4; return tx;
 }
 function crackUpdate(nb) {
+  if (!tg) return;
   if (nb <= 0) { if (crackMesh) crackMesh.visible = false; return; }
   if (!crackMesh) {
-    const W = 130, g = new T.PlaneGeometry(W, W, 52, 52); g.rotateX(-Math.PI / 2); const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setY(i, hAt(p.getX(i), p.getZ(i)) + .07); g.computeVertexNormals();
-    crackMesh = new T.Mesh(g, new T.MeshLambertMaterial({ map: crackTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); crackMesh.renderOrder = 1; scene.add(crackMesh);
+    /* même géométrie que le terrain : les craquelures épousent toujours le relief */
+    crackMesh = new T.Mesh(tg, new T.MeshLambertMaterial({ map: crackTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); crackMesh.renderOrder = 1; gTerr.add(crackMesh);
   }
   crackMesh.visible = true; crackMesh.material.opacity = Math.min(.8, nb * .9);
 }
@@ -6847,7 +6847,7 @@ let first = true, lastHour = -1, frostPrev = -1, sigAll = '';
 function sync() {
   if (!A || !V.on || !R) return;
   const S = A.S(), d = A.dims(); const ncols = d[0], nrows = d[1];
-  { const nb = S.yali ? Math.round((1 - A.G.succession(S)) * 10) / 10 : 0; if (nb !== succB) { succB = nb; if (tg) paintTerrain(); crackUpdate(nb); } }
+  { const nb = S.yali ? Math.round((1 - A.G.succession(S)) * 10) / 10 : 0; if (nb !== succB || (nb > 0 && !crackMesh && tg)) { succB = nb; if (tg) paintTerrain(); crackUpdate(nb); } }
   { const ts = S.yali ? Math.round(A.G.succession(S) * 20) / 20 : 1; if (ts !== treeSucc) { treeSucc = ts; if (SC.grp) treesPlace(); } }
   if (!S.spots) { if (S.grid.some(c => c)) A.G.adoptLegacy(S); else S.spots = []; }
   const m = A.G.dateOf(S.day).m, sk = seasonKey(m);

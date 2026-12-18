@@ -398,7 +398,7 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   G.runTask(s, G.buildTasks(s).all.find(x => x.id === 'dechets')); ok(G.litterLeft(s) === 0 && s.dechets === 36, 'déchets : tout ramassé');
   const g0 = s.mats.godet || 0; G.runTask(s, G.buildTasks(s).all.find(x => x.id === 'recycle')); ok((s.mats.godet || 0) === g0 + 18 && !(s.dechets > 0), 'déchets : 2 déchets = 1 godet');
   ok(!G.treeSown(s, 0), 'trognes : rien au départ');
-  s.seeds = {}; G.buildTasks(s); ok(G.seedNoyau(s) != null, 'trognes : un premier noyau est offert'); ok(G.sowTrogne(s, 0) && G.treeSown(s, 0) && !G.treeGrown(s, 0), 'trognes : on sème un noyau, ça pousse');
+  s.seeds = {}; s.noyauOffert = false; G.buildTasks(s); ok(G.seedNoyau(s) != null, 'trognes : un premier noyau est offert'); ok(G.sowTrogne(s, 0) && G.treeSown(s, 0) && !G.treeGrown(s, 0), 'trognes : on sème un noyau, ça pousse');
   ok(!G.formTrogne(s, 0), 'trognes : pas de taille avant la pousse'); s.day += 11; ok(G.treeGrown(s, 0), 'trognes : poussé après 10 jours');
 }
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');

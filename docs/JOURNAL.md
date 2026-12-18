@@ -4,6 +4,15 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-18 (Zuri, la bâtisseuse de forêts nourricières) — Claude (Sonnet 5.5) — branche `zuri-semeuse`
+- **Fait** : Zuri (peuple des Semeurs) ajoutée comme Indira : personnage Tripo animé (squelette Mixamo), posé près de l'atelier des Semeurs, cliquable (fiche avec portrait, rôle, conseil). `src/chars/zuri.glb` (4,1 Mo : textures 1K, 8 animations utiles : idle, walk, run, turn, dig, wave_goodbye_02, wait, « plantes un arbre »). Fichiers touchés : `src/engine.js` (`ZURI`), `src/ui.js` (`openZuri`), `src/view3d.js` (chargement, animation, portrait, placement `deco.zuri`, clic), `src/build.py` (`__ZURI_GLB__`). Le jeu passe de ~29,6 à ~35 Mo.
+- **Provisoire** : nom, titre « La bâtisseuse de forêts nourricières », texte et conseil rédigés par Claude, à valider ou corriger par Yali (le prénom « Tanguy » de la liste `TRADS.semeurs` n'a pas été modifié).
+- **À faire** : animation « plantes un arbre » liée au vrai geste de plantation ; autres membres des Semeurs ; bow et agree absents de ce modèle.
+- **Vérifié** : build sans erreur, tests moteur « Tous les tests passent », chargement dans Chrome 390×844 sans erreur console, portrait et fiche de Zuri affichés.
+- **Non vérifié** : Zuri vue dans la scène (test de nuit, caméra ailleurs), fluidité sur vrai téléphone.
+- **Push / publication / Supabase** : aucun, branche locale seulement.
+
+
 ## 2026-12-17 (succession écologique)
 - Branche `succession-ecologique` (non publiée). Nouvelles parties : terre nue au départ (`ggAll`), plus d'herbe haute ni de faux dans le parcours. `succession(s)` (0 à 1) monte avec les plantations : le sol verdit, l'herbe autour et les arbres épars reviennent progressivement.
 - Petite source (décor « La source », touchable) : réserve d'eau de départ plus faible (150/300), débit quotidien 10 → 60 L et réserve max 300 → 600 selon la succession.

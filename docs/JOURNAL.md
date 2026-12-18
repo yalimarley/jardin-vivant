@@ -74,3 +74,10 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - `src/lib/GLTFLoader.r128.js` (three r128) intégré à la page ; le personnage est chargé à la demande, **uniquement dans les parties « Yali » après le choix du peuple** (`yaliSwap` dans view3d.js). Les anciennes parties gardent l'ancien jardinier.
 - Animation choisie selon la vitesse (idle / walk / run) et `dig` quand le jardinier agit (planter, arroser, soigner…). Déplacement horizontal du bassin retiré (animations en place).
 - À faire : 15 autres personnages (autres peuples / membres), chargement par peuple, animations propres à chaque geste (arroser, récolter), portrait du jardinier.
+
+## 2026-12-18 — Retours de test (branche retours-test-2)
+- Gardien : ne court plus que sur les très longs trajets (seuil 2,4), pauses de 4 à 13 s en parties Yali (animation idle visible).
+- Parties Yali : plus de renard/visiteurs sauvages tant que la vie n'est pas revenue (succession < .55) → mission « Affût / photographier » retirée ; tâches pelouse/fleurs masquées avant .3.
+- Forêt du fond et pelouses du nord poussent avec la succession ; glanage (sauv/champ) dès .5.
+- Puits cliquable (modale « Le puits », c'est là qu'on arrose) ; texte de la source corrigé (elle alimente le puits).
+- Portail/bouton « Forêt » masqués en parties Yali (remplaçant à décider avec Yali).

@@ -5362,7 +5362,7 @@ function yPlay(u, name, fade) {
 function yTick(g, dt, sp) {
   const u = g.userData, working = Math.abs(u.armR.rotation.x) > .05 || u.body.rotation.x > .05;
   let want = 'idle', ts = 1;
-  if (working) { want = 'dig'; ts = 1; } else if (sp > 1.55) { want = 'run'; ts = Math.min(1.5, sp / 2.6); } else if (sp > .12) { want = 'walk'; ts = Math.max(.55, Math.min(1.5, sp / 1.1)); }
+  if (working) { want = 'dig'; ts = 1; } else if (sp > 2.4) { want = 'run'; ts = Math.min(1.5, sp / 2.6); } else if (sp > .12) { want = 'walk'; ts = Math.max(.55, Math.min(1.45, sp / 1.2)); }
   yPlay(u, want); const a = u.acts[want]; if (a) a.timeScale = ts; u.mixer.update(Math.min(dt, .1));
 }
 function yaliSwap(S) { /* parties « Yali » : le Gardien remplace l'ancien jardinier dès que le personnage est chargé */
@@ -5595,6 +5595,8 @@ const FSEA = { winter: 0xb9a58c, autumn: 0xffb870, spring: 0xdcffc4, summer: 0xf
 const FLC = { 18: [0x7a9a3a, 0x5b2a6a, 'raisin'], 113: [0x6f9a3a, 0x3a2a5a, 'raisin'], 302: [0x6f9a46, 0xb9a0e0, 'fleur'], 604: [0x4f8a4a, 0x7a4a8a, 'fruit'], 168: [0x5f9a4a, 0xe0a0d0, 'fleur'] };
 function syncGate() {
   const S = A.S(); if (!gFor) { gFor = new T.Group(); gFor.visible = false; scene.add(gFor); }
+  if (S.yali) { if (gateBtn) gateBtn.style.display = 'none'; if (gGate) gGate.visible = false; if (V.inForest) V.exitForest(); return; }
+  if (gateBtn) gateBtn.style.display = ''; if (gGate) gGate.visible = true;
   if (!gateBtn) { gateBtn = document.createElement('button'); gateBtn.type = 'button'; gateBtn.className = 'v3b v3g'; gateBtn.title = 'Aller en forêt'; gateBtn.setAttribute('aria-label', 'Aller en forêt'); gateBtn.innerHTML = '<i>🌲</i>'; bdiv.appendChild(gateBtn); gateBtn.addEventListener('click', ev => { ev.stopPropagation(); V.enterForest(); }); }
   const sg = 'g' + HW; if (gGate && gGate.userData.sig === sg) return; if (gGate) scene.remove(gGate);
   const g = new T.Group(), gt = FGATE(), wm = fm(0x8a5a30), dk = fm(0x5a3a20); g.userData.sig = sg;
@@ -5961,10 +5963,12 @@ function buildFarTrees() {
   }
   heroSeason();
 }
+let treeSucc = 1;
+function treeGrow(i, p) { if (treeSucc >= 1) return 1; const h = Math.abs(Math.sin((p.x * 12.9898 + p.z * 78.233) * 43758.5453)) % 1, th = .08 + .8 * h; return Math.max(.001, Math.min(1, (treeSucc - th) / .22)); } /* parties Yali : la forêt du fond pousse avec le retour de la vie */
 function treesPlace() {
   if (!SC.grp) return;
   SC.grp.forEach(G2 => {
-    G2.items.forEach((p, i) => { TREEDUM.position.set(p.x, p.y - .05, p.z); TREEDUM.rotation.set(0, p.ry, 0); TREEDUM.scale.setScalar(p.H); TREEDUM.updateMatrix(); G2.leaf.setMatrixAt(i, TREEDUM.matrix); if (G2.trunk) G2.trunk.setMatrixAt(i, TREEDUM.matrix); });
+    G2.items.forEach((p, i) => { TREEDUM.position.set(p.x, p.y - .05, p.z); TREEDUM.rotation.set(0, p.ry, 0); TREEDUM.scale.setScalar(p.H * treeGrow(i, p)); TREEDUM.updateMatrix(); G2.leaf.setMatrixAt(i, TREEDUM.matrix); if (G2.trunk) G2.trunk.setMatrixAt(i, TREEDUM.matrix); });
     G2.leaf.instanceMatrix.needsUpdate = true; if (G2.trunk) G2.trunk.instanceMatrix.needsUpdate = true;
   });
 }
@@ -6153,6 +6157,7 @@ function tap(cx, cy) {
   else if (pk.t === 'deco' && pk.k === 'refuge') A.openRefuge(pk.r);
   else if (pk.t === 'deco' && pk.k === 'parcel') A.openParcel();
   else if (pk.t === 'deco' && pk.k === 'source') A.openSource();
+  else if (pk.t === 'deco' && pk.k === 'puits') A.openPuits();
   else if (pk.t === 'wild') A.scare(pk.i);
   else if (pk.t === 'deco') fire(svg.querySelector('[data-' + pk.k + ']'));
 }
@@ -6590,7 +6595,7 @@ function syncDecor(S, sk) {
     const sj = serreJ(); sj.scale.setScalar(1.22); add(sj, wp[0] - 1.2, wp[1] - 1.5, .6, { t: 'deco', k: 'serre' }); deco.serre = [wp[0] - 1.2, wp[1] - 1.5]; }
   const bp = ypos(4, 0, 1.4) || [-HW - 3, -HH + 3], lvl = S.tank / S.tankMax; add(barrel(lvl), bp[0], bp[1]);
   for (let k = 0; k < Math.max(0, S.cuves || 0) && k < 3; k++) add(barrel(lvl), bp[0] + 1.1 * (k + 1), bp[1] + .3 * (k % 2 ? -1 : 1));
-  add(puits(), hp[0] + 3.2, hp[1] + 5.2, 0);
+  add(puits(), hp[0] + 3.2, hp[1] + 5.2, 0, S.yali ? { t: 'deco', k: 'puits' } : undefined);
   const cp = ypos(3, -1.6, -1.6) || [-HW - 5, -HH + 5]; add(composter(Math.min(1, (S.waste || 0) / 6)), cp[0], cp[1], .5, { t: 'deco', k: 'compost' });
   if (S.poulailler && !S.grid.some(c => c && c.furn === 'poulailler')) add(poulailler(), HW + 3.4, -HH * .2, -Math.PI / 2 + .2, { t: 'deco', k: 'poulailler' });
   V.yaliMode = !!S.yali; if (S.atelier || S.yali) { const w = V.atelierXZ(); add(atelier(), w[0], w[1], .6, S.atelier ? { t: 'deco', k: 'atelier' } : { t: 'deco', k: 'refuge', r: 'semeurs' }); }
@@ -6613,7 +6618,8 @@ function syncDecor(S, sk) {
     [['gardiens', 'Gardiens du Noyau', 5.4], ['semeurs', 'Semeurs', 4.6], ['myceliens', 'Mycéliens', 4.6], ['veilleurs', 'Veilleurs du Vivant', 9.8]].forEach(([k, n, hh]) => { const q = deco.ref[k], lb = refugeLabel(n); lb.position.set(0, hh, 0); const lg = new T.Group(); lg.add(lb); add(lg, q[0], q[1], 0); });
   }
   S.trees.forEach((t, k) => { const x = -HW + 1 + (HW * 2 + 10) * (k / 7), z = -HH - 3.4 - (k % 2) * 3.2; add(borderTree(t, A.G.treeReady(S, k)), x, z, k * 1.7, { t: 'tree', k }); });
-  for (let k = 0; k < 8; k++) { const ready = A.G.grassStage(S, k), bw = (2 * HW + 6) / 4, bd = 3.6, x = -HW - 3 + bw * (k % 4 + .5), z = -HH - 1.6 - bd * (Math.floor(k / 4) + .5); const mdw = S.meadow && S.meadow[k], lp = lawnPatch(ready, k, bw + .05, bd + .05, mdw ? Math.min(1, mdw.fl) : null); add(lp, x, z, 0, { t: 'lawn', k }); deco['L' + k] = [x, z]; deco['T' + k] = [-HW + 2 + (HW * 2 + 8) * (k / 4), -HH - 4 - (k % 2) * 1.5]; }
+  const nLawnY = S.yali ? (A.G.succession(S) < .3 ? 0 : Math.min(8, Math.floor((A.G.succession(S) - .3) / .08) + 1)) : 8;
+  for (let k = 0; k < 8; k++) { if (k >= nLawnY) continue; const ready = A.G.grassStage(S, k), bw = (2 * HW + 6) / 4, bd = 3.6, x = -HW - 3 + bw * (k % 4 + .5), z = -HH - 1.6 - bd * (Math.floor(k / 4) + .5); const mdw = S.meadow && S.meadow[k], lp = lawnPatch(ready, k, bw + .05, bd + .05, mdw ? Math.min(1, mdw.fl) : null); add(lp, x, z, 0, { t: 'lawn', k }); deco['L' + k] = [x, z]; deco['T' + k] = [-HW + 2 + (HW * 2 + 8) * (k / 4), -HH - 4 - (k % 2) * 1.5]; }
   { const bw = (2 * HW + 6) / 4, x0 = -HW - 3, x1 = x0 + bw * 4, z0 = -HH - 1.6, z1 = z0 - 3.6 * 2;
     const hasG = S.graze && (S.graze.moutons || S.graze.oies || S.graze.chevres || S.graze.vaches);
     if (hasG) { const fg = fenceG(x0, x1, z1, z1); add(fg, 0, 0, 0); const fe = new T.Group(); [[x1, z1, x1, z0], [x0, z1, x0, z0]].forEach(q => { const L2 = Math.hypot(q[2] - q[0], q[3] - q[1]), n = Math.max(1, Math.round(L2 / 1.5)); for (let i = 0; i <= n; i++) { const x = q[0], z = q[1] + (q[3] - q[1]) * i / n; fe.add(mesh(geo.box(.13, 1.0, .13), woodM, x, hAt(x, z) + .5, z)); } [.35, .75].forEach(h => { const m = mesh(geo.box(.06, .07, L2), woodM, q[0], hAt(q[0], (q[1] + q[3]) / 2) + h, (q[1] + q[3]) / 2); fe.add(m); }); }); add(fe, 0, 0, 0); add(fenceGate(x0, x1, z0, z1), 0, 0, 0); }
@@ -6628,7 +6634,7 @@ function syncDecor(S, sk) {
     if (want !== sheepN) { sheep.forEach(o => gMow.remove(o.m)); sheep = []; sheepN = want; herd.forEach(kd => { const m = kd === 'c' ? goatM() : kd === 'v' ? cowM() : sheepM(); m.scale.setScalar(kd === 'm' ? 1.05 : 1); const sx = x0 + 2 + Math.random() * (x1 - x0 - 4), sz = z1 + 1 + Math.random() * (z0 - z1 - 2); m.position.set(sx, hAt(sx, sz), sz); gMow.add(m); sheep.push({ m, tx: sx, tz: sz, w: Math.random() * 3, graze: 0, h: Math.random() * 6 }); }); }
     deco.zone = [x0, x1, z1, z0];
     /* cueillette en forêt : touffes décoratives + positions des icônes */
-    deco.FS = [-HW * .5, -HH - 12.6]; deco.FC = [HW * .55, -HH - 13.4]; add(forageDecor('sauv'), deco.FS[0], deco.FS[1], 0); add(forageDecor('champ'), deco.FC[0], deco.FC[1], 0);
+    deco.FS = [-HW * .5, -HH - 12.6]; deco.FC = [HW * .55, -HH - 13.4]; if (!S.yali || A.G.succession(S) >= .5) { add(forageDecor('sauv'), deco.FS[0], deco.FS[1], 0); add(forageDecor('champ'), deco.FC[0], deco.FC[1], 0); }
   }
   const SEA = { winter: 0xb9a58c, autumn: 0xffb870, spring: 0xdcffc4 }, tmat = new T.MeshLambertMaterial({ vertexColors: true, color: SEA[season] || 0xffffff });
   const stS = S.yali ? A.G.succession(S) : 1;
@@ -6781,6 +6787,7 @@ function sync() {
   if (!A || !V.on || !R) return;
   const S = A.S(), d = A.dims(); const ncols = d[0], nrows = d[1];
   { const nb = S.yali ? Math.round((1 - A.G.succession(S)) * 10) / 10 : 0; if (nb !== succB) { succB = nb; if (tg) paintTerrain(); } }
+  { const ts = S.yali ? Math.round(A.G.succession(S) * 20) / 20 : 1; if (ts !== treeSucc) { treeSucc = ts; if (SC.grp) treesPlace(); } }
   if (!S.spots) { if (S.grid.some(c => c)) A.G.adoptLegacy(S); else S.spots = []; }
   const m = A.G.dateOf(S.day).m, sk = seasonKey(m);
   COLS = ncols; ROWS = nrows; STRN = A.STR; BCOLS = Math.ceil(COLS / 2); BROWS = Math.ceil(ROWS / 2); HW = BCOLS * GS / 2 + 1.5; HH = BROWS * GS / 2 + 1.5;
@@ -7805,6 +7812,7 @@ function make(P) {
     });
   }
   function wildVisit(s, ev, away) {
+    if (s.yali && succession(s) < .55) { s.wilds = []; s.wild = null; return; } /* terre nue : aucun animal sauvage ne passe encore */
     const rn = mulberry(s.day * 4001 + 29), m = dateOf(s.day).m, wint = m >= 10 || m <= 1; s.wilds = []; s.wild = null;
     const nv = 3 + (rn() < .85 ? 1 : 0) + (rn() < (wint ? .7 : .55) ? 1 : 0) + (rn() < (wint ? .45 : .3) ? 1 : 0), taken = new Set(), cnt = {}, MAXN = { chevreuil: 2, sanglier: 2, renard: 2 }, W = { chevreuil: 32, sanglier: wint ? 24 : 14, renard: 20, belette: 12, herisson: (m >= 3 && m <= 9) ? 22 : 0, chouette: 14 };
     for (let n = 0; n < nv; n++) {
@@ -8192,7 +8200,7 @@ function make(P) {
     (s.wilds || []).forEach((v, vi) => { if (!v.done && !v.scared && WILD[v.k] && (WILD[v.k].dmg || (WILD[v.k].eggs && s.poulailler))) T.push({ id: 'scare-' + vi, prio: 1, icon: 'leaf', label: 'Effaroucher le ' + WILD[v.k].n, sub: 'avant qu’il abîme ' + (WILD[v.k].eggs ? 'les œufs' : 'tes plantes'), act: { type: 'scare', idx: vi } }); });
     { const A = actState(s), hr = new Date().getHours(), dusk = hr < 8 || hr >= 18, eve = hr >= 18 || hr < 7, known = FAUNA.some(f => s.fauna && s.fauna[f.id]);
       if (s.wild && !A.done.photo && WILD[s.wild.k]) T.push({ id: 'act-photo', prio: 1, icon: 'leaf', label: 'Photographier ' + WILD[s.wild.k].art.toLowerCase().replace(/^un /, 'le ').replace(/^une /, 'la '), sub: 'Il est dans le jardin aujourd’hui', act: { type: 'act', id: 'photo' } });
-      if (dusk && !A.done.affut && (s.maxPlantings || 0) >= 3) T.push({ id: 'act-affut', prio: 2, icon: 'leaf', label: 'Affût à la tombée du jour', sub: 'Reste immobile pour voir un animal discret', act: { type: 'act', id: 'affut' } });
+      if (dusk && !A.done.affut && (s.maxPlantings || 0) >= 3 && !(s.yali && succession(s) < .55)) T.push({ id: 'act-affut', prio: 2, icon: 'leaf', label: 'Affût à la tombée du jour', sub: 'Reste immobile pour voir un animal discret', act: { type: 'act', id: 'affut' } });
       if (s.trap && s.day > s.trap.day) T.push({ id: 'act-trap', prio: 1, icon: 'leaf', label: 'Relever le piège photo', sub: 'Qui est passé cette nuit ?', act: { type: 'act', id: 'trap' } });
       else if (!s.trap && (s.mats.piege || 0) > 0 && !A.done.trapset) T.push({ id: 'act-trapset', prio: 2, icon: 'leaf', label: 'Poser le piège photo', sub: 'Résultat demain', act: { type: 'act', id: 'trapset' } });
       if (hasFurn(s, 'mangeoire') && !(s.feed > 0) && !A.done.feeder) T.push({ id: 'act-feeder', prio: 2, icon: 'leaf', label: 'Remplir la mangeoire', sub: 'Graines et eau fraîche : les oiseaux reviennent', act: { type: 'act', id: 'feeder' } });
@@ -8209,9 +8217,9 @@ function make(P) {
       if (!A.done.detente) T.push({ id: 'act-detente', prio: 3, icon: 'leaf', label: 'Prendre un moment au jardin', sub: 'Respirer, regarder, écouter', act: { type: 'act', id: 'detente' } });
     }
     const fl = []; for (let k = 0; k < LAWN_N; k++) if (mReady(s, k)) fl.push(k);
-    if (fl.length) T.push({ id: 'fleurs', prio: 2, icon: 'basket', label: 'Cueillir les fleurs de la prairie', sub: 'pour les plats et les tisanes · la prairie s’éclaircit', act: { type: 'fleurs', cells: fl } });
+    if (fl.length && !(s.yali && succession(s) < .3)) T.push({ id: 'fleurs', prio: 2, icon: 'basket', label: 'Cueillir les fleurs de la prairie', sub: 'pour les plats et les tisanes · la prairie s’éclaircit', act: { type: 'fleurs', cells: fl } });
     const lr = []; for (let k = 0; k < LAWN_N; k++) if (lawnReady(s, k)) lr.push(k);
-    if (lr.length) T.push({ id: 'lawn', prio: 2, icon: 'leaf', label: 'Tondre ' + lr.length + (lr.length > 1 ? ' zones d’herbe' : ' zone d’herbe'), sub: '+' + lr.length * LAWN_MULCH + ' paillage', act: { type: 'lawn', cells: lr } });
+    if (lr.length && !(s.yali && succession(s) < .3)) T.push({ id: 'lawn', prio: 2, icon: 'leaf', label: 'Tondre ' + lr.length + (lr.length > 1 ? ' zones d’herbe' : ' zone d’herbe'), sub: '+' + lr.length * LAWN_MULCH + ' paillage', act: { type: 'lawn', cells: lr } });
     const tr = []; for (let k = 0; k < TREE_N; k++) if (treeReady(s, k)) tr.push(k);
     if (tr.length) T.push({ id: 'trogne', prio: 1, icon: 'leaf', label: 'Couper ' + tr.length + (tr.length > 1 ? ' trognes' : ' trogne'), sub: 'Paillage, bûches pour la cheminée, croissance accélérée', act: { type: 'trogne', cells: tr } });
     const pr = listCells(s, c => needsPrune(s, c));
@@ -9333,8 +9341,12 @@ function familyHtml() {
     return '<div class="fm' + (m.joy < 25 ? ' sad' : '') + '">' + face(k, m.joy, 46) + '<div><b>' + m.n + '</b> <span class="k">' + (m.members ? m.members.join(', ') : m.role) + '</span><div class="bar"><i style="width:' + Math.round(m.joy) + '%"></i></div><span class="k">' + mood(m.joy) + ' · ' + t + ' / ' + m.need + ' kcal aujourd’hui</span></div></div>'; }).join('') + '</div><div class="acts"><button type="button" class="btn sm primary" data-act="kitchen">' + ico('pot') + (isY() ? 'Cuisiner pour les peuples' : 'Cuisiner pour la famille') + '</button></div>';
 }
 function openSource() {
-  const sc = G.succession(S), pct = Math.round(sc * 100), tk = Math.round(S.tank), tm = Math.round(S.tankMax), flow = Math.round(10 + 50 * sc);
-  modal('La source', '<p class="note-p">Au bord du terrain, un filet d’eau subsiste. Il suffit à arroser les premières plantations. À mesure que la vie revient (plantes, racines, humus, ombre), le sol garde mieux l’eau et la source coule plus fort.</p><p class="note-p">Réserve : <b>' + tk + ' / ' + tm + ' L</b>. Débit actuel : <b>environ ' + flow + ' L par jour</b>, en plus de la pluie.</p><p class="note-p">Retour de la vie sur le terrain : <b>' + pct + ' %</b>.</p>');
+  const sc = G.succession(S), pct = Math.round(sc * 100), flow = Math.round(10 + 50 * sc);
+  modal('La source', '<p class="note-p">Au bord du terrain, un filet d’eau subsiste. Il remplit <b>le puits</b> chaque jour : c’est au puits que tu puises l’eau pour arroser. À mesure que la vie revient (plantes, racines, humus, ombre), le sol garde mieux l’eau et la source coule plus fort.</p><p class="note-p">Débit actuel : <b>environ ' + flow + ' L par jour</b>, en plus de la pluie.</p><p class="note-p">Retour de la vie sur le terrain : <b>' + pct + ' %</b>.</p>');
+}
+function openPuits() {
+  const sc = G.succession(S), tk = Math.round(S.tank), tm = Math.round(S.tankMax), flow = Math.round(10 + 50 * sc);
+  modal('Le puits', '<p class="note-p">C’est ici que tu puises l’eau pour arroser tes plantes.</p><p class="note-p">Réserve : <b>' + tk + ' / ' + tm + ' L</b>.</p><p class="note-p">Chaque jour, le puits se remplit de la source (environ <b>' + flow + ' L</b>) et de la pluie. Plus la vie revient sur le terrain, plus il se remplit.</p>');
 }
 function openRefuge(r) {
   const d = G.TRADS[r]; if (!d) return;
@@ -9768,12 +9780,12 @@ function stepAgent(a, dt) {
   if (a.pause > 0) { a.pause -= dt; return; }
   if (a.act && !a.path.length && a.actT > 0) { a.actT -= dt; if (a.actT <= 0) { if (a.task && a.task.kind === 'trip' && !a.task.gone) { a.task.gone = true; a.act = null; a.inside = true; a.away = (TRIP[a.task.trip] || { dur: 6 }).dur; return; } a.act = null; a.pause = .3; if (a.task) { const t = a.task; a.task = null; try { t.fn(); } catch (e) {} } } return; }
   if (a.who === 'g' && !a.path.length && !a.act && !PQ.job && TQ.length && startTask(a)) return;
-  if (!a.path.length) { const goal = pickRoam(a); a.path = goal && goal !== a.node ? bfs(a.node, goal) : []; if (!a.path.length) { a.pause = a.who === 'd' ? .4 + Math.random() * 1.2 : a.who === 'f' ? 1.5 + Math.random() * 3.5 : 1 + Math.random() * 2.2; return; } }
+  if (!a.path.length) { const goal = pickRoam(a); a.path = goal && goal !== a.node ? bfs(a.node, goal) : []; if (!a.path.length) { a.pause = a.who === 'd' ? .4 + Math.random() * 1.2 : a.who === 'f' ? 1.5 + Math.random() * 3.5 : S.yali ? 5 + Math.random() * 8 : 1 + Math.random() * 2.2; return; } }
   if (drive) { const last = a.path[a.path.length - 1], tn = walk.N[last]; if (!tn) { a.path = []; return; } if (a.arr === last) { a.arr = null; a.c = tn.c; a.r = tn.r; a.node = last; a.path = []; a.pause = a.act ? 0 : a.who === 'f' ? 3 + Math.random() * 5 : 9 + Math.random() * 14; } return; }
   const t = walk.N[a.path[0]]; if (!t) { a.path = []; return; }
   const dx = t.c - a.c, dy = t.r - a.r, d = Math.hypot(dx, dy), step = a.speed * dt;
   const sdx = dx - dy; if (Math.abs(sdx) > .01) a.face = sdx > 0 ? 1 : -1;
-  if (d <= step) { a.c = t.c; a.r = t.r; a.node = a.path.shift(); if (!a.path.length) a.pause = a.who === 'd' ? .5 + Math.random() * 2 : (a.act ? 0 : .8 + Math.random() * 2); }
+  if (d <= step) { a.c = t.c; a.r = t.r; a.node = a.path.shift(); if (!a.path.length) a.pause = a.who === 'd' ? .5 + Math.random() * 2 : (a.act ? 0 : S.yali && a.who === 'g' ? 4 + Math.random() * 7 : .8 + Math.random() * 2); }
   else { a.c += dx / d * step; a.r += dy / d * step; }
 }
 let lastT = 0, animOn = false;
@@ -11723,7 +11735,7 @@ const trace = (function initTrace() {
   return { gridAt, vertexClient, startVertex };
 })();
 window.__jv = { openBooster: () => openBooster(), _t: () => ({ S, G, ui, openSpot, forestAct, render, openKitchen, forestRefresh, queueTask, cellAct, TQ, doneGet, flushTasks }), flushTasks, fieldJob, openAtelier: () => openAtelier(), openSerre: t => openSerre(t), openHouse: t => openHouse(t), cardHtml: (id, o) => cardHtml(P[id], o || {}), openGardener: () => openGardener(), openMg: id => openMg(id), openMgList: () => openMgList(), openLearn: () => openLearn(), openQuiz: id => openQuiz(id), openAct: id => openAct(id), openAlbum: () => openAlbum(), cookAnim: (r, p) => cookAnim(r, p), ag: () => { const g = agents.g; return { p: g.path.length, act: g.act, aT: +(g.actT||0).toFixed(1), pause: +(g.pause||0).toFixed(1), tq: TQ.length, node: g.node, arr: g.arr }; }, enterVisit: r => enterVisit(r), endVisit: () => endVisit(), tq: () => ({ n: TQ.length, live: charsLive, anim: animOn, g: agents.g && { act: agents.g.act, task: !!agents.g.task, path: agents.g.path.length, pause: agents.g.pause, actT: agents.g.actT, el: !!agents.g.el, conn: !!(agents.g.el && agents.g.el.isConnected), ring: walk.ring && walk.ring.length } }), G, ui, cam, trace, CAM, view: () => view, state: () => S, flush() { G.flushPlantQueue(S); PQ.job = null; save(); render(); } };
-if (!(window.V3D && V3D.mount)) document.querySelectorAll('[data-act="view3d"],[data-act="tool-spade"]').forEach(b => b.remove()); else V3D.mount({ mushPend: id => !!MUSH_PEND[id], forestAct: (kind, k) => forestAct(kind, k), pendI: i => pendI(i), waterSpot: id => waterSpot(id), furnTap: (x, z, b) => furnTap(x, z, b), rotSpot: (id, da, fin) => rotSpot(id, da, fin), openSpot: id => openSpot(id), spadeTap: (x, z, a, b) => spadeTap(x, z, a, b), toast: m => toast(m), S: () => S, P, G, STR, ui: () => ui, agents, walk: () => walk, svg: () => $('garden'), leafColor, dims: () => G.dims(S), rerender: () => render(), openHouse: () => openHouse(), openRefuge: r => openRefuge(r), openParcel: () => openBooster(), openSource, openSerre: () => openSerre(), openGardener: () => openGardener(), openGardener: () => openGardener(), openAtelier: () => openAtelier(), gmow: ks => gmowJob(ks), gmowTall: key => G.blockTall(S, key), mowAll: () => { const r = []; for (let k = 0; k < G.LAWN_N; k++) if (G.lawnReady(S, k)) r.push(k); if (r.length) fieldJob('mow', r); else toast('L’herbe repousse : rien à tondre pour l’instant.'); }, collect: () => collectAtelier(), spadeCands: () => (ui.tool === 'spade' && ui.spade) ? G.spotCands(S, ui.spade.t, ui.spade.n, V3D.dims()) : [], dogScare: i => { const r = G.dogScareWild(S, i); if (r.ok) { toast('Le chien a fait fuir le ' + G.WILD[r.k].n + ' !'); save(); render(); } else if (r.fail) toast('Le chien aboie, mais le ' + G.WILD[r.k].n + ' ne bouge pas : effarouche-le toi-même !'); }, scare: i => { const w = (S.wilds || [])[i]; if (!w) return; if (w.scared || w.done) { toast('Il est déjà parti.'); return; } if (G.WILD[w.k] && G.WILD[w.k].good) { toast('Ce visiteur est le bienvenu : le hérisson mange les limaces.'); return; } const r = G.scareWild(S, i); if (r.ok) { toast('Tu as fait fuir le ' + G.WILD[r.k].n + '.'); save(); render(); } } });
+if (!(window.V3D && V3D.mount)) document.querySelectorAll('[data-act="view3d"],[data-act="tool-spade"]').forEach(b => b.remove()); else V3D.mount({ mushPend: id => !!MUSH_PEND[id], forestAct: (kind, k) => forestAct(kind, k), pendI: i => pendI(i), waterSpot: id => waterSpot(id), furnTap: (x, z, b) => furnTap(x, z, b), rotSpot: (id, da, fin) => rotSpot(id, da, fin), openSpot: id => openSpot(id), spadeTap: (x, z, a, b) => spadeTap(x, z, a, b), toast: m => toast(m), S: () => S, P, G, STR, ui: () => ui, agents, walk: () => walk, svg: () => $('garden'), leafColor, dims: () => G.dims(S), rerender: () => render(), openHouse: () => openHouse(), openRefuge: r => openRefuge(r), openParcel: () => openBooster(), openSource, openPuits, openSerre: () => openSerre(), openGardener: () => openGardener(), openGardener: () => openGardener(), openAtelier: () => openAtelier(), gmow: ks => gmowJob(ks), gmowTall: key => G.blockTall(S, key), mowAll: () => { const r = []; for (let k = 0; k < G.LAWN_N; k++) if (G.lawnReady(S, k)) r.push(k); if (r.length) fieldJob('mow', r); else toast('L’herbe repousse : rien à tondre pour l’instant.'); }, collect: () => collectAtelier(), spadeCands: () => (ui.tool === 'spade' && ui.spade) ? G.spotCands(S, ui.spade.t, ui.spade.n, V3D.dims()) : [], dogScare: i => { const r = G.dogScareWild(S, i); if (r.ok) { toast('Le chien a fait fuir le ' + G.WILD[r.k].n + ' !'); save(); render(); } else if (r.fail) toast('Le chien aboie, mais le ' + G.WILD[r.k].n + ' ne bouge pas : effarouche-le toi-même !'); }, scare: i => { const w = (S.wilds || [])[i]; if (!w) return; if (w.scared || w.done) { toast('Il est déjà parti.'); return; } if (G.WILD[w.k] && G.WILD[w.k].good) { toast('Ce visiteur est le bienvenu : le hérisson mange les limaces.'); return; } const r = G.scareWild(S, i); if (r.ok) { toast('Tu as fait fuir le ' + G.WILD[r.k].n + '.'); save(); render(); } } });
 catchUp(); claimDaily(); render(); startChars(); calNote(); introMaybe(); gardenerMaybeCreate();
 if (LIVE) { const tickDay = () => { if (!VIS && S.day < realDay() && catchUp()) { claimDaily(); $('layer').innerHTML = ''; render(); } }; setInterval(tickDay, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tickDay(); }); }
 cloudHandleReturn();

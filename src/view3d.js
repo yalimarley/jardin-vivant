@@ -849,7 +849,7 @@ function yPlay(u, name, fade) {
 function yTick(g, dt, sp) {
   const u = g.userData, working = Math.abs(u.armR.rotation.x) > .05 || u.body.rotation.x > .05;
   let want = 'idle', ts = 1;
-  if (working) { want = 'dig'; ts = 1; } else if (sp > 1.55) { want = 'run'; ts = Math.min(1.5, sp / 2.6); } else if (sp > .12) { want = 'walk'; ts = Math.max(.55, Math.min(1.5, sp / 1.1)); }
+  if (working) { want = 'dig'; ts = 1; } else if (sp > 2.4) { want = 'run'; ts = Math.min(1.5, sp / 2.6); } else if (sp > .12) { want = 'walk'; ts = Math.max(.55, Math.min(1.45, sp / 1.2)); }
   yPlay(u, want); const a = u.acts[want]; if (a) a.timeScale = ts; u.mixer.update(Math.min(dt, .1));
 }
 function yaliSwap(S) { /* parties « Yali » : le Gardien remplace l'ancien jardinier dès que le personnage est chargé */
@@ -1082,6 +1082,8 @@ const FSEA = { winter: 0xb9a58c, autumn: 0xffb870, spring: 0xdcffc4, summer: 0xf
 const FLC = { 18: [0x7a9a3a, 0x5b2a6a, 'raisin'], 113: [0x6f9a3a, 0x3a2a5a, 'raisin'], 302: [0x6f9a46, 0xb9a0e0, 'fleur'], 604: [0x4f8a4a, 0x7a4a8a, 'fruit'], 168: [0x5f9a4a, 0xe0a0d0, 'fleur'] };
 function syncGate() {
   const S = A.S(); if (!gFor) { gFor = new T.Group(); gFor.visible = false; scene.add(gFor); }
+  if (S.yali) { if (gateBtn) gateBtn.style.display = 'none'; if (gGate) gGate.visible = false; if (V.inForest) V.exitForest(); return; }
+  if (gateBtn) gateBtn.style.display = ''; if (gGate) gGate.visible = true;
   if (!gateBtn) { gateBtn = document.createElement('button'); gateBtn.type = 'button'; gateBtn.className = 'v3b v3g'; gateBtn.title = 'Aller en forêt'; gateBtn.setAttribute('aria-label', 'Aller en forêt'); gateBtn.innerHTML = '<i>🌲</i>'; bdiv.appendChild(gateBtn); gateBtn.addEventListener('click', ev => { ev.stopPropagation(); V.enterForest(); }); }
   const sg = 'g' + HW; if (gGate && gGate.userData.sig === sg) return; if (gGate) scene.remove(gGate);
   const g = new T.Group(), gt = FGATE(), wm = fm(0x8a5a30), dk = fm(0x5a3a20); g.userData.sig = sg;
@@ -1448,10 +1450,12 @@ function buildFarTrees() {
   }
   heroSeason();
 }
+let treeSucc = 1;
+function treeGrow(i, p) { if (treeSucc >= 1) return 1; const h = Math.abs(Math.sin((p.x * 12.9898 + p.z * 78.233) * 43758.5453)) % 1, th = .08 + .8 * h; return Math.max(.001, Math.min(1, (treeSucc - th) / .22)); } /* parties Yali : la forêt du fond pousse avec le retour de la vie */
 function treesPlace() {
   if (!SC.grp) return;
   SC.grp.forEach(G2 => {
-    G2.items.forEach((p, i) => { TREEDUM.position.set(p.x, p.y - .05, p.z); TREEDUM.rotation.set(0, p.ry, 0); TREEDUM.scale.setScalar(p.H); TREEDUM.updateMatrix(); G2.leaf.setMatrixAt(i, TREEDUM.matrix); if (G2.trunk) G2.trunk.setMatrixAt(i, TREEDUM.matrix); });
+    G2.items.forEach((p, i) => { TREEDUM.position.set(p.x, p.y - .05, p.z); TREEDUM.rotation.set(0, p.ry, 0); TREEDUM.scale.setScalar(p.H * treeGrow(i, p)); TREEDUM.updateMatrix(); G2.leaf.setMatrixAt(i, TREEDUM.matrix); if (G2.trunk) G2.trunk.setMatrixAt(i, TREEDUM.matrix); });
     G2.leaf.instanceMatrix.needsUpdate = true; if (G2.trunk) G2.trunk.instanceMatrix.needsUpdate = true;
   });
 }
@@ -1640,6 +1644,7 @@ function tap(cx, cy) {
   else if (pk.t === 'deco' && pk.k === 'refuge') A.openRefuge(pk.r);
   else if (pk.t === 'deco' && pk.k === 'parcel') A.openParcel();
   else if (pk.t === 'deco' && pk.k === 'source') A.openSource();
+  else if (pk.t === 'deco' && pk.k === 'puits') A.openPuits();
   else if (pk.t === 'wild') A.scare(pk.i);
   else if (pk.t === 'deco') fire(svg.querySelector('[data-' + pk.k + ']'));
 }
@@ -2077,7 +2082,7 @@ function syncDecor(S, sk) {
     const sj = serreJ(); sj.scale.setScalar(1.22); add(sj, wp[0] - 1.2, wp[1] - 1.5, .6, { t: 'deco', k: 'serre' }); deco.serre = [wp[0] - 1.2, wp[1] - 1.5]; }
   const bp = ypos(4, 0, 1.4) || [-HW - 3, -HH + 3], lvl = S.tank / S.tankMax; add(barrel(lvl), bp[0], bp[1]);
   for (let k = 0; k < Math.max(0, S.cuves || 0) && k < 3; k++) add(barrel(lvl), bp[0] + 1.1 * (k + 1), bp[1] + .3 * (k % 2 ? -1 : 1));
-  add(puits(), hp[0] + 3.2, hp[1] + 5.2, 0);
+  add(puits(), hp[0] + 3.2, hp[1] + 5.2, 0, S.yali ? { t: 'deco', k: 'puits' } : undefined);
   const cp = ypos(3, -1.6, -1.6) || [-HW - 5, -HH + 5]; add(composter(Math.min(1, (S.waste || 0) / 6)), cp[0], cp[1], .5, { t: 'deco', k: 'compost' });
   if (S.poulailler && !S.grid.some(c => c && c.furn === 'poulailler')) add(poulailler(), HW + 3.4, -HH * .2, -Math.PI / 2 + .2, { t: 'deco', k: 'poulailler' });
   V.yaliMode = !!S.yali; if (S.atelier || S.yali) { const w = V.atelierXZ(); add(atelier(), w[0], w[1], .6, S.atelier ? { t: 'deco', k: 'atelier' } : { t: 'deco', k: 'refuge', r: 'semeurs' }); }
@@ -2100,7 +2105,8 @@ function syncDecor(S, sk) {
     [['gardiens', 'Gardiens du Noyau', 5.4], ['semeurs', 'Semeurs', 4.6], ['myceliens', 'Mycéliens', 4.6], ['veilleurs', 'Veilleurs du Vivant', 9.8]].forEach(([k, n, hh]) => { const q = deco.ref[k], lb = refugeLabel(n); lb.position.set(0, hh, 0); const lg = new T.Group(); lg.add(lb); add(lg, q[0], q[1], 0); });
   }
   S.trees.forEach((t, k) => { const x = -HW + 1 + (HW * 2 + 10) * (k / 7), z = -HH - 3.4 - (k % 2) * 3.2; add(borderTree(t, A.G.treeReady(S, k)), x, z, k * 1.7, { t: 'tree', k }); });
-  for (let k = 0; k < 8; k++) { const ready = A.G.grassStage(S, k), bw = (2 * HW + 6) / 4, bd = 3.6, x = -HW - 3 + bw * (k % 4 + .5), z = -HH - 1.6 - bd * (Math.floor(k / 4) + .5); const mdw = S.meadow && S.meadow[k], lp = lawnPatch(ready, k, bw + .05, bd + .05, mdw ? Math.min(1, mdw.fl) : null); add(lp, x, z, 0, { t: 'lawn', k }); deco['L' + k] = [x, z]; deco['T' + k] = [-HW + 2 + (HW * 2 + 8) * (k / 4), -HH - 4 - (k % 2) * 1.5]; }
+  const nLawnY = S.yali ? (A.G.succession(S) < .3 ? 0 : Math.min(8, Math.floor((A.G.succession(S) - .3) / .08) + 1)) : 8;
+  for (let k = 0; k < 8; k++) { if (k >= nLawnY) continue; const ready = A.G.grassStage(S, k), bw = (2 * HW + 6) / 4, bd = 3.6, x = -HW - 3 + bw * (k % 4 + .5), z = -HH - 1.6 - bd * (Math.floor(k / 4) + .5); const mdw = S.meadow && S.meadow[k], lp = lawnPatch(ready, k, bw + .05, bd + .05, mdw ? Math.min(1, mdw.fl) : null); add(lp, x, z, 0, { t: 'lawn', k }); deco['L' + k] = [x, z]; deco['T' + k] = [-HW + 2 + (HW * 2 + 8) * (k / 4), -HH - 4 - (k % 2) * 1.5]; }
   { const bw = (2 * HW + 6) / 4, x0 = -HW - 3, x1 = x0 + bw * 4, z0 = -HH - 1.6, z1 = z0 - 3.6 * 2;
     const hasG = S.graze && (S.graze.moutons || S.graze.oies || S.graze.chevres || S.graze.vaches);
     if (hasG) { const fg = fenceG(x0, x1, z1, z1); add(fg, 0, 0, 0); const fe = new T.Group(); [[x1, z1, x1, z0], [x0, z1, x0, z0]].forEach(q => { const L2 = Math.hypot(q[2] - q[0], q[3] - q[1]), n = Math.max(1, Math.round(L2 / 1.5)); for (let i = 0; i <= n; i++) { const x = q[0], z = q[1] + (q[3] - q[1]) * i / n; fe.add(mesh(geo.box(.13, 1.0, .13), woodM, x, hAt(x, z) + .5, z)); } [.35, .75].forEach(h => { const m = mesh(geo.box(.06, .07, L2), woodM, q[0], hAt(q[0], (q[1] + q[3]) / 2) + h, (q[1] + q[3]) / 2); fe.add(m); }); }); add(fe, 0, 0, 0); add(fenceGate(x0, x1, z0, z1), 0, 0, 0); }
@@ -2115,7 +2121,7 @@ function syncDecor(S, sk) {
     if (want !== sheepN) { sheep.forEach(o => gMow.remove(o.m)); sheep = []; sheepN = want; herd.forEach(kd => { const m = kd === 'c' ? goatM() : kd === 'v' ? cowM() : sheepM(); m.scale.setScalar(kd === 'm' ? 1.05 : 1); const sx = x0 + 2 + Math.random() * (x1 - x0 - 4), sz = z1 + 1 + Math.random() * (z0 - z1 - 2); m.position.set(sx, hAt(sx, sz), sz); gMow.add(m); sheep.push({ m, tx: sx, tz: sz, w: Math.random() * 3, graze: 0, h: Math.random() * 6 }); }); }
     deco.zone = [x0, x1, z1, z0];
     /* cueillette en forêt : touffes décoratives + positions des icônes */
-    deco.FS = [-HW * .5, -HH - 12.6]; deco.FC = [HW * .55, -HH - 13.4]; add(forageDecor('sauv'), deco.FS[0], deco.FS[1], 0); add(forageDecor('champ'), deco.FC[0], deco.FC[1], 0);
+    deco.FS = [-HW * .5, -HH - 12.6]; deco.FC = [HW * .55, -HH - 13.4]; if (!S.yali || A.G.succession(S) >= .5) { add(forageDecor('sauv'), deco.FS[0], deco.FS[1], 0); add(forageDecor('champ'), deco.FC[0], deco.FC[1], 0); }
   }
   const SEA = { winter: 0xb9a58c, autumn: 0xffb870, spring: 0xdcffc4 }, tmat = new T.MeshLambertMaterial({ vertexColors: true, color: SEA[season] || 0xffffff });
   const stS = S.yali ? A.G.succession(S) : 1;
@@ -2268,6 +2274,7 @@ function sync() {
   if (!A || !V.on || !R) return;
   const S = A.S(), d = A.dims(); const ncols = d[0], nrows = d[1];
   { const nb = S.yali ? Math.round((1 - A.G.succession(S)) * 10) / 10 : 0; if (nb !== succB) { succB = nb; if (tg) paintTerrain(); } }
+  { const ts = S.yali ? Math.round(A.G.succession(S) * 20) / 20 : 1; if (ts !== treeSucc) { treeSucc = ts; if (SC.grp) treesPlace(); } }
   if (!S.spots) { if (S.grid.some(c => c)) A.G.adoptLegacy(S); else S.spots = []; }
   const m = A.G.dateOf(S.day).m, sk = seasonKey(m);
   COLS = ncols; ROWS = nrows; STRN = A.STR; BCOLS = Math.ceil(COLS / 2); BROWS = Math.ceil(ROWS / 2); HW = BCOLS * GS / 2 + 1.5; HH = BROWS * GS / 2 + 1.5;

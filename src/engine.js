@@ -662,6 +662,7 @@ function make(P) {
     });
   }
   function wildVisit(s, ev, away) {
+    if (s.yali && succession(s) < .55) { s.wilds = []; s.wild = null; return; } /* terre nue : aucun animal sauvage ne passe encore */
     const rn = mulberry(s.day * 4001 + 29), m = dateOf(s.day).m, wint = m >= 10 || m <= 1; s.wilds = []; s.wild = null;
     const nv = 3 + (rn() < .85 ? 1 : 0) + (rn() < (wint ? .7 : .55) ? 1 : 0) + (rn() < (wint ? .45 : .3) ? 1 : 0), taken = new Set(), cnt = {}, MAXN = { chevreuil: 2, sanglier: 2, renard: 2 }, W = { chevreuil: 32, sanglier: wint ? 24 : 14, renard: 20, belette: 12, herisson: (m >= 3 && m <= 9) ? 22 : 0, chouette: 14 };
     for (let n = 0; n < nv; n++) {
@@ -1049,7 +1050,7 @@ function make(P) {
     (s.wilds || []).forEach((v, vi) => { if (!v.done && !v.scared && WILD[v.k] && (WILD[v.k].dmg || (WILD[v.k].eggs && s.poulailler))) T.push({ id: 'scare-' + vi, prio: 1, icon: 'leaf', label: 'Effaroucher le ' + WILD[v.k].n, sub: 'avant qu’il abîme ' + (WILD[v.k].eggs ? 'les œufs' : 'tes plantes'), act: { type: 'scare', idx: vi } }); });
     { const A = actState(s), hr = new Date().getHours(), dusk = hr < 8 || hr >= 18, eve = hr >= 18 || hr < 7, known = FAUNA.some(f => s.fauna && s.fauna[f.id]);
       if (s.wild && !A.done.photo && WILD[s.wild.k]) T.push({ id: 'act-photo', prio: 1, icon: 'leaf', label: 'Photographier ' + WILD[s.wild.k].art.toLowerCase().replace(/^un /, 'le ').replace(/^une /, 'la '), sub: 'Il est dans le jardin aujourd’hui', act: { type: 'act', id: 'photo' } });
-      if (dusk && !A.done.affut && (s.maxPlantings || 0) >= 3) T.push({ id: 'act-affut', prio: 2, icon: 'leaf', label: 'Affût à la tombée du jour', sub: 'Reste immobile pour voir un animal discret', act: { type: 'act', id: 'affut' } });
+      if (dusk && !A.done.affut && (s.maxPlantings || 0) >= 3 && !(s.yali && succession(s) < .55)) T.push({ id: 'act-affut', prio: 2, icon: 'leaf', label: 'Affût à la tombée du jour', sub: 'Reste immobile pour voir un animal discret', act: { type: 'act', id: 'affut' } });
       if (s.trap && s.day > s.trap.day) T.push({ id: 'act-trap', prio: 1, icon: 'leaf', label: 'Relever le piège photo', sub: 'Qui est passé cette nuit ?', act: { type: 'act', id: 'trap' } });
       else if (!s.trap && (s.mats.piege || 0) > 0 && !A.done.trapset) T.push({ id: 'act-trapset', prio: 2, icon: 'leaf', label: 'Poser le piège photo', sub: 'Résultat demain', act: { type: 'act', id: 'trapset' } });
       if (hasFurn(s, 'mangeoire') && !(s.feed > 0) && !A.done.feeder) T.push({ id: 'act-feeder', prio: 2, icon: 'leaf', label: 'Remplir la mangeoire', sub: 'Graines et eau fraîche : les oiseaux reviennent', act: { type: 'act', id: 'feeder' } });
@@ -1066,9 +1067,9 @@ function make(P) {
       if (!A.done.detente) T.push({ id: 'act-detente', prio: 3, icon: 'leaf', label: 'Prendre un moment au jardin', sub: 'Respirer, regarder, écouter', act: { type: 'act', id: 'detente' } });
     }
     const fl = []; for (let k = 0; k < LAWN_N; k++) if (mReady(s, k)) fl.push(k);
-    if (fl.length) T.push({ id: 'fleurs', prio: 2, icon: 'basket', label: 'Cueillir les fleurs de la prairie', sub: 'pour les plats et les tisanes · la prairie s’éclaircit', act: { type: 'fleurs', cells: fl } });
+    if (fl.length && !(s.yali && succession(s) < .3)) T.push({ id: 'fleurs', prio: 2, icon: 'basket', label: 'Cueillir les fleurs de la prairie', sub: 'pour les plats et les tisanes · la prairie s’éclaircit', act: { type: 'fleurs', cells: fl } });
     const lr = []; for (let k = 0; k < LAWN_N; k++) if (lawnReady(s, k)) lr.push(k);
-    if (lr.length) T.push({ id: 'lawn', prio: 2, icon: 'leaf', label: 'Tondre ' + lr.length + (lr.length > 1 ? ' zones d’herbe' : ' zone d’herbe'), sub: '+' + lr.length * LAWN_MULCH + ' paillage', act: { type: 'lawn', cells: lr } });
+    if (lr.length && !(s.yali && succession(s) < .3)) T.push({ id: 'lawn', prio: 2, icon: 'leaf', label: 'Tondre ' + lr.length + (lr.length > 1 ? ' zones d’herbe' : ' zone d’herbe'), sub: '+' + lr.length * LAWN_MULCH + ' paillage', act: { type: 'lawn', cells: lr } });
     const tr = []; for (let k = 0; k < TREE_N; k++) if (treeReady(s, k)) tr.push(k);
     if (tr.length) T.push({ id: 'trogne', prio: 1, icon: 'leaf', label: 'Couper ' + tr.length + (tr.length > 1 ? ' trognes' : ' trogne'), sub: 'Paillage, bûches pour la cheminée, croissance accélérée', act: { type: 'trogne', cells: tr } });
     const pr = listCells(s, c => needsPrune(s, c));

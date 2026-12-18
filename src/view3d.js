@@ -707,6 +707,19 @@ function puits(state) {
   return g;
 }
 /* déchets plastique éparpillés sur la terre dévastée (parties Yali) */
+function ginkgoTree(st, stock) {
+  const g = new T.Group(), WN = season === 'winter', AU = season === 'autumn', fc = AU ? 0xf4c430 : season === 'spring' ? 0xa8d048 : 0x7fb83a, r = rngMaker(404);
+  const H = [.55, 1.7, 3.2, 4.6][st], R = [.25, .6, 1.0, 1.35][st], tw = [.03, .07, .13, .2][st];
+  g.add(mesh(geo.cyl(tw * .75, tw, H, 7), L(0x6b5436), 0, H / 2, 0));
+  if (st >= 2) for (let i = 0; i < 4 + st; i++) { const a = i * 1.9, b = mesh(geo.cyl(tw * .25, tw * .45, H * .45, 5), L(0x6b5436), Math.cos(a) * H * .1, H * (.62 + .05 * (i % 3)), Math.sin(a) * H * .1); b.rotation.z = Math.cos(a) * .7; b.rotation.x = Math.sin(a) * .7; g.add(b); }
+  if (!WN) {
+    const n = [3, 6, 10, 15][st], fm = new T.MeshLambertMaterial({ color: fc, emissive: AU && st >= 2 ? 0x3a2600 : 0x000000 });
+    for (let i = 0; i < n; i++) { const a = i / n * 6.28 + r(), d = R * (.25 + r() * .75), h = H * (.7 + r() * .45) + (st === 0 ? .1 : 0), b = new T.Mesh(geo.ico(R * (.55 + r() * .35), 1), fm); b.position.set(Math.cos(a) * d, h, Math.sin(a) * d); b.scale.y = .62; g.add(b); }
+    if (AU && st >= 2) { const c = mesh(geo.cyl(R * 2.1, R * 2.1, .03, 24), L(0xe8b923), 0, .06, 0); g.add(c); }
+  }
+  for (let i = 0; i < Math.min(6, stock); i++) { const a = i * 1.1, nut = mesh(geo.ico(.12, 0), L(0xe3b25a), Math.cos(a) * (R * .9 + .3), .16, Math.sin(a) * (R * .9 + .3)); g.add(nut); }
+  return g;
+}
 function litterPiece(i) {
   const r = rngMaker(900 + i * 13), g = new T.Group(), k = i % 5;
   if (k === 0) { const b = mesh(geo.cyl(.07, .07, .3, 8), L(r() < .5 ? 0x9fd3e6 : 0xd9e9ee), 0, .08, 0); b.rotation.z = 1.5; g.add(b); const c = mesh(geo.cyl(.03, .03, .06, 6), L(0x2f7fc8), .17, .08, 0); c.rotation.z = 1.5; g.add(c); }
@@ -1690,6 +1703,7 @@ function tap(cx, cy) {
   else if (pk.t === 'deco' && pk.k === 'source') A.openSource();
   else if (pk.t === 'deco' && pk.k === 'puits') A.openPuits();
   else if (pk.t === 'deco' && pk.k === 'dechet') A.takeLitter(pk.i);
+  else if (pk.t === 'deco' && pk.k === 'ginkgo') A.openGinkgo();
   else if (pk.t === 'wild') A.scare(pk.i);
   else if (pk.t === 'deco') fire(svg.querySelector('[data-' + pk.k + ']'));
 }
@@ -2115,7 +2129,7 @@ function workXZ() { const h = habHP(); return [h[0] + 2.2, h[1] + 11.5]; }
 function hab() { const h = habHP(); return [h[0] - 9, h[0] + 9, h[1] - 6.5, h[1] + 19.5]; }
 function ypos(k, dx, dz) { const N = A.walk().N, n = N['y' + k]; if (!n) return null; const q = cr2xz(n.c, n.r); return [q[0] + (dx || 0), q[1] + (dz || 0)]; }
 function syncDecor(S, sk) {
-  const tr = S.trees.map((t, k) => t.formed ? (A.G.treeReady(S, k) ? 2 : 1) : 0).join('') + season + (S.yali ? 'Y' + A.G.puitsState(S) + (S.litterTaken || []).length + S.trees.map((t, k) => A.G.treeSown(S, k) ? Math.round(A.G.treeGrowth(S, k) * 5) : 'x').join('') : ''), lw = [0, 1, 2, 3, 4, 5, 6, 7].map(k => A.G.grassStage(S, k)).join('');
+  const tr = S.trees.map((t, k) => t.formed ? (A.G.treeReady(S, k) ? 2 : 1) : 0).join('') + season + (S.yali ? 'Y' + A.G.puitsState(S) + (S.litterTaken || []).length + 'G' + A.G.ginkgoStage(S) + Math.min(6, A.G.ginkgoStock(S)) + S.trees.map((t, k) => A.G.treeSown(S, k) ? Math.round(A.G.treeGrowth(S, k) * 5) : 'x').join('') : ''), lw = [0, 1, 2, 3, 4, 5, 6, 7].map(k => A.G.grassStage(S, k)).join('');
   const sg = [COLS, ROWS, S.cuves | 0, S.poulailler ? 1 : 0, S.atelier ? 1 : 0, Math.round(S.tank / S.tankMax * 8), Math.round(Math.min(1, (S.waste || 0) / 6) * 6), Math.min(4, Math.floor((S.wood || 0) / 6)), tr, lw, sk, A.walk().N.y0 ? 1 : 0, (S.graze && S.graze.moutons) ? 1 : 0, (S.graze && S.graze.oies) ? 1 : 0, S.solar ? 1 : 0, S.yali ? 1 : 0, S.parcel ? 1 : 0, S.yali ? Math.round(A.G.succession(S) * 10) : 0, (S.meadow || []).map(m => m ? Math.round(m.fl * 4) : 0).join('')].join('|');
   if (sg === sigDec) return; sigDec = sg;
   while (gDecor.children.length) gDecor.remove(gDecor.children[0]); pickRoots.length = 0; pickRoots.push(gBeds, gDecor, terrain, gGG); rng = rngMaker(4242);
@@ -2128,6 +2142,7 @@ function syncDecor(S, sk) {
   const bp = ypos(4, 0, 1.4) || [-HW - 3, -HH + 3], lvl = S.tank / S.tankMax; add(barrel(lvl), bp[0], bp[1]);
   for (let k = 0; k < Math.max(0, S.cuves || 0) && k < 3; k++) add(barrel(lvl), bp[0] + 1.1 * (k + 1), bp[1] + .3 * (k % 2 ? -1 : 1));
   add(puits(S.yali ? A.G.puitsState(S) : 'ok'), hp[0] + 3.2, hp[1] + 5.2, 0, S.yali ? { t: 'deco', k: 'puits' } : undefined);
+  if (S.yali && S.ginkgo) { const gq = [hp[0] - 5.5, hp[1] + 5]; deco.ginkgo = gq; add(ginkgoTree(A.G.ginkgoStage(S), A.G.ginkgoStock(S)), gq[0], gq[1], 0, { t: 'deco', k: 'ginkgo' }); }
   if (S.yali) { const lr = rngMaker(555), tk = S.litterTaken || []; for (let i = 0; i < A.G.LITTER_N; i++) { const x = (lr() - .5) * (HW * 2 + 18), z = (lr() - .5) * (HH * 2 + 20) + 2; if (tk.includes(i)) continue; const lp = litterPiece(i); lp.scale.setScalar(2.2); add(lp, x, z, 0, { t: 'deco', k: 'dechet', i }); } }
   const cp = ypos(3, -1.6, -1.6) || [-HW - 5, -HH + 5]; add(composter(Math.min(1, (S.waste || 0) / 6)), cp[0], cp[1], .5, { t: 'deco', k: 'compost' });
   if (S.poulailler && !S.grid.some(c => c && c.furn === 'poulailler')) add(poulailler(), HW + 3.4, -HH * .2, -Math.PI / 2 + .2, { t: 'deco', k: 'poulailler' });
@@ -2509,7 +2524,7 @@ function scArrive(obj, dt) {
 }
 let fieldBusy = false;
 V.spos = () => sheep.map(o => [o.m.position.x, o.m.position.z, o.m.userData.sk ? o.m.userData.sk.cur : null]);
-V.dpos = () => dogM ? [dogM.position.x, dogM.position.z, dogM.visible] : null; V.fieldBusy = () => fieldBusy; V.wpos = () => wilds[0] && wilds[0].g.visible ? [wilds[0].g.position.x, wilds[0].g.position.z, wilds[0].st, +wilds[0].g.userData.v.toFixed(2), wilds[0].g.userData.sk && wilds[0].g.userData.sk.cur] : null; V.solarPos = () => solarO && solarO.visible ? [solarO.position.x, solarO.position.z] : null; V.dbg = () => gardener ? [!!gardener.userData.sc, gardener.userData.scyT, gardener.userData.scy && gardener.userData.scy.visible, gardener.visible, fieldBusy] : null; V.chimPos = () => deco.chim ? [deco.chim.x, deco.chim.z] : null; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.gy = () => [gY.st, gardener === gY.g, gY.g ? gY.g.userData.cur : null, gardener ? gardener.position.x : 0, gardener ? gardener.position.z : 0]; V.cam = cam;
+V.gk = () => deco.ginkgo || null; V.dpos = () => dogM ? [dogM.position.x, dogM.position.z, dogM.visible] : null; V.fieldBusy = () => fieldBusy; V.wpos = () => wilds[0] && wilds[0].g.visible ? [wilds[0].g.position.x, wilds[0].g.position.z, wilds[0].st, +wilds[0].g.userData.v.toFixed(2), wilds[0].g.userData.sk && wilds[0].g.userData.sk.cur] : null; V.solarPos = () => solarO && solarO.visible ? [solarO.position.x, solarO.position.z] : null; V.dbg = () => gardener ? [!!gardener.userData.sc, gardener.userData.scyT, gardener.userData.scy && gardener.userData.scy.visible, gardener.visible, fieldBusy] : null; V.chimPos = () => deco.chim ? [deco.chim.x, deco.chim.z] : null; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.gy = () => [gY.st, gardener === gY.g, gY.g ? gY.g.userData.cur : null, gardener ? gardener.position.x : 0, gardener ? gardener.position.z : 0]; V.cam = cam;
 V.hlSpot = id => { focusSp = id == null ? null : { id, t: performance.now(), keep: true }; };
 V.fieldRun = function (kind, ks, step, done) {
   if (fieldBusy || !gardener || !deco.zone) { ks.forEach(step); done && done(); return; }

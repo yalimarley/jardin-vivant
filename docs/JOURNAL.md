@@ -82,3 +82,9 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Puits cliquable (modale « Le puits », c'est là qu'on arrose) ; texte de la source corrigé (elle alimente le puits).
 - Portail/bouton « Forêt » masqués en parties Yali (remplaçant à décider avec Yali).
 - Même branche, 2e série : puits abandonné à réhabiliter (tâche, 1 jour ; la source ne remplit le puits qu'ensuite), 36 déchets plastique à ramasser puis recycler en godets (2 déchets = 1 godet), sol craquelé (calque qui s'efface avec la succession), trognes : aucune au départ, on sème un noyau à partir de succession .3, 10 jours de pousse avant taille.
+
+## 2026-12-18 — Ginkgo, Comptoir, fiche personnage (branche inventaire-histoire)
+- Colis de départ : +4 ginkgos et un noyau fondateur ; objectif « Sème le ginkgo fondateur » juste après l'ouverture du colis (chapitre II).
+- Arbre ginkgo : 4 stades (8 / 30 / 70 jours), production par jour selon le stade et la succession, réserve plafonnée à 3 jours, récolte en touchant l'arbre ou via la tâche ; doré en automne.
+- Boutique → « Comptoir de la Communauté » (parties Yali) : rayons par peuple (Gardiens, Semeurs, Mycéliens, Veilleurs) + Taverne.
+- Fiche personnage (parties Yali) : identité, peuple, rôle, traditions, compétences. Inventaire détaillé : projet Adobe JF, claude/inventaire_coherence_histoire_jardin_vivant_v0.md.

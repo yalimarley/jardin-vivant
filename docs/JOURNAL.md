@@ -88,3 +88,10 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Arbre ginkgo : 4 stades (8 / 30 / 70 jours), production par jour selon le stade et la succession, réserve plafonnée à 3 jours, récolte en touchant l'arbre ou via la tâche ; doré en automne.
 - Boutique → « Comptoir de la Communauté » (parties Yali) : rayons par peuple (Gardiens, Semeurs, Mycéliens, Veilleurs) + Taverne.
 - Fiche personnage (parties Yali) : identité, peuple, rôle, traditions, compétences. Inventaire détaillé : projet Adobe JF, claude/inventaire_coherence_histoire_jardin_vivant_v0.md.
+
+## v225 (branche retours-test-4) : retours de test sur capture
+- Paysage (iPhone 844×390) : bandeau du haut contraint (date 44 % de la largeur, ressources à droite en retour à la ligne) pour éviter le chevauchement des icônes.
+- Tonte : pour les parties Yali, l'herbe se fauche dès 10 % de hauteur (paillage proportionnel à la hauteur, minimum 1) ; la tâche « Tondre » n'est plus masquée avant la succession .3 ; les deux zones enherbées se touchent pour être fauchées.
+- Fiche du personnage : portrait rendu depuis le vrai modèle du Gardien (icône d'action masquée pendant le rendu), fiche simplifiée en pastilles (peuple, traditions ✔/○, savoir-faire), actions du jardinier repliées.
+- Pergola : échelle ×2,1 pour atteindre la hauteur de la serre.
+- Arrondi de l'XP dans la fiche (déjà sur main, non publié).

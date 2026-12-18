@@ -533,7 +533,7 @@ const glass = new T.MeshPhongMaterial({ color: 0xcfeaf2, transparent: true, opac
 function furn(k, cell) {
   const g = new T.Group(), B = (w, h, d, m, x, y, z) => { const o = mesh(geo.box(w, h, d), m, x, y, z); g.add(o); return o; };
   if (k === 'treille') { g.add(dcMesh('treille', dcHouseMat)); }
-  else if (k === 'pergola') { g.add(dcMesh('pergola', dcHouseMat)); }
+  else if (k === 'pergola') { const pm = dcMesh('pergola', dcHouseMat); pm.scale.setScalar(2.1); g.add(pm); }
   else if (k === 'serre' || k === 'grandeserre') {
     const m = dcMesh('serre', dcHouseMat); m.scale.setScalar(k === 'grandeserre' ? 1.28 : 1); g.add(m);
   }
@@ -903,9 +903,10 @@ function dressSync() { if (gW.m) gW.m.userData.setModel(outfitName(A.S().outfit)
 function portrait(who) {
   if (!R) return '';
   const W = 220, H = 250, sc = new T.Scene(); sc.add(new T.HemisphereLight(0xffffff, 0xb8c4a8, .8)); const dl = new T.DirectionalLight(0xffffff, .6); dl.position.set(1.5, 2.2, 3); sc.add(dl);
-  let m; if (who === 'gardener' && RIGS.ete) { m = humanR(outfitName(A.S().outfit), 'ete'); rigTick(m, 0, 0, 0); } else if (who === 'gardener') { m = humanG(outfitName(A.S().outfit)); const u = m.userData; u.armL.rotation.z = u.rzL || 0; u.armR.rotation.z = u.rzR || 0; } else { m = human(who === 'camille' ? 0 : 1); if (m.userData.rig) rigTick(m, 0, 0, 0); }
-  m.rotation.y = .3; sc.add(m); const bx = new T.Box3().setFromObject(m), top = bx.max.y, cam2 = new T.PerspectiveCamera(30, W / H, .1, 20);
-  const gz = who === 'gardener' ? [.66, 2.7] : [.52, 2.1]; cam2.position.set(0, top - gz[0], gz[1]); cam2.lookAt(0, top - gz[0] - .02, 0);
+  let m, y0 = null; if (who === 'gardener' && gY.g && gY.st === 2 && A.S() && A.S().yali) { m = gY.g; y0 = { par: m.parent, p: m.position.clone(), r: m.rotation.y, v: m.visible, s: m.scale.clone() }; m.position.set(0, 0, 0); m.visible = true; y0.ic = m.userData.icon; y0.icv = y0.ic && y0.ic.visible; if (y0.ic) y0.ic.visible = false; m.updateMatrixWorld(true); }
+  else if (who === 'gardener' && RIGS.ete) { m = humanR(outfitName(A.S().outfit), 'ete'); rigTick(m, 0, 0, 0); } else if (who === 'gardener') { m = humanG(outfitName(A.S().outfit)); const u = m.userData; u.armL.rotation.z = u.rzL || 0; u.armR.rotation.z = u.rzR || 0; } else { m = human(who === 'camille' ? 0 : 1); if (m.userData.rig) rigTick(m, 0, 0, 0); }
+  m.rotation.y = .3; sc.add(m); if (y0) m.updateMatrixWorld(true); const bx = new T.Box3().setFromObject(m), top = y0 ? 1.3 : bx.max.y, cam2 = new T.PerspectiveCamera(30, W / H, .1, 20);
+  const gz = who === 'gardener' ? (y0 ? [.5, 2.1] : [.66, 2.7]) : [.52, 2.1]; cam2.position.set(0, top - gz[0], gz[1]); cam2.lookAt(0, top - gz[0] - .02, 0);
   const rt = new T.WebGLRenderTarget(W * 2, H * 2); rt.texture.encoding = R.outputEncoding;
   const pr = R.getRenderTarget(), pc = R.getClearColor(new T.Color()), pa = R.getClearAlpha(), ps = R.shadowMap.enabled;
   R.shadowMap.enabled = false; R.setRenderTarget(rt); R.setClearColor(0xe6efdc, 1); R.clear(); R.render(sc, cam2);
@@ -913,7 +914,7 @@ function portrait(who) {
   R.setRenderTarget(pr); R.setClearColor(pc, pa); R.shadowMap.enabled = ps; rt.dispose();
   const cv = document.createElement('canvas'); cv.width = W * 2; cv.height = H * 2; const cx = cv.getContext('2d'), id = cx.createImageData(W * 2, H * 2);
   for (let y = 0; y < H * 2; y++) id.data.set(buf.subarray((H * 2 - 1 - y) * W * 2 * 4, (H * 2 - y) * W * 2 * 4), y * W * 2 * 4);
-  cx.putImageData(id, 0, 0); return cv.toDataURL('image/png');
+  cx.putImageData(id, 0, 0); if (y0) { if (y0.par) y0.par.add(m); m.position.copy(y0.p); m.rotation.y = y0.r; m.visible = y0.v; if (y0.ic) y0.ic.visible = y0.icv; m.updateMatrixWorld(true); } return cv.toDataURL('image/png');
 }
 V.portrait = portrait;
 

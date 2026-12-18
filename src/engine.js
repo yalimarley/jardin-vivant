@@ -615,8 +615,8 @@ function make(P) {
   function grassRate(s) { const m = dateOf(s.day).m, w = s.w || {}; const b = (m >= 2 && m <= 4) ? .13 : (m >= 8 && m <= 10) ? .1 : (m >= 5 && m <= 7) ? .026 : .022; return b * ((w.rain || 0) >= 2 ? 1.4 : 1); }
   function growGrass(s) { grassOf(s, 0); const r = grassRate(s); for (let k = 0; k < LAWN_N; k++) s.grass[k] = r2(Math.min(1, s.grass[k] + r)); }
   function grassStage(s, k) { const g = grassOf(s, k); return g >= .6 ? 2 : g >= .25 ? 1 : 0; }
-  function lawnReady(s, k) { return !(s.meadow && s.meadow[k]) && grassOf(s, k) >= (skillLevel(s, 'tonte') >= 4 ? .5 : .6); }
-  function mowLawn(s, k) { if (!lawnReady(s, k)) return false; { const mt = activeMowTool(s, 1); if (mt !== 'faux') s.batt = Math.max(0, Math.round(((s.batt || 0) - MOW_USE[mt]) * 10) / 10); } s.lawn[k] = s.day; s.grass[k] = 0; s.mats.paillage += LAWN_MULCH + Math.max(0, skillLevel(s, 'tonte') - 1); gainSkill(s, 'tonte', 1); bump(s, 'mow'); return true; }
+  function lawnReady(s, k) { return !(s.meadow && s.meadow[k]) && grassOf(s, k) >= (s.yali ? .1 : skillLevel(s, 'tonte') >= 4 ? .5 : .6); }
+  function mowLawn(s, k) { if (!lawnReady(s, k)) return false; { const mt = activeMowTool(s, 1); if (mt !== 'faux') s.batt = Math.max(0, Math.round(((s.batt || 0) - MOW_USE[mt]) * 10) / 10); } const g0 = grassOf(s, k); s.lawn[k] = s.day; s.grass[k] = 0; s.mats.paillage += s.yali ? Math.max(1, Math.round((LAWN_MULCH + Math.max(0, skillLevel(s, 'tonte') - 1)) * Math.min(1, g0 + .3))) : LAWN_MULCH + Math.max(0, skillLevel(s, 'tonte') - 1); gainSkill(s, 'tonte', 1); bump(s, 'mow'); return true; }
   /* herbe haute du jardin : par bloc de 2×2 parcelles, haute au départ partout, fauchée à la faux (touche ou glisse) */
   function blockOf(i) { return Math.floor((i % COLS) / 2) + ',' + Math.floor(Math.floor(i / COLS) / 2); }
   function cellTall(s, i) { if (s.demo || s.ggAll || s.grid[i]) return false; return !(s.gm && s.gm[blockOf(i)] != null); }
@@ -1093,7 +1093,7 @@ function make(P) {
     const fl = []; for (let k = 0; k < LAWN_N; k++) if (mReady(s, k)) fl.push(k);
     if (fl.length && !(s.yali && succession(s) < .3)) T.push({ id: 'fleurs', prio: 2, icon: 'basket', label: 'Cueillir les fleurs de la prairie', sub: 'pour les plats et les tisanes · la prairie s’éclaircit', act: { type: 'fleurs', cells: fl } });
     const lr = []; for (let k = 0; k < LAWN_N; k++) if (lawnReady(s, k)) lr.push(k);
-    if (lr.length && !(s.yali && succession(s) < .3)) T.push({ id: 'lawn', prio: 2, icon: 'leaf', label: 'Tondre ' + lr.length + (lr.length > 1 ? ' zones d’herbe' : ' zone d’herbe'), sub: '+' + lr.length * LAWN_MULCH + ' paillage', act: { type: 'lawn', cells: lr } });
+    if (lr.length) T.push({ id: 'lawn', prio: 2, icon: 'leaf', label: 'Tondre ' + lr.length + (lr.length > 1 ? ' zones d’herbe' : ' zone d’herbe'), sub: '+' + lr.length * LAWN_MULCH + ' paillage', act: { type: 'lawn', cells: lr } });
     const tr = []; for (let k = 0; k < TREE_N; k++) if (treeReady(s, k)) tr.push(k);
     if (tr.length) T.push({ id: 'trogne', prio: 1, icon: 'leaf', label: 'Couper ' + tr.length + (tr.length > 1 ? ' trognes' : ' trogne'), sub: 'Paillage, bûches pour la cheminée, croissance accélérée', act: { type: 'trogne', cells: tr } });
     const pr = listCells(s, c => needsPrune(s, c));

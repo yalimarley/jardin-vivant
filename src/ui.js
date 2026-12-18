@@ -2050,11 +2050,14 @@ function gjTick() {
   }, 700);
 }
 function ficheY() {
-  const X = G.xpInfo(S), k0 = S.chosenTrad, T0 = G.TRADS[k0] || {}, tr = S.trad || {}, sk = G.skillList(S).filter(x => x.lv > 0).map(x => x.n + ' ' + x.lv + '/' + x.max);
-  let h = '<div class="sk-head">' + (portraitImg('gardener', 72) || gardenerPortrait()) + '<div class="sk-id"><b>' + esc(pName()) + '</b><span>' + gTitle(X.lvl) + '</span><strong>Niveau ' + X.lvl + '</strong><div class="bar"><i style="width:' + Math.round(X.into / X.need * 100) + '%"></i></div><small class="sk-xp">' + Math.round(X.into) + ' / ' + X.need + ' XP</small></div></div>';
-  h += '<h3 class="gj-h">Identité</h3><p class="note-p"><b>Peuple d’origine :</b> ' + esc(T0.n || 'Gardiens du Noyau') + (T0.refuge ? ' · refuge : ' + esc(T0.refuge.toLowerCase()) : '') + '.<br><b>Rôle dans le jeu :</b> tu fais le lien entre les quatre peuples. Tu rends la vie à une terre dévastée : tu plantes, tu soignes le sol, tu apprends les traditions des autres et tu fais pousser le ginkgo qui nourrit les échanges de la Communauté.</p>';
-  h += '<h3 class="gj-h">Traditions apprises</h3><ul class="note-p" style="margin:0 0 6px 18px;padding:0">' + G.TRAD_KEYS.map(k => '<li>' + (tr[k] > 0 ? '✔ ' : '○ ') + '<b>' + esc(G.TRADS[k].n) + '</b> : ' + esc(G.TRADS[k].d) + '</li>').join('') + '</ul>';
-  h += '<h3 class="gj-h">Compétences</h3><p class="note-p">' + (sk.length ? esc(sk.join(' · ')) : 'Aucune encore : chaque geste rapporte de l’expérience.') + ' <button type="button" class="sk-btn" data-act="skills">Ouvrir l’arbre de compétences</button></p>';
+  const X = G.xpInfo(S), k0 = S.chosenTrad, T0 = G.TRADS[k0] || {}, tr = S.trad || {}, sk = G.skillList(S).filter(x => x.lv > 0);
+  const img = portraitImg('gardener', 118) || gardenerPortrait();
+  let h = '<div class="fy-card">' + img + '<div class="fy-id"><b>' + esc(pName()) + '</b><span>' + esc(gTitle(X.lvl)) + '</span><strong>Niveau ' + X.lvl + '</strong><div class="bar"><i style="width:' + Math.round(X.into / X.need * 100) + '%"></i></div><small class="sk-xp">' + Math.round(X.into) + ' / ' + Math.round(X.need) + ' XP</small></div></div>';
+  h += '<p class="fy-role">🌱 Tu rends la vie à une terre dévastée et tu relies les quatre peuples de la Communauté du Noyau.</p>';
+  h += '<div class="fy-row"><i>Peuple</i><span class="fy-chip on">' + esc(T0.n || 'Gardiens du Noyau') + '</span></div>';
+  h += '<div class="fy-row"><i>Traditions</i>' + G.TRAD_KEYS.map(k => '<span class="fy-chip ' + (tr[k] > 0 ? 'on' : '') + '" title="' + esc(G.TRADS[k].d) + '">' + (tr[k] > 0 ? '✔ ' : '○ ') + esc(G.TRADS[k].n) + '</span>').join('') + '</div>';
+  h += '<div class="fy-row"><i>Savoir-faire</i>' + (sk.length ? sk.slice(0, 6).map(x => '<span class="fy-chip on">' + esc(x.n) + ' ' + x.lv + '/' + x.max + '</span>').join('') : '<span class="fy-chip">Chaque geste rapporte de l’expérience</span>') + '</div>';
+  h += '<button type="button" class="sk-btn" data-act="skills">Ouvrir l’arbre de compétences</button>';
   return h;
 }
 function openGardener() {
@@ -2062,7 +2065,7 @@ function openGardener() {
   const sow = Object.keys(S.cards).map(Number).filter(pid => P[pid] && G.sowable(P[pid], m) && G.unlocked(S).has(P[pid].strate)).slice(0, 8);
   const tr = []; for (let k = 0; k < G.TREE_N; k++) if (G.treeReady(S, k)) tr.push(k);
   const formed = S.trees.filter(t => t.formed).length, wood = S.wood || 0, days = Math.floor(wood / .5), busy = window.__gBusy && window.__gBusy();
-  let h = isY() ? '<div class="gj">' + ficheY() : '<div class="gj"><div class="sk-head">' + (portraitImg('gardener', 72) || gardenerPortrait()) + '<div class="sk-id"><b>Ton jardinier</b><span>' + GJ_SEASON[se][0] + ' · niveau ' + X.lvl + '</span></div></div>';
+  let h = isY() ? '<div class="gj">' + ficheY() + '<details class="fy-more"><summary>Actions du jardinier</summary>' : '<div class="gj"><div class="sk-head">' + (portraitImg('gardener', 72) || gardenerPortrait()) + '<div class="sk-id"><b>Ton jardinier</b><span>' + GJ_SEASON[se][0] + ' · niveau ' + X.lvl + '</span></div></div>';
   if (!isY()) h += '<p class="note-p">' + GJ_SEASON[se][1] + '</p>';
   h += '<p class="note-p gj-state">' + (busy ? (isY() ? 'Au travail : la tâche en cours se termine avant la suivante.' : 'Il est à l’ouvrage. Il finit sa tâche avant de passer à la suivante.') : (isY() ? 'Touche une action : ton personnage y va, la fait et revient.' : 'Il attend tes ordres : touche une action, il y va, la fait et revient.')) + '</p>';
   h += '<h3 class="gj-h"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;fill:none;stroke:#1f1a0e;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M14 3l7 7-3 1-5-5zM13 7l4 4-6 6-3-1-1-3zM5 21l4-4"/></svg>Aménager</h3>';
@@ -2077,6 +2080,7 @@ function openGardener() {
   if (koL.length) h += '<h3 class="gj-h">Pas pour le moment</h3>' + koL.map(x => '<div class="gj-row gj-off"><i class="gj-cat">' + x.cat + '</i><b>' + x.label + (x.done ? ' · fait aujourd’hui' : '') + '</b><span>' + x.cond + '</span></div>').join('');
   h += '<p class="note-p">Mini-jeux, plante du jour et booster : ce sont les missions de Guildéon, en bas à droite.</p>';
   h += '<h3 class="gj-h">Trognes et cheminée</h3><p class="note-p">' + formed + ' trogne' + (formed > 1 ? 's' : '') + ' formée' + (formed > 1 ? 's' : '') + ' sur ' + G.TREE_N + ' arbres' + (tr.length ? ', dont ' + tr.length + ' prête' + (tr.length > 1 ? 's' : '') + ' à couper' : '') + '. Réserve de bois : ' + String(Math.round(wood * 10) / 10).replace('.', ',') + ' bûches' + (wood >= .5 ? ' (environ ' + days + ' jour' + (days > 1 ? 's' : '') + ' de chauffage)' : '') + '.</p></div>';
+  if (isY()) h += '</details>';
   modal(isY() ? 'Fiche du personnage' : 'Ton jardinier', h); gjTick();
 }
 function openSkills() {

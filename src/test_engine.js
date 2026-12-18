@@ -332,7 +332,7 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   sn.mats.godet = 0; sn.seeds[pid] = 1; sn.sems = []; ok(!G.sowSeed(sn, pid).ok, 'pas de semis sans godet');
   const s5 = NG0(); s5.day = 0; while (G.dateOf(s5.day).m !== 4) s5.day++; s5.act = { day: s5.day, done: {} }; let got = null; for (let q = 0; q < 8 && !got; q++) { s5.forestDay = -1; s5.act = { day: s5.day, done: {} }; const o = G.finishAct(s5, 'sauvages', .9); if (o.seeds && o.seeds.length) got = o; s5.day++; } ok(!!got && G.seedsTotal(s5) >= 1, 'la cueillette en forêt donne des graines locales');
   const so = G.newGame(); so.nurs = false; G.openBooster(so); ok(G.seedsTotal(so) === 0, 'anciennes parties : cartes directes');
-  const q0 = G.quests(sn).find(x => !x.done); ok(q0 && q0.ch && q0.ch.i === 1, 'chapitre 1 affiché');
+  const q0 = G.quests(sn).find(x => !x.done); ok(q0 && q0.ch && q0.ch.i === 2 && q0.id === 'gink1', 'chapitre affiché : le ginkgo fondateur vient après le colis');
 }
 
 { // Lot 1 : nouveau départ de Yali
@@ -397,6 +397,11 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   ok(G.takeLitter(s, 3) && !G.takeLitter(s, 3) && s.dechets === 1, 'déchets : ramassage unitaire');
   G.runTask(s, G.buildTasks(s).all.find(x => x.id === 'dechets')); ok(G.litterLeft(s) === 0 && s.dechets === 36, 'déchets : tout ramassé');
   const g0 = s.mats.godet || 0; G.runTask(s, G.buildTasks(s).all.find(x => x.id === 'recycle')); ok((s.mats.godet || 0) === g0 + 18 && !(s.dechets > 0), 'déchets : 2 déchets = 1 godet');
+  ok(!s.ginkgo, 'ginkgo : pas planté au départ');
+  s.ginkgoSeed = 1; s.ginkgo = null; ok(G.buildTasks(s).all.some(x => x.id === 'gink-sow'), 'ginkgo : tâche semer le noyau');
+  ok(G.sowGinkgo(s) && G.ginkgoStage(s) === 0 && G.ginkgoStock(s) === 0, 'ginkgo : semé, pousse fragile sans noyaux');
+  s.day += 40; ok(G.ginkgoStage(s) === 2 && G.ginkgoStock(s) > 0, 'ginkgo : arbre adulte, noyaux disponibles (' + G.ginkgoStock(s) + ')');
+  { const f0 = s.feves; const n = G.harvestGinkgo(s); ok(n > 0 && s.feves === f0 + n && G.ginkgoStock(s) === 0, 'ginkgo : récolte → ginkgos (' + n + ')'); }
   ok(!G.treeSown(s, 0), 'trognes : rien au départ');
   s.seeds = {}; s.noyauOffert = false; G.buildTasks(s); ok(G.seedNoyau(s) != null, 'trognes : un premier noyau est offert'); ok(G.sowTrogne(s, 0) && G.treeSown(s, 0) && !G.treeGrown(s, 0), 'trognes : on sème un noyau, ça pousse');
   ok(!G.formTrogne(s, 0), 'trognes : pas de taille avant la pousse'); s.day += 11; ok(G.treeGrown(s, 0), 'trognes : poussé après 10 jours');

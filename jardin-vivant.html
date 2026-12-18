@@ -9492,7 +9492,7 @@ function renderRes() {
   const gd = G.guildeon(S);
   const tile = (act, icon, label) => '<button type="button" class="tile" data-act="' + act + '" title="' + label + '"><span class="ti">' + icon + '</span><small>' + label + '</small></button>';
   const lt = $('lefttiles'); if (lt) lt.innerHTML = tile('journal', ico('leaf'), 'Carnet') + tile('herbier', ico('leaf'), 'Herbier');
-  const bt = $('brtiles'); if (bt) bt.innerHTML = tile('shop', ico('basket'), 'Boutique') + tile('serre-open', ico('serre'), 'Serre') + tile('tool-faux', ico('leaf'), ui.tool === 'faux' ? 'Tondre ✓' : 'Tondre') + tile('tool-spade', ico('pelle'), 'Pelle') + (S.atelier ? tile('atelier', ico('pot'), 'Atelier') : '');
+  const bt = $('brtiles'); if (bt) bt.innerHTML = tile('shop', ico('basket'), isY() ? 'Comptoir' : 'Boutique') + tile('serre-open', ico('serre'), 'Serre') + tile('tool-faux', ico('leaf'), ui.tool === 'faux' ? 'Tondre ✓' : 'Tondre') + tile('tool-spade', ico('pelle'), 'Pelle') + (S.atelier ? tile('atelier', ico('pot'), 'Atelier') : '');
   const gt = $('gtools'); if (gt) gt.innerHTML = '<button type="button" class="round" data-act="gt-harvest" title="Tout récolter" aria-label="Tout récolter">' + ico('basket') + '</button><button type="button" class="round" data-act="gt-mulch" title="Tout pailler" aria-label="Tout pailler">' + ico('leaf') + '</button><button type="button" class="round" data-act="gt-water" title="Tout arroser" aria-label="Tout arroser">' + ico('drop') + '</button>';
 }
 
@@ -10800,11 +10800,21 @@ const SHOPCAT = [
   { id: 'atelier', n: 'Atelier et serres', d: 'Transformer et conserver la récolte, cultiver à l’abri.', ks: ['atelier', 'godet', 'bocaux', 'sechoir', 'serre', 'alveoles', 'grandeserre'] },
   { id: 'cartes', n: 'Cartes', d: 'Pochette découverte et recyclage des doubles.', ks: [] }
 ];
+const SHOPCAT_Y = [
+  { id: 'base', n: 'Gardiens · Matériaux', d: 'Les Gardiens mettent leurs réserves en commun : paillage et compost, la base d’un sol vivant. Tu en gagnes aussi en tondant et en taillant des trognes.', ks: ['paillage', 'compost'] },
+  { id: 'atelier', n: 'Gardiens · Atelier et serres', d: 'Les Gardiens bâtissent : atelier, serres et cuves pour garder l’eau de pluie.', ks: ['atelier', 'serre', 'grandeserre', 'cuve'] },
+  { id: 'soin', n: 'Semeurs · Semis et savoir', d: 'Les Semeurs partagent leurs godets, leur terreau et leur savoir-faire pour multiplier les plantes.', ks: ['terreau', 'godet', 'alveoles', 'plan', 'savoir'] },
+  { id: 'cartes', n: 'Semeurs · Pochette', d: 'Pochette découverte des Semeurs et recyclage des doubles.', ks: [] },
+  { id: 'myc', n: 'Mycéliens · Soins et conserves', d: 'Les Mycéliens soignent la terre et conservent la récolte : purins, mycorhizes, oyas, bocaux et séchoir.', ks: ['ortie', 'prele', 'mycor', 'oya', 'bocaux', 'sechoir'] },
+  { id: 'faune', n: 'Veilleurs · Faune et observation', d: 'Les Veilleurs du Vivant attirent et observent les animaux : abris, mare, ruche et bêtes de ferme.', ks: SHOPCAT.find(c => c.id === 'faune').ks },
+  { id: 'detente', n: 'Taverne · Détente et décor', d: 'Des coins où tous les peuples se retrouvent pour se reposer et partager un repas.', ks: ['banc', 'treille', 'hamac', 'pergola'] }
+];
 function openShop() {
-  const tab = SHOPCAT.some(c => c.id === ui.shopTab) ? ui.shopTab : 'base', cat = SHOPCAT.find(c => c.id === tab);
+  const SC = isY() ? SHOPCAT_Y : SHOPCAT;
+  const tab = SC.some(c => c.id === ui.shopTab) ? ui.shopTab : 'base', cat = SC.find(c => c.id === tab);
   const sortK = a => a.filter(k => G.SHOP[k]).sort((a, b) => { const fa = G.shopInfo(S, a), fb = G.shopInfo(S, b), la = S.maxPlantings < fa.unlock ? 1 : 0, lb = S.maxPlantings < fb.unlock ? 1 : 0; return la - lb || fa.unlock - fb.unlock || G.SHOP[a] - G.SHOP[b]; });
-  const nav = '<div class="shop-tabs" role="tablist">' + SHOPCAT.map(c => { const dot = c.ks.some(k => G.SHOP[k] && G.shopInfo(S, k).can) || (c.id === 'cartes' && G.pochetteInfo(S).can); return '<button type="button" role="tab" class="pill' + (c.id === tab ? ' on' : '') + '" data-act="shop-tab" data-k="' + c.id + '">' + c.n + (dot ? ' <span class="shop-dot" aria-label="achat possible"></span>' : '') + '</button>'; }).join('') + '</div>';
-  let h = '<p class="note-p">Tu as <b>' + GK(18) + (S.feves || 0) + ' ginkgos</b>. Tu en gagnes en ouvrant ton booster, en réussissant les objectifs de Guildéon et en recyclant tes doubles. Pas de vente de récolte : ce que tu cultives nourrit la famille.</p>' + nav + '<p class="note-p">' + cat.d + '</p>';
+  const nav = '<div class="shop-tabs" role="tablist">' + SC.map(c => { const dot = c.ks.some(k => G.SHOP[k] && G.shopInfo(S, k).can) || (c.id === 'cartes' && G.pochetteInfo(S).can); return '<button type="button" role="tab" class="pill' + (c.id === tab ? ' on' : '') + '" data-act="shop-tab" data-k="' + c.id + '">' + c.n + (dot ? ' <span class="shop-dot" aria-label="achat possible"></span>' : '') + '</button>'; }).join('') + '</div>';
+  let h = '<p class="note-p">Tu as <b>' + GK(18) + (S.feves || 0) + ' ginkgos</b>. ' + (isY() ? 'Le Comptoir est le marché de la Communauté du Noyau : les quatre peuples y mettent leurs ressources en commun, et on y paie en noyaux de ginkgo. Tu les récoltes sur ton ginkgo, et tu en gagnes en ouvrant les colis, en réussissant les objectifs de Guildéon et en recyclant tes doubles.' : 'Tu en gagnes en ouvrant ton booster, en réussissant les objectifs de Guildéon et en recyclant tes doubles. Pas de vente de récolte : ce que tu cultives nourrit la famille.') + '</p>' + nav + '<p class="note-p">' + cat.d + '</p>';
   if (tab !== 'cartes') h += '<div class="amen-grid">' + sortK(cat.ks).map(shopCard).join('') + '</div>';
   else {
     h += '<h3 style="margin:10px 0 6px">Pochette découverte</h3><p class="note-p">Trois cartes : une plante rare ou oubliée que tu n’as pas encore, et deux autres espèces nouvelles. Une pochette par semaine.</p>' + (() => { const pf = G.pochetteInfo(S); return (pf.why ? '<p class="note-p"><small>' + pf.why + '</small></p>' : '') + '<div class="acts" style="justify-content:flex-start;margin:0 0 6px"><button type="button" class="btn sm primary" data-act="pochette"' + (pf.can ? '' : ' disabled') + '>Ouvrir une pochette · ' + pf.price + ' ginkgos</button></div>'; })() + '<h3 style="margin:14px 0 6px">Recycler les cartes en double</h3>';
@@ -10815,7 +10825,7 @@ function openShop() {
       h += '<p class="note-p">Commune ' + G.RECYCLE['Commune'] + ' ginkgos, peu commune ' + G.RECYCLE['Peu commune'] + ', rare ' + G.RECYCLE['Rare'] + ' par carte. On garde toujours un exemplaire.</p><div class="acts" style="justify-content:flex-start;margin:0 0 6px"><button type="button" class="btn sm primary" data-act="recycle-all">Recycler tous les doubles · +' + tot + ' ginkgos</button></div><div class="kit">' + dup.map(id => '<div class="ing"><span><b>' + P[id].name + '</b> <span class="k">· ×' + S.cards[id] + ' · ' + P[id].rarete.toLowerCase() + '</span></span><span class="acts" style="margin:0"><button type="button" class="btn sm" data-act="recycle1" data-pid="' + id + '">Recycler 1 · +' + G.recycleValue(S, id, 1) + '</button></span></div>').join('') + '</div>';
     }
   }
-  modal('Boutique · ' + (S.feves || 0) + ' ginkgos', h, true);
+  modal(isY() ? 'Comptoir de la Communauté · ' + (S.feves || 0) + ' ginkgos' : 'Boutique · ' + (S.feves || 0) + ' ginkgos', h, true);
 }
 
 
@@ -11110,14 +11120,22 @@ function gjTick() {
     if (b) { const E = gEtas(); E.forEach(q => { const el = q.id && document.querySelector('#layer [data-gjeta="' + q.id + '"]'); if (el) el.textContent = Math.ceil(q.eta); }); E.filter(q => !q.cur).forEach((q, n) => { const el = document.querySelector('#layer [data-gjeta="q' + n + '"]'); if (el) el.textContent = Math.ceil(q.eta); }); const e = GJ.cur && document.querySelector('#layer [data-gjt]'), br = document.querySelector('#layer [data-gjbar]'); if (e) { const left = Math.ceil(gjRemain()), el = (Date.now() - GJ.cur.t0) / 1000; e.textContent = left; if (br) br.style.width = Math.max(5, Math.min(96, Math.round(el / (el + left) * 100))) + '%'; } }
   }, 700);
 }
+function ficheY() {
+  const X = G.xpInfo(S), k0 = S.chosenTrad, T0 = G.TRADS[k0] || {}, tr = S.trad || {}, sk = G.skillList(S).filter(x => x.lv > 0).map(x => x.n + ' ' + x.lv + '/' + x.max);
+  let h = '<div class="sk-head">' + (portraitImg('gardener', 72) || gardenerPortrait()) + '<div class="sk-id"><b>' + esc(pName()) + '</b><span>' + gTitle(X.lvl) + '</span><strong>Niveau ' + X.lvl + '</strong><div class="bar"><i style="width:' + Math.round(X.into / X.need * 100) + '%"></i></div><small class="sk-xp">' + X.into + ' / ' + X.need + ' XP</small></div></div>';
+  h += '<h3 class="gj-h">Identité</h3><p class="note-p"><b>Peuple d’origine :</b> ' + esc(T0.n || 'Gardiens du Noyau') + (T0.refuge ? ' · refuge : ' + esc(T0.refuge.toLowerCase()) : '') + '.<br><b>Rôle dans le jeu :</b> tu fais le lien entre les quatre peuples. Tu rends la vie à une terre dévastée : tu plantes, tu soignes le sol, tu apprends les traditions des autres et tu fais pousser le ginkgo qui nourrit les échanges de la Communauté.</p>';
+  h += '<h3 class="gj-h">Traditions apprises</h3><ul class="note-p" style="margin:0 0 6px 18px;padding:0">' + G.TRAD_KEYS.map(k => '<li>' + (tr[k] > 0 ? '✔ ' : '○ ') + '<b>' + esc(G.TRADS[k].n) + '</b> : ' + esc(G.TRADS[k].d) + '</li>').join('') + '</ul>';
+  h += '<h3 class="gj-h">Compétences</h3><p class="note-p">' + (sk.length ? esc(sk.join(' · ')) : 'Aucune encore : chaque geste rapporte de l’expérience.') + ' <button type="button" class="sk-btn" data-act="skills">Ouvrir l’arbre de compétences</button></p>';
+  return h;
+}
 function openGardener() {
   const X = G.xpInfo(S), se = season4(), m = G.dateOf(S.day).m, MC = G.missionCatalog(S), allT = G.buildTasks(S).all;
   const sow = Object.keys(S.cards).map(Number).filter(pid => P[pid] && G.sowable(P[pid], m) && G.unlocked(S).has(P[pid].strate)).slice(0, 8);
   const tr = []; for (let k = 0; k < G.TREE_N; k++) if (G.treeReady(S, k)) tr.push(k);
   const formed = S.trees.filter(t => t.formed).length, wood = S.wood || 0, days = Math.floor(wood / .5), busy = window.__gBusy && window.__gBusy();
-  let h = '<div class="gj"><div class="sk-head">' + (portraitImg('gardener', 72) || gardenerPortrait()) + '<div class="sk-id"><b>Ton jardinier</b><span>' + GJ_SEASON[se][0] + ' · niveau ' + X.lvl + '</span></div></div>';
-  h += '<p class="note-p">' + GJ_SEASON[se][1] + '</p>';
-  h += '<p class="note-p gj-state">' + (busy ? 'Il est à l’ouvrage. Il finit sa tâche avant de passer à la suivante.' : 'Il attend tes ordres : touche une action, il y va, la fait et revient.') + '</p>';
+  let h = isY() ? '<div class="gj">' + ficheY() : '<div class="gj"><div class="sk-head">' + (portraitImg('gardener', 72) || gardenerPortrait()) + '<div class="sk-id"><b>Ton jardinier</b><span>' + GJ_SEASON[se][0] + ' · niveau ' + X.lvl + '</span></div></div>';
+  if (!isY()) h += '<p class="note-p">' + GJ_SEASON[se][1] + '</p>';
+  h += '<p class="note-p gj-state">' + (busy ? (isY() ? 'Au travail : la tâche en cours se termine avant la suivante.' : 'Il est à l’ouvrage. Il finit sa tâche avant de passer à la suivante.') : (isY() ? 'Touche une action : ton personnage y va, la fait et revient.' : 'Il attend tes ordres : touche une action, il y va, la fait et revient.')) + '</p>';
   h += '<h3 class="gj-h"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;fill:none;stroke:#1f1a0e;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M14 3l7 7-3 1-5-5zM13 7l4 4-6 6-3-1-1-3zM5 21l4-4"/></svg>Aménager</h3>';
   h += '<button type="button" class="gj-row gj-spade" data-act="gj-spade"><b>Prendre la pelle</b><span>Poser une guilde, une haie ou une plante isolée, puis choisir ses plantes tout de suite.</span></button>';
   h += '<button type="button" class="gj-row gj-spade" data-act="gj-amen"><b>Mobilier, mares et terrain</b><span>Banc, nichoir, mangeoire, hôtel à insectes…' + (G.canExpand(S).ok ? ' · <b>Tu peux agrandir le terrain.</b>' : '') + '</span></button>';
@@ -11130,12 +11148,12 @@ function openGardener() {
   if (koL.length) h += '<h3 class="gj-h">Pas pour le moment</h3>' + koL.map(x => '<div class="gj-row gj-off"><i class="gj-cat">' + x.cat + '</i><b>' + x.label + (x.done ? ' · fait aujourd’hui' : '') + '</b><span>' + x.cond + '</span></div>').join('');
   h += '<p class="note-p">Mini-jeux, plante du jour et booster : ce sont les missions de Guildéon, en bas à droite.</p>';
   h += '<h3 class="gj-h">Trognes et cheminée</h3><p class="note-p">' + formed + ' trogne' + (formed > 1 ? 's' : '') + ' formée' + (formed > 1 ? 's' : '') + ' sur ' + G.TREE_N + ' arbres' + (tr.length ? ', dont ' + tr.length + ' prête' + (tr.length > 1 ? 's' : '') + ' à couper' : '') + '. Réserve de bois : ' + String(Math.round(wood * 10) / 10).replace('.', ',') + ' bûches' + (wood >= .5 ? ' (environ ' + days + ' jour' + (days > 1 ? 's' : '') + ' de chauffage)' : '') + '.</p></div>';
-  modal('Ton jardinier', h); gjTick();
+  modal(isY() ? pName() : 'Ton jardinier', h); gjTick();
 }
 function openSkills() {
   const L = G.skillList(S), X = G.xpInfo(S), tab = ui.skTab || 'all';
   const title = gTitle(X.lvl);
-  let h = '<div class="sk-head">' + (portraitImg('gardener', 72) || gardenerPortrait()) + '<div class="sk-id"><b>Ton jardinier</b><span>' + title + '</span><strong>Niveau ' + X.lvl + '</strong><div class="bar"><i style="width:' + Math.round(X.into / X.need * 100) + '%"></i></div><small class="sk-xp">' + X.into + ' / ' + X.need + ' XP · encore ' + (X.need - X.into) + ' pour le niveau ' + (X.lvl + 1) + '</small></div></div>';
+  let h = '<div class="sk-head">' + (portraitImg('gardener', 72) || gardenerPortrait()) + '<div class="sk-id"><b>' + (isY() ? esc(pName()) : 'Ton jardinier') + '</b><span>' + title + '</span><strong>Niveau ' + X.lvl + '</strong><div class="bar"><i style="width:' + Math.round(X.into / X.need * 100) + '%"></i></div><small class="sk-xp">' + X.into + ' / ' + X.need + ' XP · encore ' + (X.need - X.into) + ' pour le niveau ' + (X.lvl + 1) + '</small></div></div>';
   h += '<div class="sk-stats"><div><b>' + X.pts + '</b><span>Points libres</span></div><div><b>' + X.spent + '</b><span>Points investis</span></div><div><b>' + X.acq + '/' + X.total + '</b><span>Skills acquis</span></div></div>';
   h += '<div class="sk-title"><h3>Arbre de compétences</h3><span class="sk-chip">' + X.pts + ' point' + (X.pts > 1 ? 's' : '') + ' libre' + (X.pts > 1 ? 's' : '') + '</span></div><p class="note-p">Chaque geste rapporte de l’XP. À chaque niveau, tu gagnes 1 point à dépenser ici. Monter une compétence demande 1 point et assez de pratique.</p>';
   h += '<div class="sk-tabs" role="tablist">' + [['all', 'Toutes'], ['culture', 'Culture'], ['entretien', 'Entretien'], ['expertise', 'Expertise']].map(([t, n]) => '<button type="button" role="tab" aria-selected="' + (tab === t) + '" class="sk-tab' + (tab === t ? ' on' : '') + '" data-act="skill-tab" data-t="' + t + '">' + n + '</button>').join('') + '</div><div class="sk-grid">';

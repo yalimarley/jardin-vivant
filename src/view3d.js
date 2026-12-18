@@ -862,6 +862,26 @@ function rigTick(g, dt, sp, ph) {
 /* ---------- Gardien de Yali : personnage texturé Tripo (GLB riggé Mixamo + animations), chargé à la demande ---------- */
 const GLB_Y = '/*__GARDIEN_GLB__*/';
 const gY = { st: 0, g: null, orig: null };
+/* Indira, la sage des sols (peuple des Mycéliens) : personnage Tripo, même squelette et animations que le Gardien */
+const GLB_I = '/*__INDIRA_GLB__*/';
+const gI = { st: 0, g: null, mix: null, acts: null, cur: null, t: 0 };
+function indiraLoad() {
+  if (gI.st || GLB_I.length < 100 || !T.GLTFLoader) return; gI.st = 1;
+  try { const b = atob(GLB_I), ab = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) ab[i] = b.charCodeAt(i);
+    new T.GLTFLoader().parse(ab.buffer, '', gl => { const g = new T.Group(), model = gl.scene; model.scale.setScalar(1.3);
+      const mt = new T.MeshLambertMaterial({ side: T.DoubleSide }); mt.skinning = true;
+      model.traverse(o => { if (o.isSkinnedMesh) { const old = o.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; o.material = mt; o.frustumCulled = false; o.castShadow = true; } });
+      g.add(model); const mix = new T.AnimationMixer(model), acts = {};
+      gl.animations.forEach(c => { c.tracks.forEach(tr => { if (/Hips\.position$/.test(tr.name)) { const v = tr.values; for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; } } }); acts[c.name] = mix.clipAction(c); });
+      gI.g = g; gI.mix = mix; gI.acts = acts; g.visible = false; gChars.add(g); gI.st = 2; }, () => { gI.st = 3; }); } catch (e) { gI.st = 3; }
+}
+function indiraPlay(n) { const a = gI.acts && gI.acts[n]; if (!a || gI.cur === n) return; const p = gI.cur && gI.acts[gI.cur]; a.reset().play(); if (p) a.crossFadeFrom(p, .4, false); gI.cur = n; }
+function indiraTick(dt, t) {
+  const S = A.S(); if (!S || !S.yali || !deco.indira) { if (gI.g) gI.g.visible = false; return; }
+  indiraLoad(); if (!gI.g) return; const g = gI.g; g.visible = true; g.position.set(deco.indira[0], hAt(deco.indira[0], deco.indira[1]), deco.indira[1]);
+  const gp = gardener ? gardener.position : null; if (gp) { const dx = gp.x - g.position.x, dz = gp.z - g.position.z; if (dx * dx + dz * dz < 900) g.rotation.y = Math.atan2(dx, dz); }
+  gI.t += dt; const w = Math.floor(gI.t / 9) % 5 === 4; indiraPlay(w ? 'wave_goodbye_02' : 'idle'); gI.mix.update(Math.min(dt, .1));
+}
 function humanY(gltf) {
   const g = new T.Group(), model = gltf.scene, H = 1.3; /* hauteur du personnage dans le monde */
   model.scale.setScalar(H / .98);
@@ -902,6 +922,7 @@ function outfitName(o) { const t = (o && o.tenue) || 'auto', k = t === 'auto' ? 
 function dressSync() { if (gW.m) gW.m.userData.setModel(outfitName(A.S().outfit)); }
 function portrait(who) {
   if (!R) return '';
+  if (who === 'indira') return portraitIndira();
   const W = 220, H = 250, sc = new T.Scene(); sc.add(new T.HemisphereLight(0xffffff, 0xb8c4a8, .8)); const dl = new T.DirectionalLight(0xffffff, .6); dl.position.set(1.5, 2.2, 3); sc.add(dl);
   let m, y0 = null; if (who === 'gardener' && gY.g && gY.st === 2 && A.S() && A.S().yali) { m = gY.g; y0 = { par: m.parent, p: m.position.clone(), r: m.rotation.y, v: m.visible, s: m.scale.clone() }; m.position.set(0, 0, 0); m.visible = true; y0.ic = m.userData.icon; y0.icv = y0.ic && y0.ic.visible; if (y0.ic) y0.ic.visible = false; m.updateMatrixWorld(true); }
   else if (who === 'gardener' && RIGS.ete) { m = humanR(outfitName(A.S().outfit), 'ete'); rigTick(m, 0, 0, 0); } else if (who === 'gardener') { m = humanG(outfitName(A.S().outfit)); const u = m.userData; u.armL.rotation.z = u.rzL || 0; u.armR.rotation.z = u.rzR || 0; } else { m = human(who === 'camille' ? 0 : 1); if (m.userData.rig) rigTick(m, 0, 0, 0); }
@@ -915,6 +936,18 @@ function portrait(who) {
   const cv = document.createElement('canvas'); cv.width = W * 2; cv.height = H * 2; const cx = cv.getContext('2d'), id = cx.createImageData(W * 2, H * 2);
   for (let y = 0; y < H * 2; y++) id.data.set(buf.subarray((H * 2 - 1 - y) * W * 2 * 4, (H * 2 - y) * W * 2 * 4), y * W * 2 * 4);
   cx.putImageData(id, 0, 0); if (y0) { if (y0.par) y0.par.add(m); m.position.copy(y0.p); m.rotation.y = y0.r; m.visible = y0.v; if (y0.ic) y0.ic.visible = y0.icv; m.updateMatrixWorld(true); } return cv.toDataURL('image/png');
+}
+function portraitIndira() {
+  if (!gI.g || gI.st !== 2) return ''; const W = 220, H = 250, sc = new T.Scene(); sc.add(new T.HemisphereLight(0xffffff, 0xb8c4a8, .85)); const dl = new T.DirectionalLight(0xffffff, .6); dl.position.set(1.5, 2.2, 3); sc.add(dl);
+  const m = gI.g, o = { par: m.parent, p: m.position.clone(), r: m.rotation.y, v: m.visible }; m.position.set(0, 0, 0); m.rotation.y = .2; m.visible = true; sc.add(m); m.updateMatrixWorld(true);
+  const cam2 = new T.PerspectiveCamera(30, W / H, .1, 20); cam2.position.set(0, .82, 2.5); cam2.lookAt(0, .78, 0);
+  const rt = new T.WebGLRenderTarget(W * 2, H * 2); rt.texture.encoding = R.outputEncoding; const pr = R.getRenderTarget(), pc = R.getClearColor(new T.Color()), pa = R.getClearAlpha(), ps = R.shadowMap.enabled;
+  R.shadowMap.enabled = false; R.setRenderTarget(rt); R.setClearColor(0xe6efdc, 1); R.clear(); R.render(sc, cam2);
+  const buf = new Uint8Array(W * 2 * H * 2 * 4); R.readRenderTargetPixels(rt, 0, 0, W * 2, H * 2, buf); R.setRenderTarget(pr); R.setClearColor(pc, pa); R.shadowMap.enabled = ps; rt.dispose();
+  if (o.par) o.par.add(m); m.position.copy(o.p); m.rotation.y = o.r; m.visible = o.v; m.updateMatrixWorld(true);
+  const cv = document.createElement('canvas'); cv.width = W * 2; cv.height = H * 2; const cx = cv.getContext('2d'), id = cx.createImageData(W * 2, H * 2);
+  for (let y = 0; y < H * 2; y++) id.data.set(buf.subarray((H * 2 - 1 - y) * W * 2 * 4, (H * 2 - y) * W * 2 * 4), y * W * 2 * 4);
+  cx.putImageData(id, 0, 0); return cv.toDataURL('image/png');
 }
 V.portrait = portrait;
 
@@ -1705,6 +1738,7 @@ function tap(cx, cy) {
   else if (pk.t === 'deco' && pk.k === 'puits') A.openPuits();
   else if (pk.t === 'deco' && pk.k === 'dechet') A.takeLitter(pk.i);
   else if (pk.t === 'deco' && pk.k === 'ginkgo') A.openGinkgo();
+  else if (pk.t === 'deco' && pk.k === 'indira') A.openIndira();
   else if (pk.t === 'wild') A.scare(pk.i);
   else if (pk.t === 'deco') fire(svg.querySelector('[data-' + pk.k + ']'));
 }
@@ -2163,6 +2197,7 @@ function syncDecor(S, sk) {
       const lb = refugeLabel('La source'); lb.position.set(0, 2.6, 0); const lg = new T.Group(); lg.add(lb); add(lg, sx, sz, 0); }
     const w = workXZ(), vp = [HW + 10, HH + 8];
     add(treeRefuge(), vp[0], vp[1], 0, { t: 'deco', k: 'refuge', r: 'veilleurs' });
+    if (S.yali) { let ip = [hq[0] + 4.2, hq[1] - 3.4], bv = 1e9; for (let a = 0; a < 24; a++) { const x = hq[0] + Math.cos(a * .2618) * 5, z = hq[1] + Math.sin(a * .2618) * 5, hs = [hAt(x, z), hAt(x + 1.3, z), hAt(x - 1.3, z), hAt(x, z + 1.3), hAt(x, z - 1.3), hAt(x + 3, z + 3)], v = Math.max(...hs) - Math.min(...hs); if (v < bv && Math.abs(x) < HW + 14 && Math.abs(z) < HH + 14) { bv = v; ip = [x, z]; } } deco.indira = ip; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Indira'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, ip[0], ip[1], 0, { t: 'deco', k: 'indira' }); } else deco.indira = null;
     deco.ref = { gardiens: [w[0] - 1.2, w[1] - 1.5], semeurs: V.atelierXZ(), myceliens: [hq[0], hq[1]], veilleurs: vp };
     [['gardiens', 'Gardiens du Noyau', 5.4], ['semeurs', 'Semeurs', 4.6], ['myceliens', 'Mycéliens', 4.6], ['veilleurs', 'Veilleurs du Vivant', 9.8]].forEach(([k, n, hh]) => { const q = deco.ref[k], lb = refugeLabel(n); lb.position.set(0, hh, 0); const lg = new T.Group(); lg.add(lb); add(lg, q[0], q[1], 0); });
   }
@@ -2525,7 +2560,7 @@ function scArrive(obj, dt) {
 }
 let fieldBusy = false;
 V.spos = () => sheep.map(o => [o.m.position.x, o.m.position.z, o.m.userData.sk ? o.m.userData.sk.cur : null]);
-V.gk = () => deco.ginkgo || null; V.dpos = () => dogM ? [dogM.position.x, dogM.position.z, dogM.visible] : null; V.fieldBusy = () => fieldBusy; V.wpos = () => wilds[0] && wilds[0].g.visible ? [wilds[0].g.position.x, wilds[0].g.position.z, wilds[0].st, +wilds[0].g.userData.v.toFixed(2), wilds[0].g.userData.sk && wilds[0].g.userData.sk.cur] : null; V.solarPos = () => solarO && solarO.visible ? [solarO.position.x, solarO.position.z] : null; V.dbg = () => gardener ? [!!gardener.userData.sc, gardener.userData.scyT, gardener.userData.scy && gardener.userData.scy.visible, gardener.visible, fieldBusy] : null; V.chimPos = () => deco.chim ? [deco.chim.x, deco.chim.z] : null; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.gy = () => [gY.st, gardener === gY.g, gY.g ? gY.g.userData.cur : null, gardener ? gardener.position.x : 0, gardener ? gardener.position.z : 0]; V.cam = cam;
+V.gk = () => deco.ginkgo || null; V.indiraPos = () => deco.indira || null; V.dpos = () => dogM ? [dogM.position.x, dogM.position.z, dogM.visible] : null; V.fieldBusy = () => fieldBusy; V.wpos = () => wilds[0] && wilds[0].g.visible ? [wilds[0].g.position.x, wilds[0].g.position.z, wilds[0].st, +wilds[0].g.userData.v.toFixed(2), wilds[0].g.userData.sk && wilds[0].g.userData.sk.cur] : null; V.solarPos = () => solarO && solarO.visible ? [solarO.position.x, solarO.position.z] : null; V.dbg = () => gardener ? [!!gardener.userData.sc, gardener.userData.scyT, gardener.userData.scy && gardener.userData.scy.visible, gardener.visible, fieldBusy] : null; V.chimPos = () => deco.chim ? [deco.chim.x, deco.chim.z] : null; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.gy = () => [gY.st, gardener === gY.g, gY.g ? gY.g.userData.cur : null, gardener ? gardener.position.x : 0, gardener ? gardener.position.z : 0]; V.cam = cam;
 V.hlSpot = id => { focusSp = id == null ? null : { id, t: performance.now(), keep: true }; };
 V.fieldRun = function (kind, ks, step, done) {
   if (fieldBusy || !gardener || !deco.zone) { ks.forEach(step); done && done(); return; }
@@ -2659,7 +2694,7 @@ function frame() {
   if (deco.chim) { }
   if (trans) { const k = Math.min(1, (now - trans.t0) / 1.5), e = k * k * (3 - 2 * k); curS = lerpSeason(trans.a, trans.b, e); setColors(curS); paintTerrain(); gradientSky(); if (k >= 1) { curS = trans.b; trans = null; } }
   mists.forEach(m => { m.position.x += dt * m.userData.sp; if (m.position.x > 40) m.position.x = -40; });
-  if (V.inForest) updForest(dt, t); const ag = A.agents; yaliSwap(A.S()); moveChar(gardener, ag.g, dt, t, 'g'); { const ic = gardener.userData.icon; if (ic) { const gu = gardener.userData, busy = window.__gBusy && window.__gBusy(); ic.visible = gardener.visible && !busy && !(A.ui().mode) && !(A.ui().tool && A.ui().tool !== 'select');
+  if (V.inForest) updForest(dt, t); const ag = A.agents; yaliSwap(A.S()); indiraTick(dt, t); moveChar(gardener, ag.g, dt, t, 'g'); { const ic = gardener.userData.icon; if (ic) { const gu = gardener.userData, busy = window.__gBusy && window.__gBusy(); ic.visible = gardener.visible && !busy && !(A.ui().mode) && !(A.ui().tool && A.ui().tool !== 'select');
     ic.position.set(0, (gardener.userData.ball ? 2.8 : 3.0) + Math.sin(t * 2.6) * .12, 0); const ws = gardener.getWorldScale(new T.Vector3()).x || 1; { const wp = gardener.getWorldPosition(new T.Vector3()); wp.y += 3; const dc = wp.distanceTo(camera.position), sz = Math.min(2.3, dc * .12); ic.scale.set(sz / ws, sz / ws, 1); if (dc < 2.5) ic.visible = false; } } } moveChar(dogM, ag.d, dt, t, 'd'); updSheep(dt, t); [['f0', 'f0'], ['f1', 'f2']].forEach(([k, ak]) => { const q = ag[ak] || ag[k]; if (q) moveChar(fam[k], q, dt, t, 'f'); });
   for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; if (f.life <= 0) { gAmb.remove(f.m); fx.splice(i, 1); continue; } f.v.y -= 9 * (f.g == null ? 1 : f.g) * dt; f.m.position.addScaledVector(f.v, dt); if (f.s) { f.m.rotation.x += f.s * dt; f.m.rotation.z += f.s * .7 * dt; } if (f.life < .25) f.m.scale.multiplyScalar(Math.max(.2, 1 - dt * 5)); }
   fauna(t); critters(t, dt); slugTick(t); wildTick(t, dt); henTick(t, dt); smokeTick(dt);

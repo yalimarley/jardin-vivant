@@ -95,3 +95,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Fiche du personnage : portrait rendu depuis le vrai modèle du Gardien (icône d'action masquée pendant le rendu), fiche simplifiée en pastilles (peuple, traditions ✔/○, savoir-faire), actions du jardinier repliées.
 - Pergola : échelle ×2,1 pour atteindre la hauteur de la serre.
 - Arrondi de l'XP dans la fiche (déjà sur main, non publié).
+
+## v226 (branche indira) : Indira, la sage des sols (Mycéliens)
+- Nouveau personnage Tripo « Dame champignon » (fourni par Yali, sans squelette) : squelette et animations du Gardien transférés (squelette adapté à ses proportions, poids de peau par segments d'os, texture réduite à 1024 px) → `src/chars/indira.glb` (3,8 Mo), embarqué en base64 (placeholder `__INDIRA_GLB__`), chargé à la demande.
+- Parties Yali : Indira se tient près de la maison (refuge des Mycéliens), repos + salut périodique, se tourne vers le jardinier ; toucher → fiche (portrait rendu depuis le modèle, rôle, conseil). Premier membre des Mycéliens (remplace le nom provisoire « Ysée »).

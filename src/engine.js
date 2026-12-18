@@ -1096,6 +1096,7 @@ function make(P) {
       if (ps === 'ruine') T.push({ id: 'puits', prio: 0, icon: 'drop', label: 'Réhabiliter le puits', sub: 'Un vieux puits abandonné : une journée de travail, puis il se remplit de nouveau', act: { type: 'puits' } });
       const nl = litterLeft(s); if (nl > 0) T.push({ id: 'dechets', prio: 1, icon: 'basket', label: 'Ramasser les déchets du terrain (' + nl + ')', sub: 'Bouteilles, sacs, bidons en plastique : à recycler en pots', act: { type: 'dechets' } });
       if ((s.dechets || 0) >= 2) T.push({ id: 'recycle', prio: 1, icon: 'pot', label: 'Transformer les déchets en pots', sub: '2 déchets = 1 godet pour semer', act: { type: 'recycle' } });
+      if (!s.noyauOffert && succession(s) >= .3 && seedNoyau(s) == null) { const np = P.find(p => p.strate === 'Arbre' && seedKind(p) === 'noyau'); if (np) { s.seeds = s.seeds || {}; s.seeds[np.id] = (s.seeds[np.id] || 0) + 1; s.noyauOffert = true; log(s, 'good', 'En retournant la terre au nord, tu trouves un noyau d’arbre : de quoi tenter une première trogne.'); } }
       const fr = s.trees.map((t, k) => treeSown(s, k) ? -1 : k).filter(k => k >= 0);
       if (fr.length && seedNoyau(s) != null && succession(s) >= .3) T.push({ id: 'trogne-sow', prio: 2, icon: 'leaf', label: 'Semer un noyau d’arbre trogne', sub: 'Au nord du terrain : il faudra patienter avant de le tailler', act: { type: 'trogne-sow', cells: [fr[0]] } });
     }

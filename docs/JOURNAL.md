@@ -81,3 +81,4 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Forêt du fond et pelouses du nord poussent avec la succession ; glanage (sauv/champ) dès .5.
 - Puits cliquable (modale « Le puits », c'est là qu'on arrose) ; texte de la source corrigé (elle alimente le puits).
 - Portail/bouton « Forêt » masqués en parties Yali (remplaçant à décider avec Yali).
+- Même branche, 2e série : puits abandonné à réhabiliter (tâche, 1 jour ; la source ne remplit le puits qu'ensuite), 36 déchets plastique à ramasser puis recycler en godets (2 déchets = 1 godet), sol craquelé (calque qui s'efface avec la succession), trognes : aucune au départ, on sème un noyau à partir de succession .3, 10 jours de pousse avant taille.

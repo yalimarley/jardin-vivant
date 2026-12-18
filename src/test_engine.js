@@ -387,7 +387,19 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   const pc = G.P.find(p => p.id < 51 && G.sowable(p, G.dateOf(s.day).m) && p.strate !== 'Arbre' && p.strate !== 'Grimpante');
   for (let i = 0; i < 40; i++) { s.cards[pc.id] = 1; const ci = s.grid.findIndex((c, k) => !c && G.isActive(s, k)); if (ci < 0) break; G.plant(s, ci, pc.id); }
   ok(G.succession(s) > .5, 'succession : monte quand on plante (' + G.succession(s).toFixed(2) + ')');
-  s.tank = 0; const t0 = s.tank; if (G.nextDay) { G.nextDay(s); ok(s.tank > t0, 'source : alimente la réserve chaque jour (' + s.tank + ')'); }
+  ok(G.puitsState(s) === 'ruine', 'puits : abandonné au départ');
+  ok(G.buildTasks(s).all.some(x => x.id === 'puits'), 'puits : mission « Réhabiliter le puits » proposée');
+  s.tank = 0; G.nextDay(s); ok(s.tank === 0 || s.tank < 60 && !s.puitsOk && s.tank <= 0 + 100, 'source : sans puits, pas de remplissage par la source (' + s.tank + ')');
+  ok(G.runTask(s, G.buildTasks(s).all.find(x => x.id === 'puits')).r.ok && G.puitsState(s) === 'travaux', 'puits : travaux lancés');
+  G.nextDay(s); ok(G.puitsState(s) === 'ok', 'puits : réhabilité après une journée');
+  s.tank = 0; const t0 = s.tank; G.nextDay(s); ok(s.tank > t0, 'source : alimente la réserve chaque jour (' + s.tank + ')');
+  ok(G.litterLeft(s) === 36 && G.buildTasks(s).all.some(x => x.id === 'dechets'), 'déchets : 36 à ramasser');
+  ok(G.takeLitter(s, 3) && !G.takeLitter(s, 3) && s.dechets === 1, 'déchets : ramassage unitaire');
+  G.runTask(s, G.buildTasks(s).all.find(x => x.id === 'dechets')); ok(G.litterLeft(s) === 0 && s.dechets === 36, 'déchets : tout ramassé');
+  const g0 = s.mats.godet || 0; G.runTask(s, G.buildTasks(s).all.find(x => x.id === 'recycle')); ok((s.mats.godet || 0) === g0 + 18 && !(s.dechets > 0), 'déchets : 2 déchets = 1 godet');
+  ok(!G.treeSown(s, 0), 'trognes : rien au départ');
+  const nk = G.P.find(p => G.seedKind(p) === 'noyau'); s.seeds = s.seeds || {}; s.seeds[nk.id] = 1; ok(G.sowTrogne(s, 0) && G.treeSown(s, 0) && !G.treeGrown(s, 0), 'trognes : on sème un noyau, ça pousse');
+  ok(!G.formTrogne(s, 0), 'trognes : pas de taille avant la pousse'); s.day += 11; ok(G.treeGrown(s, 0), 'trognes : poussé après 10 jours');
 }
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);

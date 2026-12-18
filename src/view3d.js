@@ -694,7 +694,28 @@ function forageDecor(kind) {
   else { [[0, 0], [.55, .2], [-.5, .35], [.1, -.55], [-.45, -.4], [.6, -.45]].forEach((q, i) => { const c = new T.Group(); c.add(mesh(new T.ConeGeometry(.16, .55, 5), L(0x5a9a3a), 0, .27, 0)); c.add(mesh(new T.SphereGeometry(.09, 6, 5), L([0xf5d83a, 0xf5f0e6, 0xe86a9a][i % 3]), 0, .62, 0)); c.position.set(q[0], 0, q[1]); g.add(c); }); }
   return g;
 }
-function puits() { const g = new T.Group(); g.add(dcMesh('puits', dcHouseMat)); return g; }
+function puits(state) {
+  const g = new T.Group();
+  if (!state || state === 'ok') { g.add(dcMesh('puits', dcHouseMat)); return g; }
+  /* vieux puits abandonné : pierres ternes, ronces, seau cassé ; en travaux : planches et pierres en tas */
+  const m = dcMesh('puits', new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, color: 0x8a8472 })); m.rotation.z = .05; m.rotation.x = -.04; g.add(m);
+  const r = rngMaker(77);
+  for (let i = 0; i < 9; i++) { const a = r() * 6.28, d = .9 + r() * .9, b = mesh(geo.ico(.2 + r() * .25, 0), L(i % 3 ? 0x5c7a34 : 0x8d7a3c), Math.cos(a) * d, .16, Math.sin(a) * d); b.scale.y = .8 + r() * .8; g.add(b); }
+  for (let i = 0; i < 4; i++) { const a = i * 1.7 + .4, s = mesh(geo.ico(.22, 0), L(0x8b8576), Math.cos(a) * 1.5, .12, Math.sin(a) * 1.5); s.scale.set(1.2, .6, 1); g.add(s); }
+  const bk = mesh(geo.cyl(.14, .11, .22, 8), L(0x6b6f73), .9, .12, .7); bk.rotation.z = 1.2; g.add(bk);
+  if (state === 'travaux') for (let i = 0; i < 3; i++) { const pl = mesh(new T.BoxGeometry(1.4, .06, .2), L(0xb88d5a), -1.0, .1 + i * .07, .2 - i * .2); pl.rotation.y = .3 * i; g.add(pl); }
+  return g;
+}
+/* déchets plastique éparpillés sur la terre dévastée (parties Yali) */
+function litterPiece(i) {
+  const r = rngMaker(900 + i * 13), g = new T.Group(), k = i % 5;
+  if (k === 0) { const b = mesh(geo.cyl(.07, .07, .3, 8), L(r() < .5 ? 0x9fd3e6 : 0xd9e9ee), 0, .08, 0); b.rotation.z = 1.5; g.add(b); const c = mesh(geo.cyl(.03, .03, .06, 6), L(0x2f7fc8), .17, .08, 0); c.rotation.z = 1.5; g.add(c); }
+  else if (k === 1) { const bg = mesh(new T.PlaneGeometry(.38, .3), new T.MeshLambertMaterial({ color: r() < .5 ? 0xf3f3f0 : 0xe7c24a, side: T.DoubleSide }), 0, .03, 0); bg.rotation.x = -Math.PI / 2; bg.rotation.z = r() * 6; g.add(bg); }
+  else if (k === 2) { const b = mesh(geo.cyl(.16, .12, .22, 9), L(r() < .5 ? 0xd9523a : 0x3d78c4), 0, .11, 0); b.rotation.z = r() < .5 ? 0 : 1.3; g.add(b); }
+  else if (k === 3) { const b = mesh(new T.BoxGeometry(.34, .16, .22), L(0x3c8a8f), 0, .08, 0); b.rotation.y = r() * 3; g.add(b); }
+  else { const b = mesh(geo.cyl(.09, .09, .2, 7), L(0xc9ccd0), 0, .1, 0); b.rotation.z = 1.4; b.rotation.y = r() * 3; g.add(b); const c = mesh(geo.cyl(.1, .1, .02, 7), L(0xa0a4a8), .1, .1, 0); c.rotation.z = 1.4; g.add(c); }
+  g.rotation.y = r() * 6.28; return g;
+}
 function borderTree(t, ready) {
   const g = new T.Group(), SEA = { winter: 0xb9a58c, autumn: 0xffb870, spring: 0xdcffc4 };
   if (t && t.formed) {
@@ -1532,6 +1553,29 @@ function shapeTerrain() {
 const cDry = new T.Color(0xc9b25a), cSoilW = new T.Color(0x8a7a62), cFrostW = new T.Color(0xf4f8fb);
 function gnoise(x, z) { return Math.sin(x * .31 + Math.sin(z * .23) * 2) * .5 + Math.sin(z * .37 - x * .17 + 1.7) * .35 + Math.sin((x + z) * .13 + Math.sin(x * .09) * 3) * .4; }
 const cBareY = new T.Color(0xb8a27e); let succB = 0;
+/* sol craquelé des terres dévastées : calque transparent posé sur le terrain, qui s'efface avec le retour de la vie */
+let crackMesh = null;
+function crackTex() {
+  const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), im = x.createImageData(N, N), r = rngMaker(31), P = [];
+  for (let i = 0; i < 40; i++) P.push([r() * N, r() * N]);
+  for (let y = 0; y < N; y++) for (let xx = 0; xx < N; xx++) {
+    let d1 = 1e9, d2 = 1e9, c1 = 0;
+    for (let i = 0; i < 40; i++) for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) { const dx = P[i][0] + ox * N - xx, dy = P[i][1] + oy * N - y, d = dx * dx + dy * dy; if (d < d1) { d2 = d1; d1 = d; c1 = i; } else if (d < d2) d2 = d; }
+    const e = Math.sqrt(d2) - Math.sqrt(d1), o = (y * N + xx) * 4;
+    if (e < 1.1) { im.data[o] = 42; im.data[o + 1] = 30; im.data[o + 2] = 20; im.data[o + 3] = 170 * (1 - e / 1.1); }
+    else { const t = (c1 * 37 % 17) / 17; im.data[o] = 150 + t * 40; im.data[o + 1] = 125 + t * 30; im.data[o + 2] = 90 + t * 20; im.data[o + 3] = 40 + t * 25; }
+  }
+  x.putImageData(im, 0, 0); const tx = new T.CanvasTexture(c); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(24, 24); tx.anisotropy = 4; return tx;
+}
+function crackUpdate(nb) {
+  if (nb <= 0) { if (crackMesh) crackMesh.visible = false; return; }
+  if (!crackMesh) {
+    const W = 130, g = new T.PlaneGeometry(W, W, 52, 52); g.rotateX(-Math.PI / 2); const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, hAt(p.getX(i), p.getZ(i)) + .07); g.computeVertexNormals();
+    crackMesh = new T.Mesh(g, new T.MeshLambertMaterial({ map: crackTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); crackMesh.renderOrder = 1; scene.add(crackMesh);
+  }
+  crackMesh.visible = true; crackMesh.material.opacity = Math.min(.8, nb * .9);
+}
 function paintTerrain() {
   const p = tg.attributes.position, col = tg.attributes.color, S = curS; cA.setHex(S.gA); cB.setHex(S.gB);
   for (let i = 0; i < p.count; i++) {
@@ -1645,6 +1689,7 @@ function tap(cx, cy) {
   else if (pk.t === 'deco' && pk.k === 'parcel') A.openParcel();
   else if (pk.t === 'deco' && pk.k === 'source') A.openSource();
   else if (pk.t === 'deco' && pk.k === 'puits') A.openPuits();
+  else if (pk.t === 'deco' && pk.k === 'dechet') A.takeLitter(pk.i);
   else if (pk.t === 'wild') A.scare(pk.i);
   else if (pk.t === 'deco') fire(svg.querySelector('[data-' + pk.k + ']'));
 }
@@ -2070,7 +2115,7 @@ function workXZ() { const h = habHP(); return [h[0] + 2.2, h[1] + 11.5]; }
 function hab() { const h = habHP(); return [h[0] - 9, h[0] + 9, h[1] - 6.5, h[1] + 19.5]; }
 function ypos(k, dx, dz) { const N = A.walk().N, n = N['y' + k]; if (!n) return null; const q = cr2xz(n.c, n.r); return [q[0] + (dx || 0), q[1] + (dz || 0)]; }
 function syncDecor(S, sk) {
-  const tr = S.trees.map((t, k) => t.formed ? (A.G.treeReady(S, k) ? 2 : 1) : 0).join('')+season, lw = [0, 1, 2, 3, 4, 5, 6, 7].map(k => A.G.grassStage(S, k)).join('');
+  const tr = S.trees.map((t, k) => t.formed ? (A.G.treeReady(S, k) ? 2 : 1) : 0).join('') + season + (S.yali ? 'Y' + A.G.puitsState(S) + (S.litterTaken || []).length + S.trees.map((t, k) => A.G.treeSown(S, k) ? Math.round(A.G.treeGrowth(S, k) * 5) : 'x').join('') : ''), lw = [0, 1, 2, 3, 4, 5, 6, 7].map(k => A.G.grassStage(S, k)).join('');
   const sg = [COLS, ROWS, S.cuves | 0, S.poulailler ? 1 : 0, S.atelier ? 1 : 0, Math.round(S.tank / S.tankMax * 8), Math.round(Math.min(1, (S.waste || 0) / 6) * 6), Math.min(4, Math.floor((S.wood || 0) / 6)), tr, lw, sk, A.walk().N.y0 ? 1 : 0, (S.graze && S.graze.moutons) ? 1 : 0, (S.graze && S.graze.oies) ? 1 : 0, S.solar ? 1 : 0, S.yali ? 1 : 0, S.parcel ? 1 : 0, S.yali ? Math.round(A.G.succession(S) * 10) : 0, (S.meadow || []).map(m => m ? Math.round(m.fl * 4) : 0).join('')].join('|');
   if (sg === sigDec) return; sigDec = sg;
   while (gDecor.children.length) gDecor.remove(gDecor.children[0]); pickRoots.length = 0; pickRoots.push(gBeds, gDecor, terrain, gGG); rng = rngMaker(4242);
@@ -2082,7 +2127,8 @@ function syncDecor(S, sk) {
     const sj = serreJ(); sj.scale.setScalar(1.22); add(sj, wp[0] - 1.2, wp[1] - 1.5, .6, { t: 'deco', k: 'serre' }); deco.serre = [wp[0] - 1.2, wp[1] - 1.5]; }
   const bp = ypos(4, 0, 1.4) || [-HW - 3, -HH + 3], lvl = S.tank / S.tankMax; add(barrel(lvl), bp[0], bp[1]);
   for (let k = 0; k < Math.max(0, S.cuves || 0) && k < 3; k++) add(barrel(lvl), bp[0] + 1.1 * (k + 1), bp[1] + .3 * (k % 2 ? -1 : 1));
-  add(puits(), hp[0] + 3.2, hp[1] + 5.2, 0, S.yali ? { t: 'deco', k: 'puits' } : undefined);
+  add(puits(S.yali ? A.G.puitsState(S) : 'ok'), hp[0] + 3.2, hp[1] + 5.2, 0, S.yali ? { t: 'deco', k: 'puits' } : undefined);
+  if (S.yali) { const lr = rngMaker(555), tk = S.litterTaken || []; for (let i = 0; i < A.G.LITTER_N; i++) { const x = (lr() - .5) * (HW * 2 + 18), z = (lr() - .5) * (HH * 2 + 20) + 2; if (tk.includes(i)) continue; const lp = litterPiece(i); lp.scale.setScalar(2.2); add(lp, x, z, 0, { t: 'deco', k: 'dechet', i }); } }
   const cp = ypos(3, -1.6, -1.6) || [-HW - 5, -HH + 5]; add(composter(Math.min(1, (S.waste || 0) / 6)), cp[0], cp[1], .5, { t: 'deco', k: 'compost' });
   if (S.poulailler && !S.grid.some(c => c && c.furn === 'poulailler')) add(poulailler(), HW + 3.4, -HH * .2, -Math.PI / 2 + .2, { t: 'deco', k: 'poulailler' });
   V.yaliMode = !!S.yali; if (S.atelier || S.yali) { const w = V.atelierXZ(); add(atelier(), w[0], w[1], .6, S.atelier ? { t: 'deco', k: 'atelier' } : { t: 'deco', k: 'refuge', r: 'semeurs' }); }
@@ -2104,7 +2150,7 @@ function syncDecor(S, sk) {
     deco.ref = { gardiens: [w[0] - 1.2, w[1] - 1.5], semeurs: V.atelierXZ(), myceliens: [hq[0], hq[1]], veilleurs: vp };
     [['gardiens', 'Gardiens du Noyau', 5.4], ['semeurs', 'Semeurs', 4.6], ['myceliens', 'Mycéliens', 4.6], ['veilleurs', 'Veilleurs du Vivant', 9.8]].forEach(([k, n, hh]) => { const q = deco.ref[k], lb = refugeLabel(n); lb.position.set(0, hh, 0); const lg = new T.Group(); lg.add(lb); add(lg, q[0], q[1], 0); });
   }
-  S.trees.forEach((t, k) => { const x = -HW + 1 + (HW * 2 + 10) * (k / 7), z = -HH - 3.4 - (k % 2) * 3.2; add(borderTree(t, A.G.treeReady(S, k)), x, z, k * 1.7, { t: 'tree', k }); });
+  S.trees.forEach((t, k) => { if (S.yali && !A.G.treeSown(S, k)) return; const x = -HW + 1 + (HW * 2 + 10) * (k / 7), z = -HH - 3.4 - (k % 2) * 3.2; const bt = borderTree(t, A.G.treeReady(S, k)); if (S.yali && A.G.treeGrowth(S, k) < 1) bt.scale.setScalar(.12 + .88 * A.G.treeGrowth(S, k)); add(bt, x, z, k * 1.7, { t: 'tree', k }); });
   const nLawnY = S.yali ? (A.G.succession(S) < .3 ? 0 : Math.min(8, Math.floor((A.G.succession(S) - .3) / .08) + 1)) : 8;
   for (let k = 0; k < 8; k++) { if (k >= nLawnY) continue; const ready = A.G.grassStage(S, k), bw = (2 * HW + 6) / 4, bd = 3.6, x = -HW - 3 + bw * (k % 4 + .5), z = -HH - 1.6 - bd * (Math.floor(k / 4) + .5); const mdw = S.meadow && S.meadow[k], lp = lawnPatch(ready, k, bw + .05, bd + .05, mdw ? Math.min(1, mdw.fl) : null); add(lp, x, z, 0, { t: 'lawn', k }); deco['L' + k] = [x, z]; deco['T' + k] = [-HW + 2 + (HW * 2 + 8) * (k / 4), -HH - 4 - (k % 2) * 1.5]; }
   { const bw = (2 * HW + 6) / 4, x0 = -HW - 3, x1 = x0 + bw * 4, z0 = -HH - 1.6, z1 = z0 - 3.6 * 2;
@@ -2273,7 +2319,7 @@ let first = true, lastHour = -1, frostPrev = -1, sigAll = '';
 function sync() {
   if (!A || !V.on || !R) return;
   const S = A.S(), d = A.dims(); const ncols = d[0], nrows = d[1];
-  { const nb = S.yali ? Math.round((1 - A.G.succession(S)) * 10) / 10 : 0; if (nb !== succB) { succB = nb; if (tg) paintTerrain(); } }
+  { const nb = S.yali ? Math.round((1 - A.G.succession(S)) * 10) / 10 : 0; if (nb !== succB) { succB = nb; if (tg) paintTerrain(); crackUpdate(nb); } }
   { const ts = S.yali ? Math.round(A.G.succession(S) * 20) / 20 : 1; if (ts !== treeSucc) { treeSucc = ts; if (SC.grp) treesPlace(); } }
   if (!S.spots) { if (S.grid.some(c => c)) A.G.adoptLegacy(S); else S.spots = []; }
   const m = A.G.dateOf(S.day).m, sk = seasonKey(m);

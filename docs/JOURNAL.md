@@ -4,6 +4,18 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-19 (Paillage et compost par les Mycéliens) — Claude (Sonnet 5.5) — branche `peuples-actions2`
+
+**Fait (mode peuples seulement)**
+- La course d’un peuple est généralisée (`errandStep`, `V.errand`) : Zuri (Semeurs) pour planter, **Indira (Mycéliens) pour pailler et composter**. Elle court à la parcelle, joue « dig », rentre. Jusqu’à 6 parcelles du même geste en une course ; l’effet s’applique à la fin de la course.
+- `ui.js` : tâches confiées (`DT`) qui remplacent la marche du jardinier pour `mulch` et `compost` ; prises en compte dans l’occupation du jardinier, les cellules déjà prévues et `flushTasks`. Repli sur l’ancien jardinier si Indira n’est pas disponible.
+- Récolter, arroser, tailler, soigner : restent faits par le jardinier, qui est le personnage de Yali, des Gardiens du Noyau.
+
+**Pas fait** : « observer » (Veilleurs) — ce sont des mini-activités (piège photo, mangeoire…) sans parcelle ni course, à voir avec Yali ; trajets qui évitent les obstacles.
+**Vérifié** : syntaxe, build, tests moteur ; simulation Chrome d’un paillage : Indira court vers la parcelle.
+**Non vérifié** : geste de jour, effet final (paillage consommé) de bout en bout, mobile.
+**Push / publication / Supabase** : aucun, branche locale seulement.
+
 ## 2026-12-19 (Prototype : chaque action appelle son peuple) — Claude (Sonnet 5.5) — branche `peuples-actions`
 
 **Idée de Yali** : chaque action est faite par le peuple concerné — planter une guilde : Semeurs ; pailler : Mycéliens ; observer le vivant : Veilleurs ; récolter noyaux et fruits : Gardiens du Noyau. Choix confirmés : observer = Veilleurs ; le personnage se déplace et fait le geste ; on commence par un prototype avec Zuri sur la plantation.

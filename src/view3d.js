@@ -897,10 +897,15 @@ function indiraLoad() {
 }
 function indiraPlay(n) { const a = gI.acts && gI.acts[n]; if (!a || gI.cur === n) return; const p = gI.cur && gI.acts[gI.cur]; a.reset().play(); if (p) a.crossFadeFrom(p, .4, false); gI.cur = n; }
 function indiraTick(dt, t) {
-  const S = A.S(); if (!S || !S.yali || !deco.indira) { if (gI.g) gI.g.visible = false; return; }
-  indiraLoad(); if (!gI.g) return; const g = gI.g; g.visible = true; g.position.set(deco.indira[0], hAt(deco.indira[0], deco.indira[1]), deco.indira[1]);
-  const gp = gardener ? gardener.position : null; if (gp) { const dx = gp.x - g.position.x, dz = gp.z - g.position.z; if (dx * dx + dz * dz < 900) g.rotation.y = Math.atan2(dx, dz); }
-  gI.t += dt; const w = Math.floor(gI.t / 9) % 5 === 4; indiraPlay(w ? 'wave_goodbye_02' : 'idle'); gI.mix.update(Math.min(dt, .1));
+  const S = A.S(); if (!S || !S.yali || !deco.indira) { if (gI.g) gI.g.visible = false; gI.er = null; return; }
+  indiraLoad(); if (!gI.g) return; const g = gI.g; g.visible = true;
+  const er = errandStep(gI, deco.indira, dt, indiraPlay), px = er ? er[0] : deco.indira[0], pz = er ? er[1] : deco.indira[1];
+  g.position.set(px, hAt(px, pz), pz);
+  if (!er) {
+    const gp = gardener ? gardener.position : null; if (gp) { const dx = gp.x - g.position.x, dz = gp.z - g.position.z; if (dx * dx + dz * dz < 900) g.rotation.y = Math.atan2(dx, dz); }
+    gI.t += dt; const w = Math.floor(gI.t / 9) % 5 === 4; indiraPlay(w ? 'wave_goodbye_02' : 'idle');
+  }
+  gI.mix.update(Math.min(dt, .1));
 }
 /* Zuri, la bâtisseuse de forêts nourricières (peuple des Semeurs) : personnage Tripo, même squelette et animations que le Gardien */
 const GLB_Z = '/*__ZURI_GLB__*/';
@@ -916,20 +921,22 @@ function zuriLoad() {
       gZ.g = g; gZ.mix = mix; gZ.acts = acts; g.visible = false; gChars.add(g); gZ.st = 2; }, () => { gZ.st = 3; }); }).catch(() => { gZ.st = 3; }); } catch (e) { gZ.st = 3; }
 }
 function zuriPlay(n) { const a = gZ.acts && gZ.acts[n]; if (!a || gZ.cur === n) return; const p = gZ.cur && gZ.acts[gZ.cur]; a.reset().play(); if (p) a.crossFadeFrom(p, .4, false); gZ.cur = n; }
+/* Course d’un peuple : le personnage quitte son refuge, va à la parcelle, joue son geste puis rentre. Renvoie la position [x, z] pendant la course, sinon null. */
+function errandStep(o, home, dt, play) {
+  const e = o.er; if (!e) return null; const g = o.g;
+  const tg = e.ph === 'back' ? { x: home[0], z: home[1] } : e.q[e.i], dx = tg.x - e.x, dz = tg.z - e.z, d = Math.hypot(dx, dz);
+  if (e.ph !== 'work') {
+    if (d < .15) { if (e.ph === 'back') { o.er = null; return null; } e.ph = 'work'; e.w = 0; }
+    else { const s = Math.min(d, 5.2 * dt); e.x += dx / d * s; e.z += dz / d * s; g.rotation.y = Math.atan2(dx, dz); play('run'); }
+  } else { e.w += dt; g.rotation.y = Math.atan2(tg.fx - e.x, tg.fz - e.z); play(e.k === 'plant' ? 'plantes un arbre' : 'dig'); if (e.w > e.wt) { e.i++; e.ph = e.i >= e.q.length ? 'back' : 'go'; } }
+  return o.er ? [e.x, e.z] : null;
+}
 function zuriTick(dt, t) {
   const S = A.S(); if (!S || !S.yali || !deco.zuri) { if (gZ.g) gZ.g.visible = false; gZ.er = null; return; }
-  zuriLoad(); if (!gZ.g) return; const g = gZ.g; g.visible = true; let px = deco.zuri[0], pz = deco.zuri[1];
-  const e = gZ.er;
-  if (e) { /* course : Zuri quitte l’atelier, va à la parcelle, joue son geste puis rentre */
-    const tg = e.ph === 'back' ? { x: deco.zuri[0], z: deco.zuri[1] } : e.q[e.i], dx = tg.x - e.x, dz = tg.z - e.z, d = Math.hypot(dx, dz);
-    if (e.ph !== 'work') {
-      if (d < .15) { if (e.ph === 'back') gZ.er = null; else { e.ph = 'work'; e.w = 0; } }
-      else { const s = Math.min(d, 5.2 * dt); e.x += dx / d * s; e.z += dz / d * s; g.rotation.y = Math.atan2(dx, dz); zuriPlay('run'); }
-    } else { e.w += dt; g.rotation.y = Math.atan2(tg.fx - e.x, tg.fz - e.z); zuriPlay(e.k === 'dig' ? 'dig' : 'plantes un arbre'); if (e.w > e.wt) { e.i++; e.ph = e.i >= e.q.length ? 'back' : 'go'; } }
-    if (gZ.er) { px = e.x; pz = e.z; }
-  }
+  zuriLoad(); if (!gZ.g) return; const g = gZ.g; g.visible = true;
+  const er = errandStep(gZ, deco.zuri, dt, zuriPlay), px = er ? er[0] : deco.zuri[0], pz = er ? er[1] : deco.zuri[1];
   g.position.set(px, hAt(px, pz), pz);
-  if (!gZ.er) {
+  if (!er) {
     const gp = gardener ? gardener.position : null; if (gp) { const dx = gp.x - g.position.x, dz = gp.z - g.position.z; if (dx * dx + dz * dz < 900) g.rotation.y = Math.atan2(dx, dz); }
     gZ.t += dt; const w = Math.floor(gZ.t / 9) % 5 === 4; zuriPlay(w ? 'wave_goodbye_02' : 'idle');
   }
@@ -937,12 +944,12 @@ function zuriTick(dt, t) {
 }
 /* Course d’un peuple : le personnage du peuple va faire l’action lui-même. Renvoie la durée estimée (s) ou 0 s’il n’est pas disponible (l’ancien jardinier prend alors le relais). */
 V.errand = function (peuple, cells, kind) {
-  const S = A.S(); if (peuple !== 'semeurs' || !S || !S.yali || !deco.zuri || !gZ.g || gZ.st !== 2 || !deco.zone) return 0;
-  const home = deco.zuri, e = gZ.er, sx = e ? e.x : home[0], sz = e ? e.z : home[1], WT = 2.4, q = [];
+  const S = A.S(), P = { semeurs: [gZ, deco.zuri], myceliens: [gI, deco.indira] }[peuple]; if (!P || !S || !S.yali || !P[1] || !P[0].g || P[0].st !== 2 || !deco.zone) return 0;
+  const o = P[0], home = P[1], e = o.er, sx = e ? e.x : home[0], sz = e ? e.z : home[1], WT = 2.4, q = [];
   let lx = sx, lz = sz, len = 0;
   cells.forEach(i => { const c = cellXZ(i); if (!c) return; const dx = lx - c[0], dz = lz - c[1], d = Math.hypot(dx, dz) || 1, st = { x: c[0] + dx / d * .9, z: c[1] + dz / d * .9, fx: c[0], fz: c[1] }; len += Math.hypot(st.x - lx, st.z - lz); lx = st.x; lz = st.z; q.push(st); });
   if (!q.length) return 0;
-  gZ.er = { x: sx, z: sz, q, i: 0, ph: 'go', w: 0, wt: WT, k: kind === 'dig' ? 'dig' : 'plant' };
+  o.er = { x: sx, z: sz, q, i: 0, ph: 'go', w: 0, wt: WT, k: kind };
   return len / 5.2 + q.length * WT + .5;
 };
 /* Yuna, l’observatrice des oiseaux (peuple des Veilleurs) : personnage Tripo, même squelette et animations que le Gardien */

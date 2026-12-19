@@ -787,7 +787,10 @@ function orderOk() {
 }
 function gjRemain() { const g = agents.g; let n = TQ.length + (g && g.task ? 1 : 0), r = n * 5.2 + (g && g.away > 0 ? g.away : 0); if (window.V3D && V3D.fieldBusy && V3D.fieldBusy()) r = Math.max(r, 10); return Math.max(1, r / gSpeed()); }
 const TLAB = { water: 'arroser', harvest: 'récolter', prune: 'tailler', heal: 'soigner', compost: 'composter', mulch: 'pailler' };
-function pendI(i) { return TQ.some(t => t.i === i) || (agents.g && agents.g.task && agents.g.task.i === i); }
+const DT = []; /* tâches confiées à un peuple (mode peuples) : paillage et compost par les Mycéliens */
+const delegable = t => !!(S.yali && window.V3D && V3D.on && V3D.errand && t.i >= 0 && (t.kind === 'mulch' || t.kind === 'compost'));
+setInterval(() => { for (let k = DT.length - 1; k >= 0; k--) { const d = DT[k]; d.left -= .25; if (d.left <= 0) { DT.splice(k, 1); d.items.forEach(t => { try { t.fn(); } catch (e) {} }); try { save(); render(); } catch (e) {} } } }, 250);
+function pendI(i) { return DT.some(d => d.items.some(t => t.i === i)) || TQ.some(t => t.i === i) || (agents.g && agents.g.task && agents.g.task.i === i); }
 const DONE = {}; let lastQueued = false;
 const doneGet = i => DONE[i] || (S.pdone && S.pdone[i]) || null, doneDel = i => { delete DONE[i]; if (S.pdone) delete S.pdone[i]; };
 const FAILMSG = /^(Réserve|Plus de|Rien à)/;
@@ -811,12 +814,17 @@ function queueTrip(id, fn, local, dur) {
   TQ.push({ i: -1, kind: local ? 'local' : 'trip', trip: id, fn, dur, label: (GJ.pending && GJ.pending.label) || id, id: GJ.pending && GJ.pending.id }); GJ.pending = null; const g = agents.g; if (g && !g.task && !g.act) { g.path = []; g.pause = 0; } return true;
 }
 const FQ = [];
-const gBusyCore = () => !!(agents.g && (agents.g.task || agents.g.away > 0 || TQ.length)) || !!(window.V3D && V3D.fieldBusy && V3D.fieldBusy());
+const gBusyCore = () => !!(agents.g && (agents.g.task || agents.g.away > 0 || TQ.length || DT.length)) || !!(window.V3D && V3D.fieldBusy && V3D.fieldBusy());
 window.__gBusy = () => gBusyCore() || FQ.length > 0;
-function flushTasks() { try { mushFlush(); } catch (e) {} const g = agents.g; if (g && g.task) { const t = g.task; g.task = null; g.act = null; try { t.fn(); } catch (e) {} } while (TQ.length) { try { TQ.shift().fn(); } catch (e) {} } }
+function flushTasks() { try { mushFlush(); } catch (e) {} const g = agents.g; if (g && g.task) { const t = g.task; g.task = null; g.act = null; try { t.fn(); } catch (e) {} } while (DT.length) { try { DT.shift().items.forEach(t => t.fn()); } catch (e) {} } while (TQ.length) { try { TQ.shift().fn(); } catch (e) {} } }
 const TDUR = { water: 1.5, harvest: 1.4, prune: 3.2, heal: 2.2, compost: .8, mulch: .8 };
 function taskDur(t) { return t.kind === 'trip' ? ((TRIP[t.trip] || { dur: 6 }).dur + 1.5) : t.kind === 'local' ? (t.dur || 2.4) : (TDUR[t.kind] || 2); }
 function startTask(a) {
+  const t0 = TQ[0]; if (t0 && delegable(t0)) {
+    if (DT.length) return false;
+    const items = [TQ.shift()]; while (TQ[0] && TQ[0].kind === t0.kind && delegable(TQ[0]) && items.length < 6) items.push(TQ.shift());
+    const eta = V3D.errand('myceliens', items.map(x => x.i), 'dig'); if (eta) { DT.push({ items, left: eta }); return true; } TQ.unshift(...items);
+  }
   const t = TQ.shift(); if (!t) return false;
   if (t.trip) { const goal = t.kind === 'trip' ? 'y0' : walk.ring[Math.floor(Math.random() * walk.ring.length)]; a.task = t; a.actK = null; a.path = goal && goal !== a.node ? bfs(a.node, goal) : []; a.act = t.kind === 'trip' ? 'harvest' : 'water'; a.actT = t.kind === 'trip' ? .7 : (t.dur || 2.4); a.pause = .2; setPop(a, t.kind === 'trip' ? 'harvest' : 'plant'); return true; } const goal = nearestNode(t.i % STR + .5, ((t.i / STR) | 0) + .5);
   a.task = t; a.path = goal && goal !== a.node ? bfs(a.node, goal) : []; a.act = t.kind === 'heal' ? 'heal' : t.kind === 'prune' ? 'mulch' : t.kind; a.actK = (S.grid[t.i] && S.grid[t.i].sick && S.grid[t.i].sick.k) || null; a.actT = TDUR[t.kind] || 2; a.pause = .25; setPop(a, a.act === 'heal' && a.actK === 'limaces' ? 'slug' : a.act); return true;

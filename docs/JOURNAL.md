@@ -15,7 +15,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 **Non vérifié** : rendu de jour, téléphone, orientation de la façade (elle semble tournée vers le jardin), distance aux pâtures au nord, emplacement si le terrain est agrandi.
 
-**Push / publication / Supabase** : aucun, branche locale seulement.
+**Push / publication / Supabase** : poussé sur main après l’accord de Yali ; Supabase non touché.
 
 ---
 

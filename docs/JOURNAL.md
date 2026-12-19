@@ -17,7 +17,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 **Non vérifié** : rendu de jour, téléphone réel, chevauchements avec les arbres de bordure autour de la grange agrandie, position de la fumée de cheminée de la maison des Mycéliens.
 
-**Push / publication / Supabase** : aucun, branche locale seulement.
+**Push / publication / Supabase** : poussé sur main après l’accord de Yali (« publie »).
 
 ---
 

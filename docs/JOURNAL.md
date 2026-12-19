@@ -4,6 +4,19 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-19 (Plantothèque dans la Tanière) — Claude (Sonnet 5.5) — branche `taniere-plantotheque`
+
+**Fait**
+- Rubrique « Plantothèque » dans la Tanière du Savoir : toutes les cartes de plantes du jeu (696, hors plantes retirées) avec `cardHtml`, recherche par nom ou nom latin, filtre par strate, « Voir plus » par 24. Mention « Dans ta réserve » ou « Apprise » sous les cartes concernées. État `PTQ` en mémoire, rien dans la sauvegarde.
+
+**Reste à faire** : fiche détaillée au clic sur une carte, lien vers la fiche JF Lab, lien avec Seed Keepers (à préciser avec Yali).
+
+**Non vérifié** : rendu de jour, téléphone, fluidité sur appareil modeste (24 cartes à la fois), retour en haut de liste après « Voir plus ».
+
+**Push / publication / Supabase** : aucun, branche locale seulement.
+
+---
+
 ## 2026-12-19 (Contenu de la Tanière du Savoir) — Claude (Sonnet 5.5) — branche `taniere-contenu`
 
 **Fait (mode peuples)**

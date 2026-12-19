@@ -4,6 +4,23 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-19 (Harmonisation des habitations) — Claude (Sonnet 5.5) — branche `habitations-harmonie`
+
+**Fait**
+- Emprise commune : serre des Gardiens, grange des Semeurs et maison des Mycéliens font 8 de large (avant 7, 5 et 9,5) ; l’arbre des Veilleurs 10 (avant 11). Tanière (8) et Table (12) inchangées. Largeurs centralisées dans `BATD` (view3d.js).
+- Étiquettes : posées 1,1 unité au-dessus du toit, hauteur lue sur le modèle chargé (avant : hauteurs écrites à la main, deux étiquettes tombaient dans le bâtiment) ; texte réduit automatiquement s’il est long.
+- Noms de bâtiments (provisoires, à valider par Yali) : La Serre des Gardiens, La Grange des Semeurs, La Maison des Mycéliens, L’Arbre des Veilleurs (`TRADS.refuge`).
+- Écran au clic : un seul modèle `openHab` pour les quatre habitations (titre, peuple et citation, résident avec portrait quand il existe, mission, membres, état, boutons d’action), même style que la Tanière et la Table. En mode peuples, la serre et la maison ouvrent cet écran (boutons « Entrer dans la serre » et « Le cellier et les peuples ») ; la grange ouvre aussi cet écran au lieu de l’ancien atelier.
+- Hors peuples : inchangé.
+
+**À décider avec Yali** : noms de bâtiments ; la serre passe par un écran de plus avant la nursery ; les Gardiens n’ont pas encore de personnage résident (pas de portrait).
+
+**Non vérifié** : rendu de jour, téléphone réel, chevauchements avec les arbres de bordure autour de la grange agrandie, position de la fumée de cheminée de la maison des Mycéliens.
+
+**Push / publication / Supabase** : aucun, branche locale seulement.
+
+---
+
 ## 2026-12-19 (Cuisiner et transformer à la Table d’Abondance) — Claude (Sonnet 5.5) — branche `taverne-cuisine`
 
 **Fait**

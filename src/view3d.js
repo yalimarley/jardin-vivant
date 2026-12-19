@@ -595,7 +595,7 @@ function house() {
   if (Y) { /* refuge provisoire des Mycéliens : la maison existante, semi-enterrée sous un talus */
     const gr = L(0x6f9d4f), dome = (rx, ry, rz, x, y, z) => { const m = mesh(new T.SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), gr, x, y, z); m.scale.set(rx, ry, rz); return m; };
     h.add(dome(4.6, 2.3, 3.4, 0, -1.2, -1.5), dome(2.2, 1.7, 2.2, -3.4, -1.1, .2), dome(2.2, 1.7, 2.2, 3.4, -1.1, .2));
-    batLoad('hobb', GLB_HOBB, 9.5, w => { h.children.slice().forEach(c => h.remove(c)); h.add(w.clone()); });
+    batLoad('hobb', BATD.hobb[0], BATD.hobb[1], w => { h.children.slice().forEach(c => h.remove(c)); h.add(w.clone()); });
     try { const m = dcMesh('maison', dcHouseMat); m.position.y = -1.05; h.add(m); return h; } catch (e) { }
   }
   try { const m = dcMesh('maison', dcHouseMat); h.add(m); return h; } catch (e) { }
@@ -621,8 +621,16 @@ function treeRefuge() {
 function refugeLabel(txt) {
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const c = cv.getContext('2d');
   c.fillStyle = 'rgba(255,250,240,.92)'; c.strokeStyle = '#2d6a44'; c.lineWidth = 6; c.beginPath(); c.roundRect ? c.roundRect(6, 6, 500, 84, 30) : c.rect(6, 6, 500, 84); c.fill(); c.stroke();
-  c.fillStyle = '#2d4a34'; c.font = '700 40px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 256, 50);
+  c.fillStyle = '#2d4a34'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  let fs = 40; c.font = '700 ' + fs + 'px sans-serif'; while (fs > 22 && c.measureText(txt).width > 450) { fs -= 2; c.font = '700 ' + fs + 'px sans-serif'; }
+  c.fillText(txt, 256, 50);
   const sp = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(cv), transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); sp.scale.set(3.4, .64, 1); sp.renderOrder = 998; sp.userData.refLabel = 1; return sp;
+}
+/* étiquette d’un bâtiment : toujours 1,1 unité au-dessus de son toit (hauteur lue sur le modèle une fois chargé) */
+function habLabel(txt, key, fallbackH) {
+  const lb = refugeLabel(txt); lb.position.set(0, fallbackH, 0); const g = new T.Group(); g.add(lb);
+  const d = BATD[key]; if (d) batLoad(key, d[0], d[1], w => { lb.position.y = (w.userData.h || fallbackH - 1.1) + 1.1; });
+  return g;
 }
 function barrel(level) {
   const g = new T.Group(); g.add(dcMesh('barrique', dcHouseMat));
@@ -638,6 +646,8 @@ function poulailler() {
 }
 /* Bâtiments générés avec Tripo (GLB embarqués) : remplacent les anciens en mode peuples ; l'ancien reste affiché le temps du chargement */
 const GLB_MSEM = '/*__MAISON_SEMEURS_GLB__*/', GLB_SGAR = '/*__SERRE_GARDIENS_GLB__*/', GLB_ARBR = '/*__ARBRE_VEILLEURS_GLB__*/', GLB_HOBB = '/*__MAISON_MYCELIENS_GLB__*/', GLB_TAN = '/*__TANIERE_SAVOIR_GLB__*/', GLB_TAV = '/*__TAVERNE_GLB__*/';
+/* largeurs d’emprise (unités du jeu) : les quatre habitations des peuples ont la même, l’arbre-refuge un peu plus ample ; les deux lieux communs sont plus grands */
+const BATD = { msem: [GLB_MSEM, 8], sgar: [GLB_SGAR, 8], hobb: [GLB_HOBB, 8], arbre: [GLB_ARBR, 10], tan: [GLB_TAN, 8], taverne: [GLB_TAV, 12] };
 const batC = {};
 function batLoad(key, data, width, cb) {
   const c = batC[key] || (batC[key] = { st: 0, obj: null, wait: [] });
@@ -646,9 +656,9 @@ function batLoad(key, data, width, cb) {
       const m = gl.scene, mt = new T.MeshLambertMaterial({ side: T.DoubleSide });
       m.traverse(o => { if (o.isMesh) { const old = o.material; if (old.map) { mt.map = old.map; mt.map.encoding = T.sRGBEncoding; } o.material = mt; o.castShadow = true; o.receiveShadow = true; } });
       const bb = new T.Box3().setFromObject(m), ct = bb.getCenter(new T.Vector3()), k = width / Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
-      m.position.set(-ct.x, -bb.min.y, -ct.z); const w = new T.Group(); w.add(m); w.scale.setScalar(k); c.obj = w; c.st = 2; c.wait.splice(0).forEach(f => f(w)); }, () => { c.st = 3; }); }).catch(() => { c.st = 3; }); } catch (e) { c.st = 3; }
+      m.position.set(-ct.x, -bb.min.y, -ct.z); const w = new T.Group(); w.add(m); w.scale.setScalar(k); w.userData.h = (bb.max.y - bb.min.y) * k; c.obj = w; c.st = 2; c.wait.splice(0).forEach(f => f(w)); }, () => { c.st = 3; }); }).catch(() => { c.st = 3; }); } catch (e) { c.st = 3; }
 }
-const maisonSemeurs = cb => batLoad('msem', GLB_MSEM, 5, cb);
+const maisonSemeurs = cb => batLoad('msem', BATD.msem[0], BATD.msem[1], cb);
 function atelier(peuple) {
   const g = new T.Group(), old = dcMesh('atelier', dcHouseMat); g.add(old);
   if (peuple) maisonSemeurs(w => { g.remove(old); g.add(w.clone()); });
@@ -1849,8 +1859,8 @@ function tap(cx, cy) {
   else if (pk.t === 'tree') fire(svg.querySelector('[data-tree="' + pk.k + '"]'));
   else if (pk.t === 'gblock') { if (A.ui().tool === 'faux') A.gmow([pk.k]); else A.toast('Herbe haute : prends la faux (bouton Faux) pour la faucher, puis plante.'); }
   else if (pk.t === 'lawn') fire(svg.querySelector('.lawn[data-k="' + pk.k + '"]'));
-  else if (pk.t === 'deco' && pk.k === 'house') A.openHouse();
-  else if (pk.t === 'deco' && pk.k === 'serre') A.openSerre();
+  else if (pk.t === 'deco' && pk.k === 'house') { if (A.S().yali) A.openRefuge('myceliens'); else A.openHouse(); }
+  else if (pk.t === 'deco' && pk.k === 'serre') { if (A.S().yali) A.openRefuge('gardiens'); else A.openSerre(); }
   else if (pk.t === 'deco' && pk.k === 'tondeuse') A.mowAll();
   else if (pk.t === 'deco' && pk.k === 'atelier') A.openAtelier();
   else if (pk.t === 'deco' && pk.k === 'refuge') A.openRefuge(pk.r);
@@ -2296,7 +2306,7 @@ function syncDecor(S, sk) {
   if ((S.wood || 0) >= 3) { const bw = dcMesh('buches', dcSolidMat); bw.scale.setScalar(.8 + Math.min(.9, (S.wood || 0) / 30)); const bg = new T.Group(); bg.add(bw); add(bg, hp[0] + 3.4, hp[1] + 1.6, .2); }
   /* espace de travail des jardiniers : serre et atelier collés, à l’écart de la maison */
   { const wp = workXZ(), H = hab(), pad = mesh(new T.CylinderGeometry(1, 1.02, .1, 40), L(0xb9ad8f), 0, .05, 0); pad.scale.set((H[1] - H[0]) / 2, 1, (H[3] - H[2]) / 2); const pg = new T.Group(); pg.add(pad); add(pg, (H[0] + H[1]) / 2, (H[2] + H[3]) / 2, 0);
-    const sj = serreJ(); sj.scale.setScalar(1.22); if (S.yali) batLoad('sgar', GLB_SGAR, 7, w => { sj.children.slice().forEach(c => sj.remove(c)); sj.scale.setScalar(1); sj.add(w.clone()); }); add(sj, wp[0] - 1.2, wp[1] - 1.5, .6, { t: 'deco', k: 'serre' }); deco.serre = [wp[0] - 1.2, wp[1] - 1.5]; }
+    const sj = serreJ(); sj.scale.setScalar(1.22); if (S.yali) batLoad('sgar', BATD.sgar[0], BATD.sgar[1], w => { sj.children.slice().forEach(c => sj.remove(c)); sj.scale.setScalar(1); sj.add(w.clone()); }); add(sj, wp[0] - 1.2, wp[1] - 1.5, .6, { t: 'deco', k: 'serre' }); deco.serre = [wp[0] - 1.2, wp[1] - 1.5]; }
   const bp = ypos(4, 0, 1.4) || [-HW - 3, -HH + 3], lvl = S.tank / S.tankMax; add(barrel(lvl), bp[0], bp[1]);
   for (let k = 0; k < Math.max(0, S.cuves || 0) && k < 3; k++) add(barrel(lvl), bp[0] + 1.1 * (k + 1), bp[1] + .3 * (k % 2 ? -1 : 1));
   add(puits(S.yali ? A.G.puitsState(S) : 'ok'), hp[0] + 3.2, hp[1] + 5.2, 0, S.yali ? { t: 'deco', k: 'puits' } : undefined);
@@ -2304,7 +2314,7 @@ function syncDecor(S, sk) {
   if (S.yali) { const lr = rngMaker(555), tk = S.litterTaken || []; for (let i = 0; i < A.G.LITTER_N; i++) { const x = (lr() - .5) * (HW * 2 + 18), z = (lr() - .5) * (HH * 2 + 20) + 2; if (tk.includes(i)) continue; const lp = litterPiece(i); lp.scale.setScalar(2.2); add(lp, x, z, 0, { t: 'deco', k: 'dechet', i }); } }
   const cp = ypos(3, -1.6, -1.6) || [-HW - 5, -HH + 5]; add(composter(Math.min(1, (S.waste || 0) / 6)), cp[0], cp[1], .5, { t: 'deco', k: 'compost' });
   if (S.poulailler && !S.grid.some(c => c && c.furn === 'poulailler')) add(poulailler(), HW + 3.4, -HH * .2, -Math.PI / 2 + .2, { t: 'deco', k: 'poulailler' });
-  V.yaliMode = !!S.yali; if (S.atelier || S.yali) { const w = V.atelierXZ(); add(atelier(!!S.yali), w[0], w[1], .6, S.atelier ? { t: 'deco', k: 'atelier' } : { t: 'deco', k: 'refuge', r: 'semeurs' }); }
+  V.yaliMode = !!S.yali; if (S.atelier || S.yali) { const w = V.atelierXZ(); add(atelier(!!S.yali), w[0], w[1], .6, S.atelier && !S.yali ? { t: 'deco', k: 'atelier' } : { t: 'deco', k: 'refuge', r: 'semeurs' }); }
   deco.ref = null; deco.perch = null;
   if (S.yali) {
     { const pp = [hp[0] - 4.6, hp[1] + 1.4]; deco.perch = pp; const pg = new T.Group(), wd = L(0x7a5a3a);
@@ -2319,18 +2329,18 @@ function syncDecor(S, sk) {
       add(sg, sx, sz, 0, { t: 'deco', k: 'source' }); deco.source = [sx, sz];
       const lb = refugeLabel('La source'); lb.position.set(0, 2.6, 0); const lg = new T.Group(); lg.add(lb); add(lg, sx, sz, 0); }
     const w = workXZ(), vp = [HW + 10, HH + 8];
-    const trf = treeRefuge(); if (S.yali) batLoad('arbre', GLB_ARBR, 11, w => { trf.children.slice().forEach(c => trf.remove(c)); trf.add(w.clone()); }); add(trf, vp[0], vp[1], 0, { t: 'deco', k: 'refuge', r: 'veilleurs' });
+    const trf = treeRefuge(); if (S.yali) batLoad('arbre', BATD.arbre[0], BATD.arbre[1], w => { trf.children.slice().forEach(c => trf.remove(c)); trf.add(w.clone()); }); add(trf, vp[0], vp[1], 0, { t: 'deco', k: 'refuge', r: 'veilleurs' });
     if (S.yali) { let ip = [hq[0] + 4.2, hq[1] - 3.4], bv = 1e9; for (let a = 0; a < 24; a++) { const x = hq[0] + Math.cos(a * .2618) * 5, z = hq[1] + Math.sin(a * .2618) * 5, hs = [hAt(x, z), hAt(x + 1.3, z), hAt(x - 1.3, z), hAt(x, z + 1.3), hAt(x, z - 1.3), hAt(x + 3, z + 3)], v = Math.max(...hs) - Math.min(...hs); if (v < bv && Math.abs(x) < HW + 14 && Math.abs(z) < HH + 14) { bv = v; ip = [x, z]; } } deco.indira = ip; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Indira'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, ip[0], ip[1], 0, { t: 'deco', k: 'indira' }); } else deco.indira = null;
     if (S.yali) { const ax = V.atelierXZ(); let zp = [ax[0] - 4.5, ax[1] + 3.2], zb = 1e9; for (let a = 0; a < 24; a++) { const x = ax[0] + Math.cos(a * .2618) * 5.5, z = ax[1] + Math.sin(a * .2618) * 5.5, hs = [hAt(x, z), hAt(x + 1.3, z), hAt(x - 1.3, z), hAt(x, z + 1.3), hAt(x, z - 1.3)], v = Math.max(...hs) - Math.min(...hs); if (v < zb && Math.abs(x) < HW + 16 && Math.abs(z) < HH + 16) { zb = v; zp = [x, z]; } } deco.zuri = zp; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Zuri'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, zp[0], zp[1], 0, { t: 'deco', k: 'zuri' }); } else deco.zuri = null;
     if (S.yali) { const dl = Math.hypot(vp[0], vp[1]) || 1, yp = [vp[0] - vp[0] / dl * 6.6, vp[1] - vp[1] / dl * 6.6]; deco.yuna = yp; deco.yunaH = 0; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Yuna'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, yp[0], yp[1], 0, { t: 'deco', k: 'yuna' }); } else deco.yuna = null;
     { const tp = [0, HH + 12]; deco.taniere = tp; const tg = new T.Group(), hit = new T.Mesh(new T.CylinderGeometry(3.6, 3.6, 11, 10), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 5.5; tg.add(hit);
-      batLoad('tan', GLB_TAN, 8, w => { tg.add(w.clone()); }); add(tg, tp[0], tp[1], 0, { t: 'deco', k: 'refuge', r: 'savoir' });
-      const tl = refugeLabel('La Tanière du Savoir'); tl.position.set(0, 12.8, 0); const tlg = new T.Group(); tlg.add(tl); add(tlg, tp[0], tp[1], 0); }
+      batLoad('tan', BATD.tan[0], BATD.tan[1], w => { tg.add(w.clone()); }); add(tg, tp[0], tp[1], 0, { t: 'deco', k: 'refuge', r: 'savoir' });
+      const tlg = habLabel('La Tanière du Savoir', 'tan', 12.7); add(tlg, tp[0], tp[1], 0); }
     { const vp2 = [0, -HH - 18]; deco.taverne = vp2; const vg = new T.Group(), hit = new T.Mesh(new T.CylinderGeometry(5.5, 5.5, 7, 10), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 3.5; vg.add(hit);
-      batLoad('taverne', GLB_TAV, 12, w => { vg.add(w.clone()); }); add(vg, vp2[0], vp2[1], 0, { t: 'deco', k: 'refuge', r: 'table' });
-      const vl = refugeLabel('La Table d’Abondance'); vl.position.set(0, 8.2, 0); const vlg = new T.Group(); vlg.add(vl); add(vlg, vp2[0], vp2[1], 0); }
+      batLoad('taverne', BATD.taverne[0], BATD.taverne[1], w => { vg.add(w.clone()); }); add(vg, vp2[0], vp2[1], 0, { t: 'deco', k: 'refuge', r: 'table' });
+      const vlg = habLabel('La Table d’Abondance', 'taverne', 7.6); add(vlg, vp2[0], vp2[1], 0); }
     deco.ref = { gardiens: [w[0] - 1.2, w[1] - 1.5], semeurs: V.atelierXZ(), myceliens: [hq[0], hq[1]], veilleurs: vp };
-    [['gardiens', 'Gardiens du Noyau', 5.4], ['semeurs', 'Semeurs', 4.6], ['myceliens', 'Mycéliens', 4.6], ['veilleurs', 'Veilleurs du Vivant', 9.8]].forEach(([k, n, hh]) => { const q = deco.ref[k], lb = refugeLabel(n); lb.position.set(0, hh, 0); const lg = new T.Group(); lg.add(lb); add(lg, q[0], q[1], 0); });
+    [['gardiens', 'La Serre des Gardiens', 'sgar', 5.6], ['semeurs', 'La Grange des Semeurs', 'msem', 5.7], ['myceliens', 'La Maison des Mycéliens', 'hobb', 5.1], ['veilleurs', 'L’Arbre des Veilleurs', 'arbre', 11.1]].forEach(([k, n, key, hh]) => { const q = deco.ref[k]; add(habLabel(n, key, hh), q[0], q[1], 0); });
   }
   S.trees.forEach((t, k) => { if (S.yali && !A.G.treeSown(S, k)) return; const x = -HW + 1 + (HW * 2 + 10) * (k / 7), z = -HH - 3.4 - (k % 2) * 3.2; const bt = borderTree(t, A.G.treeReady(S, k)); if (S.yali && A.G.treeGrowth(S, k) < 1) bt.scale.setScalar(.12 + .88 * A.G.treeGrowth(S, k)); add(bt, x, z, k * 1.7, { t: 'tree', k }); });
   const nLawnY = S.yali ? (A.G.succession(S) < .3 ? 0 : Math.min(8, Math.floor((A.G.succession(S) - .3) / .08) + 1)) : 8;

@@ -13,7 +13,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 **Non vérifié** : ouverture réelle des liens depuis un téléphone ; aucun lien d’inscription direct (la page d’accueil du JF Lab sert d’entrée).
 
-**Push / publication / Supabase** : aucun, branche locale seulement. Cette branche contient aussi la Plantothèque (`taniere-plantotheque`, non publiée).
+**Push / publication / Supabase** : poussé sur main après l’accord de Yali ; Supabase non touché.
 
 ---
 
@@ -26,7 +26,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 **Non vérifié** : rendu de jour, téléphone, fluidité sur appareil modeste (24 cartes à la fois), retour en haut de liste après « Voir plus ».
 
-**Push / publication / Supabase** : aucun, branche locale seulement.
+**Push / publication / Supabase** : poussé sur main après l’accord de Yali ; Supabase non touché.
 
 ---
 

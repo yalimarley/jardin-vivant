@@ -863,17 +863,19 @@ function rigTick(g, dt, sp, ph) {
 const GLB_Y = '/*__GARDIEN_GLB__*/';
 const gY = { st: 0, g: null, orig: null };
 /* Indira, la sage des sols (peuple des Mycéliens) : personnage Tripo, même squelette et animations que le Gardien */
+/* GLB embarqués : base64 d'un gzip, décompressé au chargement (garde la page sous la limite de publication) */
+function glbBuf(b64) { const b = atob(b64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }
 const GLB_I = '/*__INDIRA_GLB__*/';
 const gI = { st: 0, g: null, mix: null, acts: null, cur: null, t: 0 };
 function indiraLoad() {
   if (gI.st || GLB_I.length < 100 || !T.GLTFLoader) return; gI.st = 1;
-  try { const b = atob(GLB_I), ab = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) ab[i] = b.charCodeAt(i);
-    new T.GLTFLoader().parse(ab.buffer, '', gl => { const g = new T.Group(), model = gl.scene; model.scale.setScalar(1.3);
+  try { glbBuf(GLB_I).then(ab => {
+    new T.GLTFLoader().parse(ab, '', gl => { const g = new T.Group(), model = gl.scene; model.scale.setScalar(1.3);
       const mt = new T.MeshLambertMaterial({ side: T.DoubleSide }); mt.skinning = true;
       model.traverse(o => { if (o.isSkinnedMesh) { const old = o.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; o.material = mt; o.frustumCulled = false; o.castShadow = true; } });
       g.add(model); const mix = new T.AnimationMixer(model), acts = {};
       gl.animations.forEach(c => { c.tracks.forEach(tr => { if (/Hips\.position$/.test(tr.name)) { const v = tr.values; for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; } } }); acts[c.name] = mix.clipAction(c); });
-      gI.g = g; gI.mix = mix; gI.acts = acts; g.visible = false; gChars.add(g); gI.st = 2; }, () => { gI.st = 3; }); } catch (e) { gI.st = 3; }
+      gI.g = g; gI.mix = mix; gI.acts = acts; g.visible = false; gChars.add(g); gI.st = 2; }, () => { gI.st = 3; }); }).catch(() => { gI.st = 3; }); } catch (e) { gI.st = 3; }
 }
 function indiraPlay(n) { const a = gI.acts && gI.acts[n]; if (!a || gI.cur === n) return; const p = gI.cur && gI.acts[gI.cur]; a.reset().play(); if (p) a.crossFadeFrom(p, .4, false); gI.cur = n; }
 function indiraTick(dt, t) {
@@ -887,13 +889,13 @@ const GLB_Z = '/*__ZURI_GLB__*/';
 const gZ = { st: 0, g: null, mix: null, acts: null, cur: null, t: 0 };
 function zuriLoad() {
   if (gZ.st || GLB_Z.length < 100 || !T.GLTFLoader) return; gZ.st = 1;
-  try { const b = atob(GLB_Z), ab = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) ab[i] = b.charCodeAt(i);
-    new T.GLTFLoader().parse(ab.buffer, '', gl => { const g = new T.Group(), model = gl.scene; model.scale.setScalar(1.3);
+  try { glbBuf(GLB_Z).then(ab => {
+    new T.GLTFLoader().parse(ab, '', gl => { const g = new T.Group(), model = gl.scene; model.scale.setScalar(1.3);
       const mt = new T.MeshLambertMaterial({ side: T.DoubleSide }); mt.skinning = true;
       model.traverse(o => { if (o.isSkinnedMesh) { const old = o.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; o.material = mt; o.frustumCulled = false; o.castShadow = true; } });
       g.add(model); const mix = new T.AnimationMixer(model), acts = {};
       gl.animations.forEach(c => { c.tracks.forEach(tr => { if (/Hips\.position$/.test(tr.name)) { const v = tr.values; for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; } } }); acts[c.name] = mix.clipAction(c); });
-      gZ.g = g; gZ.mix = mix; gZ.acts = acts; g.visible = false; gChars.add(g); gZ.st = 2; }, () => { gZ.st = 3; }); } catch (e) { gZ.st = 3; }
+      gZ.g = g; gZ.mix = mix; gZ.acts = acts; g.visible = false; gChars.add(g); gZ.st = 2; }, () => { gZ.st = 3; }); }).catch(() => { gZ.st = 3; }); } catch (e) { gZ.st = 3; }
 }
 function zuriPlay(n) { const a = gZ.acts && gZ.acts[n]; if (!a || gZ.cur === n) return; const p = gZ.cur && gZ.acts[gZ.cur]; a.reset().play(); if (p) a.crossFadeFrom(p, .4, false); gZ.cur = n; }
 function zuriTick(dt, t) {

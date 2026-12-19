@@ -112,3 +112,4 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 ## v227 (branche tribus) : les missions présentent les peuples
 - Chaque mission est rattachée à un peuple (Gardiens : colis, ginkgo, serre, semis ; Semeurs : guildes, plantations, boutures ; Mycéliens : paillage, sol, champignons, conserves ; Veilleurs : faune, photos, album, affût).
 - La première fois qu'une mission d'un peuple apparaît (parties Yali, hors tutoriel et sans fenêtre ouverte), une fiche explique le peuple : rôle, spécificité, membres, refuge, conseil (mycélium et mycorhizes pour les Mycéliens, etc.). Une pastille du peuple s'affiche sur chaque mission dans Guildéon et rouvre la fiche.
+- (fusion avec Zuri) Indira et Zuri sont embarquées en gzip+base64 et décompressées au chargement (page 35 → 31 Mo, sous la limite de publication de 32 Mio).

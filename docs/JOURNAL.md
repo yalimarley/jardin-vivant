@@ -99,3 +99,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 ## v226 (branche indira) : Indira, la sage des sols (Mycéliens)
 - Nouveau personnage Tripo « Dame champignon » (fourni par Yali, sans squelette) : squelette et animations du Gardien transférés (squelette adapté à ses proportions, poids de peau par segments d'os, texture réduite à 1024 px) → `src/chars/indira.glb` (3,8 Mo), embarqué en base64 (placeholder `__INDIRA_GLB__`), chargé à la demande.
 - Parties Yali : Indira se tient près de la maison (refuge des Mycéliens), repos + salut périodique, se tourne vers le jardinier ; toucher → fiche (portrait rendu depuis le modèle, rôle, conseil). Premier membre des Mycéliens (remplace le nom provisoire « Ysée »).
+
+## v227 (branche tribus) : les missions présentent les peuples
+- Chaque mission est rattachée à un peuple (Gardiens : colis, ginkgo, serre, semis ; Semeurs : guildes, plantations, boutures ; Mycéliens : paillage, sol, champignons, conserves ; Veilleurs : faune, photos, album, affût).
+- La première fois qu'une mission d'un peuple apparaît (parties Yali, hors tutoriel et sans fenêtre ouverte), une fiche explique le peuple : rôle, spécificité, membres, refuge, conseil (mycélium et mycorhizes pour les Mycéliens, etc.). Une pastille du peuple s'affiche sur chaque mission dans Guildéon et rouvre la fiche.

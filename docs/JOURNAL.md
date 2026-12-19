@@ -4,6 +4,20 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-19 (Observation par Yuna) — Claude (Sonnet 5.5) — branche `peuples-actions3`
+
+**Fait (mode peuples seulement)**
+- `V.errand('veilleurs', …, 'watch')` : Yuna (Veilleurs) quitte l’arbre, court jusqu’à la cellule, joue « wait », puis rentre. `yunaTick` utilise `errandStep`.
+- `ui.js` : `yunaGo(i, fn)`. Remplir la mangeoire, poser le piège photo et le relever sont faits par Yuna ; l’effet (et l’écran des visiteurs du piège) s’applique à la fin de sa course. Sans Yuna disponible ou sans cellule, l’ancienne scène s’affiche.
+
+**Reste à faire** : Yali valide le geste « wait » ; les autres actions d’observation (photo, affût, ronde) ne sont pas déléguées.
+
+**Non vérifié** : piège photo sur un vrai arbre (test sans arbre, repli sur l’ancienne scène) ; rendu de jour ; téléphone ; trajet en ligne droite sans évitement.
+
+**Push / publication / Supabase** : aucun, branche locale seulement.
+
+---
+
 ## 2026-12-19 (Paillage et compost par les Mycéliens) — Claude (Sonnet 5.5) — branche `peuples-actions2`
 
 **Fait (mode peuples seulement)**

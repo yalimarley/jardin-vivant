@@ -1411,6 +1411,14 @@ function actAffut() {
   const up = () => { if (t0 && !go.disabled) end(false); };
   go.addEventListener('pointerdown', down); go.addEventListener('pointerup', up); go.addEventListener('pointerleave', up); go.addEventListener('pointercancel', up);
 }
+/* Veilleurs : en mode peuples, Yuna va elle-même à la mangeoire ou au piège photo ; l’effet s’applique à la fin de sa course. Renvoie true si elle s’en charge. */
+function yunaGo(i, fn) {
+  if (!(S.yali && window.V3D && V3D.on && V3D.errand) || i == null || i < 0 || yunaGo.busy) return false;
+  const eta = V3D.errand('veilleurs', [i], 'watch'); if (!eta) return false;
+  yunaGo.busy = true; toast('Yuna y va.');
+  setTimeout(() => { yunaGo.busy = false; try { fn(); } catch (e) {} }, Math.round(eta * 1000));
+  return true;
+}
 /* 3. piège photo */
 function sceneModal(title, inner, txt, ms, done) {
   modal(title, '<div class="ck"><div class="ck-in">' + inner + '</div><p class="note-p" style="text-align:center">' + txt + '</p></div>');
@@ -1423,16 +1431,19 @@ function trapChoose() {
 }
 function actTrapSet(sel) {
   const ti = sel != null && sel !== '' && S.grid[sel] ? +sel : G.trapTree(S), pl = ti != null && S.grid[ti] ? P[S.grid[ti].pid] : null, nm = pl ? pl.name.toLowerCase() : 'un tronc';
+  if (yunaGo(ti, () => actDone('trapset', { q: 1, data: { i: ti } }, 'Piège photo posé sur ' + nm + '. Résultat demain !'))) return;
   const html = '<div class="tp-sc"><div class="tp-sky"></div><div class="tp-hills"></div><svg class="tp-trunk" viewBox="0 0 120 220" aria-hidden="true"><path d="M38 220C44 170 42 110 46 40h30c4 70 2 130 8 180z" fill="#6b4a2f"/><path d="M50 220c2-60 0-120 2-180M62 220c1-70 0-130 1-180M72 220c0-60 0-120-1-180" stroke="#4d3320" stroke-width="3" fill="none" opacity=".55"/><path d="M20 220c18-12 28-14 30-20M100 220c-18-12-26-14-28-20" stroke="#6b4a2f" stroke-width="10" fill="none" stroke-linecap="round"/><ellipse cx="60" cy="34" rx="70" ry="26" fill="#4f8a3f"/><ellipse cx="30" cy="44" rx="40" ry="20" fill="#5fa04a"/></svg><div class="tp-cam">' + (SPR.piege ? '<img src="' + SPR.piege + '" alt="Piège photo" draggable="false">' : '📷') + '<i class="tp-led2"></i></div><div class="tp-ray"></div></div>';
   sceneModal('Piège photo', html, 'Tu sanglés l’appareil sur ' + (pl ? 'le tronc de « ' + nm + ' »' : 'un tronc') + ', à hauteur de museau, bien caché. Reviens demain voir qui est passé.', 2800, () => { actDone('trapset', { q: 1, data: { i: ti } }, 'Piège photo posé sur ' + nm + '. Résultat demain !'); closeLayer(); });
 }
 function actTrap() {
+  if (!actTrap.now && yunaGo(S.trap && S.trap.i, () => { actTrap.now = true; try { actTrap(); } finally { actTrap.now = false; } })) return;
   const r = G.finishAct(S, 'trap', 1); if (!r.ok) return; save(); render();
   const items = (r.ks || []).map((k, i) => polaroid(k, .45 + (i * .22) % .5, i === 0 && S.album[k] && S.album[k].rare, 'Vision nocturne', true)).join('');
   modal('Piège photo', '<p class="note-p" style="text-align:center">Voici qui est passé cette nuit :</p><div class="pols">' + items + '</div><div class="acts" style="justify-content:center"><button type="button" class="btn" data-act="close">Ranger dans l’album</button></div>' + (r.g ? '<p class="note-p" style="text-align:center">+' + r.g + ' ginkgo</p>' : ''));
 }
 /* 4. mangeoire */
 function actFeeder() {
+  const fi = S.grid.findIndex(c => c && c.furn === 'mangeoire'); if (yunaGo(fi, () => actDone('feeder', { q: 1 }, 'Mangeoire remplie pour 3 jours.'))) return;
   const svg = '<svg viewBox="0 0 320 200" class="ck-svg"><rect width="320" height="200" rx="12" fill="#d6ebf6"/><path d="M0 160Q80 140 160 160T320 150V200H0z" fill="#8fbb62"/><rect x="156" y="90" width="8" height="74" fill="#7a5a3a"/><rect x="120" y="84" width="80" height="9" rx="3" fill="#b98a4c"/><path d="M126 84V58h68v26" fill="#d9b88a" stroke="#8a6240" stroke-width="3"/><path d="M112 60l48-30 48 30z" fill="#b5503c"/><g class="fd-seeds">' + [0, 1, 2, 3, 4, 5].map(i => '<circle cx="' + (140 + i * 8) + '" cy="40" r="3" fill="#d8b24a" style="animation-delay:' + i * .15 + 's"/>').join('') + '</g><text class="fd-b1" x="100" y="150" font-size="28">🐦</text><text class="fd-b2" x="210" y="150" font-size="24">🐤</text></svg>';
   sceneModal('Mangeoire', svg, 'Graines, eau fraîche… les oiseaux ne tardent pas.', 2400, () => { actDone('feeder', { q: 1 }, 'Mangeoire remplie pour 3 jours.'); closeLayer(); });
 }

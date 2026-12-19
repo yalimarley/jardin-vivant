@@ -928,7 +928,7 @@ function errandStep(o, home, dt, play) {
   if (e.ph !== 'work') {
     if (d < .15) { if (e.ph === 'back') { o.er = null; return null; } e.ph = 'work'; e.w = 0; }
     else { const s = Math.min(d, 5.2 * dt); e.x += dx / d * s; e.z += dz / d * s; g.rotation.y = Math.atan2(dx, dz); play('run'); }
-  } else { e.w += dt; g.rotation.y = Math.atan2(tg.fx - e.x, tg.fz - e.z); play(e.k === 'plant' ? 'plantes un arbre' : 'dig'); if (e.w > e.wt) { e.i++; e.ph = e.i >= e.q.length ? 'back' : 'go'; } }
+  } else { e.w += dt; g.rotation.y = Math.atan2(tg.fx - e.x, tg.fz - e.z); play(e.k === 'plant' ? 'plantes un arbre' : e.k === 'watch' ? 'wait' : 'dig'); if (e.w > e.wt) { e.i++; e.ph = e.i >= e.q.length ? 'back' : 'go'; } }
   return o.er ? [e.x, e.z] : null;
 }
 function zuriTick(dt, t) {
@@ -944,7 +944,7 @@ function zuriTick(dt, t) {
 }
 /* Course d’un peuple : le personnage du peuple va faire l’action lui-même. Renvoie la durée estimée (s) ou 0 s’il n’est pas disponible (l’ancien jardinier prend alors le relais). */
 V.errand = function (peuple, cells, kind) {
-  const S = A.S(), P = { semeurs: [gZ, deco.zuri], myceliens: [gI, deco.indira] }[peuple]; if (!P || !S || !S.yali || !P[1] || !P[0].g || P[0].st !== 2 || !deco.zone) return 0;
+  const S = A.S(), P = { semeurs: [gZ, deco.zuri], myceliens: [gI, deco.indira], veilleurs: [gYu, deco.yuna] }[peuple]; if (!P || !S || !S.yali || !P[1] || !P[0].g || P[0].st !== 2 || !deco.zone) return 0;
   const o = P[0], home = P[1], e = o.er, sx = e ? e.x : home[0], sz = e ? e.z : home[1], WT = 2.4, q = [];
   let lx = sx, lz = sz, len = 0;
   cells.forEach(i => { const c = cellXZ(i); if (!c) return; const dx = lx - c[0], dz = lz - c[1], d = Math.hypot(dx, dz) || 1, st = { x: c[0] + dx / d * .9, z: c[1] + dz / d * .9, fx: c[0], fz: c[1] }; len += Math.hypot(st.x - lx, st.z - lz); lx = st.x; lz = st.z; q.push(st); });
@@ -967,10 +967,15 @@ function yunaLoad() {
 }
 function yunaPlay(n) { const a = gYu.acts && gYu.acts[n]; if (!a || gYu.cur === n) return; const p = gYu.cur && gYu.acts[gYu.cur]; a.reset().play(); if (p) a.crossFadeFrom(p, .4, false); gYu.cur = n; }
 function yunaTick(dt, t) {
-  const S = A.S(); if (!S || !S.yali || !deco.yuna) { if (gYu.g) gYu.g.visible = false; return; }
-  yunaLoad(); if (!gYu.g) return; const g = gYu.g; g.visible = true; g.position.set(deco.yuna[0], hAt(deco.yuna[0], deco.yuna[1]) + (deco.yunaH || 0), deco.yuna[1]);
-  const gp = gardener ? gardener.position : null; if (gp) { const dx = gp.x - g.position.x, dz = gp.z - g.position.z; if (dx * dx + dz * dz < 900) g.rotation.y = Math.atan2(dx, dz); }
-  gYu.t += dt; const w = Math.floor(gYu.t / 9) % 5 === 4; yunaPlay(w ? 'wave_goodbye_02' : 'idle'); gYu.mix.update(Math.min(dt, .1));
+  const S = A.S(); if (!S || !S.yali || !deco.yuna) { if (gYu.g) gYu.g.visible = false; gYu.er = null; return; }
+  yunaLoad(); if (!gYu.g) return; const g = gYu.g; g.visible = true;
+  const er = errandStep(gYu, deco.yuna, dt, yunaPlay), px = er ? er[0] : deco.yuna[0], pz = er ? er[1] : deco.yuna[1];
+  g.position.set(px, hAt(px, pz) + (er ? 0 : (deco.yunaH || 0)), pz);
+  if (!er) {
+    const gp = gardener ? gardener.position : null; if (gp) { const dx = gp.x - g.position.x, dz = gp.z - g.position.z; if (dx * dx + dz * dz < 900) g.rotation.y = Math.atan2(dx, dz); }
+    gYu.t += dt; const w = Math.floor(gYu.t / 9) % 5 === 4; yunaPlay(w ? 'wave_goodbye_02' : 'idle');
+  }
+  gYu.mix.update(Math.min(dt, .1));
 }
 function humanY(gltf) {
   const g = new T.Group(), model = gltf.scene, H = 1.3; /* hauteur du personnage dans le monde */

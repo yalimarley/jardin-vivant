@@ -391,6 +391,7 @@ function openPuits() {
   modal('Le puits', '<p class="note-p">C’est ici que tu puises l’eau pour arroser tes plantes.</p><p class="note-p">Réserve : <b>' + tk + ' / ' + tm + ' L</b>.</p><p class="note-p">Chaque jour, le puits se remplit de la source (environ <b>' + flow + ' L</b>) et de la pluie. Plus la vie revient sur le terrain, plus il se remplit.</p>');
 }
 function openRefuge(r) {
+  if (r === 'savoir') { modal('La Tanière du Savoir', '<p class="note-p" style="text-align:center"><i>« Pour régénérer le monde de demain, il faut comprendre le vivant d’aujourd’hui. »</i></p><p class="note-p">Cette habitation n’appartient à aucun peuple : elle garde leur intelligence collective. Ce que tu observes et expérimentes dans ton jardin s’y inscrit peu à peu, dans le grand livre du vivant.</p><div class="acts" style="justify-content:center;flex-wrap:wrap"><button type="button" class="btn sm primary" data-act="album">Encyclopédie du vivant</button><button type="button" class="btn sm" data-act="skills">Arbre des connaissances</button><button type="button" class="btn sm" data-act="taniere-learn">Savoir du jour</button></div>'); return; }
   const d = G.TRADS[r]; if (!d) return;
   const k = G.TRAD_KEYS.indexOf(r), m = (S.family || [])[k], on = ((S.trad || {})[r] || 0) > 0, met = ((S.met || {})[r] || 0) > 0;
   const pn = pName(), st = on ? pn + ' connaît cette tradition.' : met ? pn + ' a rencontré ce peuple et va apprendre auprès d’elle.' : pn + ' ne connaît pas encore ce peuple : on la rencontrera en jouant.';
@@ -2665,6 +2666,7 @@ document.addEventListener('click', e => {
     case 'skills': openSkills(); break;
     case 'menu': openMenu(); break;
     case 'album': openAlbum(); break;
+    case 'taniere-learn': openLearn(); break;
     case 'mglist': openMgList(); break;
     case 'mg-open': openMg(a.dataset.id); break;
     case 'album-claim': { const g = G.albumClaim(S); save(); toast(g ? '+' + g + ' ginkgos pour ton album !' : 'Rien à récupérer pour l’instant.'); openAlbum(); render(); break; }

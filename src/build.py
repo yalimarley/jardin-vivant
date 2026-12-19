@@ -29,6 +29,7 @@ t = t.replace('/*__YUNA_GLB__*/', base64.b64encode(gzip.compress(open(S('chars/y
 t = t.replace('/*__MAISON_SEMEURS_GLB__*/', base64.b64encode(gzip.compress(open(S('bat/maison_semeurs.glb'), 'rb').read(), 9, mtime=0)).decode() if os.path.exists(S('bat/maison_semeurs.glb')) else '')
 t = t.replace('/*__SERRE_GARDIENS_GLB__*/', base64.b64encode(gzip.compress(open(S('bat/serre_gardiens.glb'), 'rb').read(), 9, mtime=0)).decode() if os.path.exists(S('bat/serre_gardiens.glb')) else '')
 t = t.replace('/*__ARBRE_VEILLEURS_GLB__*/', base64.b64encode(gzip.compress(open(S('bat/arbre_veilleurs.glb'), 'rb').read(), 9, mtime=0)).decode() if os.path.exists(S('bat/arbre_veilleurs.glb')) else '')
+t = t.replace('/*__TANIERE_SAVOIR_GLB__*/', base64.b64encode(gzip.compress(open(S('bat/taniere_savoir.glb'), 'rb').read(), 9, mtime=0)).decode() if os.path.exists(S('bat/taniere_savoir.glb')) else '')
 t = t.replace('/*__MAISON_MYCELIENS_GLB__*/', base64.b64encode(gzip.compress(open(S('bat/maison_myceliens.glb'), 'rb').read(), 9, mtime=0)).decode() if os.path.exists(S('bat/maison_myceliens.glb')) else '')
 
 # Contrôle des images : tout animal du jeu doit avoir une illustration (les plantes sont dessinées automatiquement).

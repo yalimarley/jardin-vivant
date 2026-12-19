@@ -4,6 +4,21 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-19 (La Tanière du Savoir) — Claude (Sonnet 5.5) — branche `peuples-actions3`
+
+**Fait (mode peuples seulement)**
+- Nouveau bâtiment neutre : `src/bat/taniere_savoir.glb` (noyau géant, 5,5 Mo → 0,9 Mo), chargé par `batLoad('tan', …, 8)` (~8 de large, ~11,6 de haut), placé au sud du jardin, à égale distance des refuges : `[0, HH + 12]`. Étiquette « La Tanière du Savoir ».
+- Clic : `openRefuge('savoir')` ouvre une fiche (citation, rôle) avec trois accès aux fonctions déjà présentes : album (encyclopédie du vivant), compétences (arbre des connaissances), savoir du jour.
+- `build.py` : placeholder `TANIERE_SAVOIR`.
+
+**Reste à faire** : bibliothèque des guildes, archives du Noyau, laboratoire, missions pédagogiques ; grand livre du vivant ; progression par le savoir (touche à l’équilibrage, à décider avec Yali).
+
+**Non vérifié** : orientation de la façade, rendu de jour, téléphone, ouverture de la fiche au clic réel, emplacement si le terrain est agrandi.
+
+**Push / publication / Supabase** : aucun, branche locale seulement.
+
+---
+
 ## 2026-12-19 (Observation par Yuna) — Claude (Sonnet 5.5) — branche `peuples-actions3`
 
 **Fait (mode peuples seulement)**

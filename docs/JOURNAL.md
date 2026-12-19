@@ -17,7 +17,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 **Non vérifié** : rendu de jour, téléphone, quête `atelier1`, équilibrage.
 
-**Push / publication / Supabase** : aucun, branche locale seulement.
+**Push / publication / Supabase** : poussé sur main après l’accord de Yali (règle d’atelier conservée) ; Supabase non touché.
 
 ---
 

@@ -4,6 +4,18 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-19 (Prototype : chaque action appelle son peuple) — Claude (Sonnet 5.5) — branche `peuples-actions`
+
+**Idée de Yali** : chaque action est faite par le peuple concerné — planter une guilde : Semeurs ; pailler : Mycéliens ; observer le vivant : Veilleurs ; récolter noyaux et fruits : Gardiens du Noyau. Choix confirmés : observer = Veilleurs ; le personnage se déplace et fait le geste ; on commence par un prototype avec Zuri sur la plantation.
+
+**Fait (prototype, mode peuples seulement)**
+- `view3d.js` : `V.errand(peuple, cellules, geste)` ; Zuri quitte l’atelier en courant, va à la parcelle (animation « plantes un arbre »), puis rentre. Durée estimée renvoyée.
+- `ui.js` (`pqTick`) : en mode peuples, la plantation en file est confiée à Zuri ; l’effet (plante posée) arrive à la fin de la course (au moins la durée habituelle). Si Zuri n’est pas disponible, l’ancien jardinier prend le relais.
+
+**À faire** : pailler (Indira), observer (Yuna), récolter (Gardiens, rig de Yali) ; trajet qui contourne les obstacles ; geste « dig » si besoin ; plusieurs parcelles d’un coup ; vérifier de jour et sur téléphone.
+**Vérifié** : syntaxe, build, tests moteur ; simulation Chrome : la file de plantation déclenche la course, Zuri court puis joue « plantes un arbre ».
+**Non vérifié** : rendu visuel de la course, plantation réelle de bout en bout (pas de guilde posée dans mon test), mobile.
+**Push / publication** : poussé sur main après l’accord de Yali (« publie »). Supabase : aucun.
 ## 2026-12-19 (Arbre des Veilleurs et maison des Mycéliens) — Claude (Sonnet 5.5) — branche `batiments-2`
 
 **Fait**

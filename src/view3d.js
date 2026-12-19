@@ -917,11 +917,34 @@ function zuriLoad() {
 }
 function zuriPlay(n) { const a = gZ.acts && gZ.acts[n]; if (!a || gZ.cur === n) return; const p = gZ.cur && gZ.acts[gZ.cur]; a.reset().play(); if (p) a.crossFadeFrom(p, .4, false); gZ.cur = n; }
 function zuriTick(dt, t) {
-  const S = A.S(); if (!S || !S.yali || !deco.zuri) { if (gZ.g) gZ.g.visible = false; return; }
-  zuriLoad(); if (!gZ.g) return; const g = gZ.g; g.visible = true; g.position.set(deco.zuri[0], hAt(deco.zuri[0], deco.zuri[1]), deco.zuri[1]);
-  const gp = gardener ? gardener.position : null; if (gp) { const dx = gp.x - g.position.x, dz = gp.z - g.position.z; if (dx * dx + dz * dz < 900) g.rotation.y = Math.atan2(dx, dz); }
-  gZ.t += dt; const w = Math.floor(gZ.t / 9) % 5 === 4; zuriPlay(w ? 'wave_goodbye_02' : 'idle'); gZ.mix.update(Math.min(dt, .1));
+  const S = A.S(); if (!S || !S.yali || !deco.zuri) { if (gZ.g) gZ.g.visible = false; gZ.er = null; return; }
+  zuriLoad(); if (!gZ.g) return; const g = gZ.g; g.visible = true; let px = deco.zuri[0], pz = deco.zuri[1];
+  const e = gZ.er;
+  if (e) { /* course : Zuri quitte l’atelier, va à la parcelle, joue son geste puis rentre */
+    const tg = e.ph === 'back' ? { x: deco.zuri[0], z: deco.zuri[1] } : e.q[e.i], dx = tg.x - e.x, dz = tg.z - e.z, d = Math.hypot(dx, dz);
+    if (e.ph !== 'work') {
+      if (d < .15) { if (e.ph === 'back') gZ.er = null; else { e.ph = 'work'; e.w = 0; } }
+      else { const s = Math.min(d, 5.2 * dt); e.x += dx / d * s; e.z += dz / d * s; g.rotation.y = Math.atan2(dx, dz); zuriPlay('run'); }
+    } else { e.w += dt; g.rotation.y = Math.atan2(tg.fx - e.x, tg.fz - e.z); zuriPlay(e.k === 'dig' ? 'dig' : 'plantes un arbre'); if (e.w > e.wt) { e.i++; e.ph = e.i >= e.q.length ? 'back' : 'go'; } }
+    if (gZ.er) { px = e.x; pz = e.z; }
+  }
+  g.position.set(px, hAt(px, pz), pz);
+  if (!gZ.er) {
+    const gp = gardener ? gardener.position : null; if (gp) { const dx = gp.x - g.position.x, dz = gp.z - g.position.z; if (dx * dx + dz * dz < 900) g.rotation.y = Math.atan2(dx, dz); }
+    gZ.t += dt; const w = Math.floor(gZ.t / 9) % 5 === 4; zuriPlay(w ? 'wave_goodbye_02' : 'idle');
+  }
+  gZ.mix.update(Math.min(dt, .1));
 }
+/* Course d’un peuple : le personnage du peuple va faire l’action lui-même. Renvoie la durée estimée (s) ou 0 s’il n’est pas disponible (l’ancien jardinier prend alors le relais). */
+V.errand = function (peuple, cells, kind) {
+  const S = A.S(); if (peuple !== 'semeurs' || !S || !S.yali || !deco.zuri || !gZ.g || gZ.st !== 2 || !deco.zone) return 0;
+  const home = deco.zuri, e = gZ.er, sx = e ? e.x : home[0], sz = e ? e.z : home[1], WT = 2.4, q = [];
+  let lx = sx, lz = sz, len = 0;
+  cells.forEach(i => { const c = cellXZ(i); if (!c) return; const dx = lx - c[0], dz = lz - c[1], d = Math.hypot(dx, dz) || 1, st = { x: c[0] + dx / d * .9, z: c[1] + dz / d * .9, fx: c[0], fz: c[1] }; len += Math.hypot(st.x - lx, st.z - lz); lx = st.x; lz = st.z; q.push(st); });
+  if (!q.length) return 0;
+  gZ.er = { x: sx, z: sz, q, i: 0, ph: 'go', w: 0, wt: WT, k: kind === 'dig' ? 'dig' : 'plant' };
+  return len / 5.2 + q.length * WT + .5;
+};
 /* Yuna, l’observatrice des oiseaux (peuple des Veilleurs) : personnage Tripo, même squelette et animations que le Gardien */
 const GLB_YU = '/*__YUNA_GLB__*/';
 const gYu = { st: 0, g: null, mix: null, acts: null, cur: null, t: 0 };

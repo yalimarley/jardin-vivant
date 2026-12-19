@@ -2780,7 +2780,7 @@ function pqTick(dt) {
   if (!S.pq || !S.pq.length) { PQ.job = null; return; }
   if (PQ.job) PQ.job.items = PQ.job.items.filter(i => S.pq.some(q => q.i === i));
   if ((!PQ.job || !PQ.job.items.length) && agents.g && (agents.g.task || agents.g.away > 0 || TQ.length || (window.V3D && V3D.fieldBusy && V3D.fieldBusy()))) return;
-  if (!PQ.job || !PQ.job.items.length) { const sp = G.plantSpeed(S, S.pq[0].pid), items = S.pq.slice(0, sp.batch).map(q => q.i); PQ.job = { items, left: sp.sec }; sendGardener(items[0], 'plant'); render(); return; }
+  if (!PQ.job || !PQ.job.items.length) { const sp = G.plantSpeed(S, S.pq[0].pid), items = S.pq.slice(0, sp.batch).map(q => q.i); const er = S.yali && window.V3D && V3D.on && V3D.errand ? V3D.errand('semeurs', items, 'plant') : 0; PQ.job = { items, left: Math.max(sp.sec, er) }; if (!er) sendGardener(items[0], 'plant'); render(); return; }
   PQ.job.left -= dt; if (PQ.job.left > 0) return;
   const items = PQ.job.items; PQ.job = null; const msgs = [];
   items.forEach(i => { const r = G.finishPlant(S, i); if (r.ok && r.reward) msgs.push(r.reward); else if (!r.ok && !r.none) toast(r.msg); });

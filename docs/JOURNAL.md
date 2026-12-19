@@ -4,6 +4,16 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-19 (Serre des Gardiens du Noyau) — Claude (Sonnet 5.5) — branche `maison-gardiens`
+
+**Fait**
+- `Serre gardien noyau.glb` (Tripo, 24 000 triangles) remplace la grande serre en mode peuples (refuge des Gardiens du Noyau) : `src/bat/serre_gardiens.glb` (1 Mo, texture 1024), embarquée via `build.py`, ~7 unités de large.
+- Chargeur commun `batLoad` dans `view3d.js` (la maison des Semeurs l’utilise aussi). L’ancienne serre reste affichée pendant le chargement et en mode hors peuples. Zone de clic et position inchangées.
+
+**À faire** : autres peuples ; vérifier sur téléphone, de jour.
+**Vérifié** : syntaxe, build, tests moteur, rendu Chrome (de nuit, deux angles).
+**Push / publication / Supabase** : aucun, branche locale seulement.
+
 ## 2026-12-19 (Maison des Semeurs) — Claude (Sonnet 5.5) — branche `maison-semeurs`
 
 **Fait**

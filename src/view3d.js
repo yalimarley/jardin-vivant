@@ -635,17 +635,19 @@ function poulailler() {
   const g = new T.Group(), c = dcMesh('poulailler', dcHouseMat); c.position.x = .8; g.add(c);
   return g;
 }
-/* Maison des Semeurs (grange-atelier) générée avec Tripo : remplace l'atelier d'origine en mode peuples ; l'ancien reste affiché le temps du chargement */
-const GLB_MSEM = '/*__MAISON_SEMEURS_GLB__*/';
-const msem = { st: 0, obj: null, wait: [] };
-function maisonSemeurs(cb) {
-  if (msem.obj) return cb(msem.obj); msem.wait.push(cb); if (msem.st || GLB_MSEM.length < 100 || !T.GLTFLoader) return; msem.st = 1;
-  try { glbBuf(GLB_MSEM).then(ab => { new T.GLTFLoader().parse(ab, '', gl => {
+/* Bâtiments générés avec Tripo (GLB embarqués) : remplacent les anciens en mode peuples ; l'ancien reste affiché le temps du chargement */
+const GLB_MSEM = '/*__MAISON_SEMEURS_GLB__*/', GLB_SGAR = '/*__SERRE_GARDIENS_GLB__*/';
+const batC = {};
+function batLoad(key, data, width, cb) {
+  const c = batC[key] || (batC[key] = { st: 0, obj: null, wait: [] });
+  if (c.obj) return cb(c.obj); c.wait.push(cb); if (c.st || data.length < 100 || !T.GLTFLoader) return; c.st = 1;
+  try { glbBuf(data).then(ab => { new T.GLTFLoader().parse(ab, '', gl => {
       const m = gl.scene, mt = new T.MeshLambertMaterial({ side: T.DoubleSide });
       m.traverse(o => { if (o.isMesh) { const old = o.material; if (old.map) { mt.map = old.map; mt.map.encoding = T.sRGBEncoding; } o.material = mt; o.castShadow = true; o.receiveShadow = true; } });
-      const bb = new T.Box3().setFromObject(m), c = bb.getCenter(new T.Vector3()), k = 5 / Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
-      m.position.set(-c.x, -bb.min.y, -c.z); const w = new T.Group(); w.add(m); w.scale.setScalar(k); msem.obj = w; msem.st = 2; msem.wait.splice(0).forEach(f => f(w)); }, () => { msem.st = 3; }); }).catch(() => { msem.st = 3; }); } catch (e) { msem.st = 3; }
+      const bb = new T.Box3().setFromObject(m), ct = bb.getCenter(new T.Vector3()), k = width / Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
+      m.position.set(-ct.x, -bb.min.y, -ct.z); const w = new T.Group(); w.add(m); w.scale.setScalar(k); c.obj = w; c.st = 2; c.wait.splice(0).forEach(f => f(w)); }, () => { c.st = 3; }); }).catch(() => { c.st = 3; }); } catch (e) { c.st = 3; }
 }
+const maisonSemeurs = cb => batLoad('msem', GLB_MSEM, 5, cb);
 function atelier(peuple) {
   const g = new T.Group(), old = dcMesh('atelier', dcHouseMat); g.add(old);
   if (peuple) maisonSemeurs(w => { g.remove(old); g.add(w.clone()); });
@@ -2258,7 +2260,7 @@ function syncDecor(S, sk) {
   if ((S.wood || 0) >= 3) { const bw = dcMesh('buches', dcSolidMat); bw.scale.setScalar(.8 + Math.min(.9, (S.wood || 0) / 30)); const bg = new T.Group(); bg.add(bw); add(bg, hp[0] + 3.4, hp[1] + 1.6, .2); }
   /* espace de travail des jardiniers : serre et atelier collés, à l’écart de la maison */
   { const wp = workXZ(), H = hab(), pad = mesh(new T.CylinderGeometry(1, 1.02, .1, 40), L(0xb9ad8f), 0, .05, 0); pad.scale.set((H[1] - H[0]) / 2, 1, (H[3] - H[2]) / 2); const pg = new T.Group(); pg.add(pad); add(pg, (H[0] + H[1]) / 2, (H[2] + H[3]) / 2, 0);
-    const sj = serreJ(); sj.scale.setScalar(1.22); add(sj, wp[0] - 1.2, wp[1] - 1.5, .6, { t: 'deco', k: 'serre' }); deco.serre = [wp[0] - 1.2, wp[1] - 1.5]; }
+    const sj = serreJ(); sj.scale.setScalar(1.22); if (S.yali) batLoad('sgar', GLB_SGAR, 7, w => { sj.children.slice().forEach(c => sj.remove(c)); sj.scale.setScalar(1); sj.add(w.clone()); }); add(sj, wp[0] - 1.2, wp[1] - 1.5, .6, { t: 'deco', k: 'serre' }); deco.serre = [wp[0] - 1.2, wp[1] - 1.5]; }
   const bp = ypos(4, 0, 1.4) || [-HW - 3, -HH + 3], lvl = S.tank / S.tankMax; add(barrel(lvl), bp[0], bp[1]);
   for (let k = 0; k < Math.max(0, S.cuves || 0) && k < 3; k++) add(barrel(lvl), bp[0] + 1.1 * (k + 1), bp[1] + .3 * (k % 2 ? -1 : 1));
   add(puits(S.yali ? A.G.puitsState(S) : 'ok'), hp[0] + 3.2, hp[1] + 5.2, 0, S.yali ? { t: 'deco', k: 'puits' } : undefined);

@@ -15,7 +15,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 **Non vérifié** : orientation de la façade, rendu de jour, téléphone, ouverture de la fiche au clic réel, emplacement si le terrain est agrandi.
 
-**Push / publication / Supabase** : aucun, branche locale seulement.
+**Push / publication / Supabase** : poussé sur main après l’accord de Yali ; Supabase non touché.
 
 ---
 
@@ -29,7 +29,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 **Non vérifié** : piège photo sur un vrai arbre (test sans arbre, repli sur l’ancienne scène) ; rendu de jour ; téléphone ; trajet en ligne droite sans évitement.
 
-**Push / publication / Supabase** : aucun, branche locale seulement.
+**Push / publication / Supabase** : poussé sur main après l’accord de Yali ; Supabase non touché.
 
 ---
 

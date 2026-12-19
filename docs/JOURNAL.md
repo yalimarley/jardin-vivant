@@ -12,7 +12,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 **À faire** : orientation de la façade à ajuster si besoin ; même remplacement pour les autres peuples ; vérifier sur téléphone.
 **Vérifié** : syntaxe, build, tests moteur, rendu Chrome sous deux angles.
-**Push / publication / Supabase** : aucun, branche locale seulement.
+**Push / publication** : poussé sur main après l’accord de Yali (« Tu peux publier »). Supabase : aucun.
 
 ## 2026-12-19 (Yuna, l’observatrice des oiseaux) — Claude (Sonnet 5.5) — branche `yuna-veilleuse`
 
@@ -32,7 +32,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - **À faire** : animation « plantes un arbre » liée au vrai geste de plantation ; autres membres des Semeurs ; bow et agree absents de ce modèle.
 - **Vérifié** : build sans erreur, tests moteur « Tous les tests passent », chargement dans Chrome 390×844 sans erreur console, portrait et fiche de Zuri affichés.
 - **Non vérifié** : Zuri vue dans la scène (test de nuit, caméra ailleurs), fluidité sur vrai téléphone.
-- **Push / publication / Supabase** : aucun, branche locale seulement.
+- **Push / publication** : poussé sur main après l’accord de Yali (« Tu peux publier »). Supabase : aucun.
 
 
 ## 2026-12-17 (succession écologique)

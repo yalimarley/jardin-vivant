@@ -4,6 +4,21 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-19 (Contenu de la Tanière du Savoir) — Claude (Sonnet 5.5) — branche `taniere-contenu`
+
+**Fait (mode peuples)**
+- `openRefuge('savoir')` ouvre `openTaniere()` : compteurs (associations du grand livre, espèces animales, guildes) et six rubriques.
+- **Grand livre du vivant** : `G.livreUpdate(s)` (engine) inscrit une fois chaque association bénéfique observée (`synergy`), clé = texte, valeur = jour, plafond 400 ; stocké dans `s.livre`. Test ajouté. Mis à jour à l’ouverture de la Tanière.
+- **Bibliothèque des guildes** (règles réelles : 4 strates, 5 espèces, azote, mellifères, répulsifs, couvre-sol, fauche, arbres voisins). **Archives du Noyau** : textes `TRIBE_INTRO` et `TRADS` existants, aucun texte nouveau inventé. **Transmission** : missions des peuples et savoir du jour. **Encyclopédie** = album, **Arbre des connaissances** = compétences.
+
+**Reste à faire** : laboratoire d’expérimentation (interactions entre espèces), récompense de savoir (ginkgos ou compétences) selon le nombre d’associations, textes d’archives plus riches (histoire du Noyau) à valider avec Yali, plantes dans l’encyclopédie.
+
+**Non vérifié** : rendu de jour, téléphone, équilibrage, entrées du livre avec de vraies plantations (test sans plantes).
+
+**Push / publication / Supabase** : aucun, branche locale seulement.
+
+---
+
 ## 2026-12-19 (La Tanière du Savoir) — Claude (Sonnet 5.5) — branche `peuples-actions3`
 
 **Fait (mode peuples seulement)**

@@ -406,6 +406,7 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   s.seeds = {}; s.noyauOffert = false; G.buildTasks(s); ok(G.seedNoyau(s) != null, 'trognes : un premier noyau est offert'); ok(G.sowTrogne(s, 0) && G.treeSown(s, 0) && !G.treeGrown(s, 0), 'trognes : on sème un noyau, ça pousse');
   ok(!G.formTrogne(s, 0), 'trognes : pas de taille avant la pousse'); s.day += 11; ok(G.treeGrown(s, 0), 'trognes : poussé après 10 jours');
 }
+const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' && n2 === 0 && s.livre && Object.keys(s.livre).length === n1, 'grand livre : entrées uniques, jamais en double');
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);
 

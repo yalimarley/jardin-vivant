@@ -14,7 +14,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 **Pas fait** : « observer » (Veilleurs) — ce sont des mini-activités (piège photo, mangeoire…) sans parcelle ni course, à voir avec Yali ; trajets qui évitent les obstacles.
 **Vérifié** : syntaxe, build, tests moteur ; simulation Chrome d’un paillage : Indira court vers la parcelle.
 **Non vérifié** : geste de jour, effet final (paillage consommé) de bout en bout, mobile.
-**Push / publication / Supabase** : aucun, branche locale seulement.
+**Push / publication / Supabase** : poussé sur main après l’accord de Yali ; Supabase non touché.
 
 ## 2026-12-19 (Prototype : chaque action appelle son peuple) — Claude (Sonnet 5.5) — branche `peuples-actions`
 

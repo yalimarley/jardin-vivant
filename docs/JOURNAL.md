@@ -4,6 +4,22 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-19 (Laboratoire et récompense de savoir) — Claude (Sonnet 5.5) — branche `taniere-labo`
+
+**Fait**
+- **Laboratoire d’expérimentation** dans la Tanière : on choisit deux plantes, `G.laboRecord` applique les mêmes règles que `synergy` (azote, mellifères, répulsives, couvre-sol, fauche, tuteur, arbres voisins) et inscrit les associations bénéfiques dans le grand livre (mêmes textes que le jardin, donc pas de doublons).
+- **Récompense de savoir** : paliers d’associations dans le grand livre (`LIVRE_PALIERS` : 5 → 2 ginkgos, 15 → 3, 30 → 5, 60 → 8, 100 → 12), récupérables une fois (`s.livreRw`), bouton dans le grand livre. Tests ajoutés.
+- Correctif : une entrée du livre écrite au jour 0 pouvait être inscrite deux fois (test `!L[...]`) ; remplacé par `in`.
+- Correctif d’affichage de la bibliothèque des guildes (liste écrasée en colonnes étroites, déjà publiée) : liste simple.
+
+**À décider avec Yali** : les montants des paliers (équilibrage), et si le savoir doit remplacer l’XP comme progression (non fait).
+
+**Non vérifié** : rendu de jour, téléphone, équilibrage réel.
+
+**Push / publication / Supabase** : aucun, branche locale seulement.
+
+---
+
 ## 2026-12-19 (Liens JF Lab et communauté dans la Tanière) — Claude (Sonnet 5.5) — branche `taniere-jflab`
 
 **Fait**

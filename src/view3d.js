@@ -645,9 +645,9 @@ function poulailler() {
   return g;
 }
 /* Bâtiments générés avec Tripo (GLB embarqués) : remplacent les anciens en mode peuples ; l'ancien reste affiché le temps du chargement */
-const GLB_MSEM = '/*__MAISON_SEMEURS_GLB__*/', GLB_SGAR = '/*__SERRE_GARDIENS_GLB__*/', GLB_ARBR = '/*__ARBRE_VEILLEURS_GLB__*/', GLB_HOBB = '/*__MAISON_MYCELIENS_GLB__*/', GLB_TAN = '/*__TANIERE_SAVOIR_GLB__*/', GLB_TAV = '/*__TAVERNE_GLB__*/';
+const GLB_MSEM = '/*__MAISON_SEMEURS_GLB__*/', GLB_SGAR = '/*__SERRE_GARDIENS_GLB__*/', GLB_ARBR = '/*__ARBRE_VEILLEURS_GLB__*/', GLB_HOBB = '/*__MAISON_MYCELIENS_GLB__*/', GLB_TAN = '/*__TANIERE_SAVOIR_GLB__*/', GLB_TAV = '/*__TAVERNE_GLB__*/', GLB_GNK = '/*__GINKGO_GLB__*/';
 /* largeurs d’emprise (unités du jeu) : les quatre habitations des peuples ont la même, l’arbre-refuge un peu plus ample ; les deux lieux communs sont plus grands */
-const BATD = { msem: [GLB_MSEM, 8], sgar: [GLB_SGAR, 8], hobb: [GLB_HOBB, 8], arbre: [GLB_ARBR, 10], tan: [GLB_TAN, 8], taverne: [GLB_TAV, 12] };
+const BATD = { msem: [GLB_MSEM, 8], sgar: [GLB_SGAR, 8], hobb: [GLB_HOBB, 8], arbre: [GLB_ARBR, 10], tan: [GLB_TAN, 8], taverne: [GLB_TAV, 12], gnk: [GLB_GNK, 6.5] };
 const batC = {};
 function batLoad(key, data, width, cb) {
   const c = batC[key] || (batC[key] = { st: 0, obj: null, wait: [] });
@@ -957,7 +957,7 @@ V.errand = function (peuple, cells, kind) {
   const S = A.S(), P = { semeurs: [gZ, deco.zuri], myceliens: [gI, deco.indira], veilleurs: [gYu, deco.yuna] }[peuple]; if (!P || !S || !S.yali || !P[1] || !P[0].g || P[0].st !== 2 || !deco.zone) return 0;
   const o = P[0], home = P[1], e = o.er, sx = e ? e.x : home[0], sz = e ? e.z : home[1], WT = 2.4, q = [];
   let lx = sx, lz = sz, len = 0;
-  cells.forEach(i => { const c = cellXZ(i); if (!c) return; const dx = lx - c[0], dz = lz - c[1], d = Math.hypot(dx, dz) || 1, st = { x: c[0] + dx / d * .9, z: c[1] + dz / d * .9, fx: c[0], fz: c[1] }; len += Math.hypot(st.x - lx, st.z - lz); lx = st.x; lz = st.z; q.push(st); });
+  cells.forEach(i => { const c = Array.isArray(i) ? i : cellXZ(i); if (!c) return; const dx = lx - c[0], dz = lz - c[1], d = Math.hypot(dx, dz) || 1, st = { x: c[0] + dx / d * .9, z: c[1] + dz / d * .9, fx: c[0], fz: c[1] }; len += Math.hypot(st.x - lx, st.z - lz); lx = st.x; lz = st.z; q.push(st); });
   if (!q.length) return 0;
   o.er = { x: sx, z: sz, q, i: 0, ph: 'go', w: 0, wt: WT, k: kind };
   return len / 5.2 + q.length * WT + .5;
@@ -2297,7 +2297,7 @@ function workXZ() { const h = habHP(); return [h[0] + 2.2, h[1] + 11.5]; }
 function hab() { const h = habHP(); return [h[0] - 9, h[0] + 9, h[1] - 6.5, h[1] + 19.5]; }
 function ypos(k, dx, dz) { const N = A.walk().N, n = N['y' + k]; if (!n) return null; const q = cr2xz(n.c, n.r); return [q[0] + (dx || 0), q[1] + (dz || 0)]; }
 function syncDecor(S, sk) {
-  const tr = S.trees.map((t, k) => t.formed ? (A.G.treeReady(S, k) ? 2 : 1) : 0).join('') + season + (S.yali ? 'Y' + A.G.puitsState(S) + (S.litterTaken || []).length + 'G' + A.G.ginkgoStage(S) + Math.min(6, A.G.ginkgoStock(S)) + S.trees.map((t, k) => A.G.treeSown(S, k) ? Math.round(A.G.treeGrowth(S, k) * 5) : 'x').join('') : ''), lw = [0, 1, 2, 3, 4, 5, 6, 7].map(k => A.G.grassStage(S, k)).join('');
+  const tr = S.trees.map((t, k) => t.formed ? (A.G.treeReady(S, k) ? 2 : 1) : 0).join('') + season + (S.yali ? 'Y' + A.G.puitsState(S) + (S.litterTaken || []).length + 'G' + A.G.ginkgoStage(S) + '.' + Math.round(A.G.ginkgoGrow(S) * 12) + Math.min(6, A.G.ginkgoStock(S)) + S.trees.map((t, k) => A.G.treeSown(S, k) ? Math.round(A.G.treeGrowth(S, k) * 5) : 'x').join('') : ''), lw = [0, 1, 2, 3, 4, 5, 6, 7].map(k => A.G.grassStage(S, k)).join('');
   const sg = [COLS, ROWS, S.cuves | 0, S.poulailler ? 1 : 0, S.atelier ? 1 : 0, Math.round(S.tank / S.tankMax * 8), Math.round(Math.min(1, (S.waste || 0) / 6) * 6), Math.min(4, Math.floor((S.wood || 0) / 6)), tr, lw, sk, A.walk().N.y0 ? 1 : 0, (S.graze && S.graze.moutons) ? 1 : 0, (S.graze && S.graze.oies) ? 1 : 0, S.solar ? 1 : 0, S.yali ? 1 : 0, S.parcel ? 1 : 0, S.yali ? Math.round(A.G.succession(S) * 10) : 0, (S.meadow || []).map(m => m ? Math.round(m.fl * 4) : 0).join('')].join('|');
   if (sg === sigDec) return; sigDec = sg;
   while (gDecor.children.length) gDecor.remove(gDecor.children[0]); pickRoots.length = 0; pickRoots.push(gBeds, gDecor, terrain, gGG); rng = rngMaker(4242);
@@ -2310,7 +2310,13 @@ function syncDecor(S, sk) {
   const bp = ypos(4, 0, 1.4) || [-HW - 3, -HH + 3], lvl = S.tank / S.tankMax; add(barrel(lvl), bp[0], bp[1]);
   for (let k = 0; k < Math.max(0, S.cuves || 0) && k < 3; k++) add(barrel(lvl), bp[0] + 1.1 * (k + 1), bp[1] + .3 * (k % 2 ? -1 : 1));
   add(puits(S.yali ? A.G.puitsState(S) : 'ok'), hp[0] + 3.2, hp[1] + 5.2, 0, S.yali ? { t: 'deco', k: 'puits' } : undefined);
-  if (S.yali && S.ginkgo) { const gq = [hp[0] - 5.5, hp[1] + 5]; deco.ginkgo = gq; add(ginkgoTree(A.G.ginkgoStage(S), A.G.ginkgoStock(S)), gq[0], gq[1], 0, { t: 'deco', k: 'ginkgo' }); }
+  if (S.yali) deco.gkSpot = [hp[0] - 5.5, hp[1] + 5];
+  if (S.yali && S.ginkgo) { const gq = deco.gkSpot; deco.ginkgo = gq; const st = A.G.ginkgoStage(S), gw = A.G.ginkgoGrow(S), stock = A.G.ginkgoStock(S), gt = ginkgoTree(st, stock);
+    batLoad('gnk', BATD.gnk[0], BATD.gnk[1], m => { /* hauteur : 0,9 à 7 selon l’âge de l’arbre (45 jours pour l’adulte) */
+      const H = .9 + 6.1 * Math.pow(gw, .85), mm = m.clone(); mm.scale.multiplyScalar(H / (m.userData.h || 7)); gt.children.slice().forEach(c => gt.remove(c)); gt.add(mm);
+      const hit = new T.Mesh(new T.CylinderGeometry(Math.max(.8, H * .22), Math.max(.8, H * .22), H, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = H / 2; gt.add(hit);
+      for (let i = 0; i < Math.min(6, stock); i++) { const a = i * 1.1; gt.add(mesh(geo.ico(.14, 0), L(0xe3b25a), Math.cos(a) * (H * .25 + .4), .18, Math.sin(a) * (H * .25 + .4))); } });
+    add(gt, gq[0], gq[1], 0, { t: 'deco', k: 'ginkgo' }); }
   if (S.yali) { const lr = rngMaker(555), tk = S.litterTaken || []; for (let i = 0; i < A.G.LITTER_N; i++) { const x = (lr() - .5) * (HW * 2 + 18), z = (lr() - .5) * (HH * 2 + 20) + 2; if (tk.includes(i)) continue; const lp = litterPiece(i); lp.scale.setScalar(2.2); add(lp, x, z, 0, { t: 'deco', k: 'dechet', i }); } }
   const cp = ypos(3, -1.6, -1.6) || [-HW - 5, -HH + 5]; add(composter(Math.min(1, (S.waste || 0) / 6)), cp[0], cp[1], .5, { t: 'deco', k: 'compost' });
   if (S.poulailler && !S.grid.some(c => c && c.furn === 'poulailler')) add(poulailler(), HW + 3.4, -HH * .2, -Math.PI / 2 + .2, { t: 'deco', k: 'poulailler' });
@@ -2701,7 +2707,7 @@ function scArrive(obj, dt) {
 }
 let fieldBusy = false;
 V.spos = () => sheep.map(o => [o.m.position.x, o.m.position.z, o.m.userData.sk ? o.m.userData.sk.cur : null]);
-V.gk = () => deco.ginkgo || null; V.indiraPos = () => deco.indira || null; V.zuriPos = () => deco.zuri || null; V.yunaPos = () => deco.yuna || null; V.dpos = () => dogM ? [dogM.position.x, dogM.position.z, dogM.visible] : null; V.fieldBusy = () => fieldBusy; V.wpos = () => wilds[0] && wilds[0].g.visible ? [wilds[0].g.position.x, wilds[0].g.position.z, wilds[0].st, +wilds[0].g.userData.v.toFixed(2), wilds[0].g.userData.sk && wilds[0].g.userData.sk.cur] : null; V.solarPos = () => solarO && solarO.visible ? [solarO.position.x, solarO.position.z] : null; V.dbg = () => gardener ? [!!gardener.userData.sc, gardener.userData.scyT, gardener.userData.scy && gardener.userData.scy.visible, gardener.visible, fieldBusy] : null; V.chimPos = () => deco.chim ? [deco.chim.x, deco.chim.z] : null; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.gy = () => [gY.st, gardener === gY.g, gY.g ? gY.g.userData.cur : null, gardener ? gardener.position.x : 0, gardener ? gardener.position.z : 0]; V.cam = cam;
+V.gk = () => deco.ginkgo || null; V.gkSpot = () => deco.gkSpot || null; V.indiraPos = () => deco.indira || null; V.zuriPos = () => deco.zuri || null; V.yunaPos = () => deco.yuna || null; V.dpos = () => dogM ? [dogM.position.x, dogM.position.z, dogM.visible] : null; V.fieldBusy = () => fieldBusy; V.wpos = () => wilds[0] && wilds[0].g.visible ? [wilds[0].g.position.x, wilds[0].g.position.z, wilds[0].st, +wilds[0].g.userData.v.toFixed(2), wilds[0].g.userData.sk && wilds[0].g.userData.sk.cur] : null; V.solarPos = () => solarO && solarO.visible ? [solarO.position.x, solarO.position.z] : null; V.dbg = () => gardener ? [!!gardener.userData.sc, gardener.userData.scyT, gardener.userData.scy && gardener.userData.scy.visible, gardener.visible, fieldBusy] : null; V.chimPos = () => deco.chim ? [deco.chim.x, deco.chim.z] : null; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.gy = () => [gY.st, gardener === gY.g, gY.g ? gY.g.userData.cur : null, gardener ? gardener.position.x : 0, gardener ? gardener.position.z : 0]; V.cam = cam;
 V.hlSpot = id => { focusSp = id == null ? null : { id, t: performance.now(), keep: true }; };
 V.fieldRun = function (kind, ks, step, done) {
   if (fieldBusy || !gardener || !deco.zone) { ks.forEach(step); done && done(); return; }

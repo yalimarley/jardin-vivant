@@ -4,6 +4,21 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-19 (Ginkgo Tripo, semé par Zuri) — Claude (Sonnet 5.5) — branche `ginkgo-tripo`
+
+**Fait**
+- Le ginkgo fondateur utilise le modèle Tripo de Yali (`src/bat/ginkgo.glb`, 0,9 Mo, issu de `Ginkgo.glb` 20 Mo) à la place de l’arbre codé (gardé comme repli pendant le chargement). Taille continue selon l’âge : 0,9 à 7 de haut, adulte à 45 jours (`ginkgoGrow` dans le moteur).
+- Semis : en mode peuples, « Semer le noyau de ginkgo » (tâche, quête Guildéon) envoie Zuri jusqu’à l’emplacement (`V.errand` accepte maintenant des points libres) ; le noyau est planté à son arrivée.
+- Équilibrage, à la demande de Yali (gagner des ginkgos plus vite) : stades à 5 / 18 / 45 jours (avant 8 / 30 / 70) ; production par jour 0 / 1 / 2 / 3,5 (avant 0 / 0,5 / 1,5 / 3). Plafond de stock inchangé (3 jours).
+
+**À décider avec Yali** : les chiffres d’équilibrage ; la récolte reste un clic du joueur (pas encore les Gardiens du Noyau) ; le modèle garde ses couleurs d’automne et son socle toute l’année.
+
+**Non vérifié** : rendu de jour, téléphone réel, trajet de Zuri jusqu’au ginkgo (ligne droite, loin de sa grange).
+
+**Push / publication / Supabase** : aucun, branche locale seulement.
+
+---
+
 ## 2026-12-19 (Harmonisation des habitations) — Claude (Sonnet 5.5) — branche `habitations-harmonie`
 
 **Fait**

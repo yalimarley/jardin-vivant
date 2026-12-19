@@ -14,7 +14,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 **À faire / à régler** : fumée de cheminée de la maison (position de l’ancienne) ; Yuna sur la plateforme d’observation du nouvel arbre (en haut à droite, avec la longue-vue) ; Indira peut-être trop proche de la nouvelle maison ; vérifier de jour et sur téléphone.
 **Vérifié** : syntaxe, build, tests moteur, rendu Chrome (de nuit).
-**Push / publication / Supabase** : aucun, branche locale seulement.
+**Push / publication** : poussé sur main après l’accord de Yali (« publi »). Supabase : aucun.
 
 ## 2026-12-19 (Serre des Gardiens du Noyau) — Claude (Sonnet 5.5) — branche `maison-gardiens`
 

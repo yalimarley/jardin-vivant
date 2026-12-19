@@ -595,6 +595,7 @@ function house() {
   if (Y) { /* refuge provisoire des Mycéliens : la maison existante, semi-enterrée sous un talus */
     const gr = L(0x6f9d4f), dome = (rx, ry, rz, x, y, z) => { const m = mesh(new T.SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), gr, x, y, z); m.scale.set(rx, ry, rz); return m; };
     h.add(dome(4.6, 2.3, 3.4, 0, -1.2, -1.5), dome(2.2, 1.7, 2.2, -3.4, -1.1, .2), dome(2.2, 1.7, 2.2, 3.4, -1.1, .2));
+    batLoad('hobb', GLB_HOBB, 9.5, w => { h.children.slice().forEach(c => h.remove(c)); h.add(w.clone()); });
     try { const m = dcMesh('maison', dcHouseMat); m.position.y = -1.05; h.add(m); return h; } catch (e) { }
   }
   try { const m = dcMesh('maison', dcHouseMat); h.add(m); return h; } catch (e) { }
@@ -636,7 +637,7 @@ function poulailler() {
   return g;
 }
 /* Bâtiments générés avec Tripo (GLB embarqués) : remplacent les anciens en mode peuples ; l'ancien reste affiché le temps du chargement */
-const GLB_MSEM = '/*__MAISON_SEMEURS_GLB__*/', GLB_SGAR = '/*__SERRE_GARDIENS_GLB__*/';
+const GLB_MSEM = '/*__MAISON_SEMEURS_GLB__*/', GLB_SGAR = '/*__SERRE_GARDIENS_GLB__*/', GLB_ARBR = '/*__ARBRE_VEILLEURS_GLB__*/', GLB_HOBB = '/*__MAISON_MYCELIENS_GLB__*/';
 const batC = {};
 function batLoad(key, data, width, cb) {
   const c = batC[key] || (batC[key] = { st: 0, obj: null, wait: [] });
@@ -2283,10 +2284,10 @@ function syncDecor(S, sk) {
       add(sg, sx, sz, 0, { t: 'deco', k: 'source' }); deco.source = [sx, sz];
       const lb = refugeLabel('La source'); lb.position.set(0, 2.6, 0); const lg = new T.Group(); lg.add(lb); add(lg, sx, sz, 0); }
     const w = workXZ(), vp = [HW + 10, HH + 8];
-    add(treeRefuge(), vp[0], vp[1], 0, { t: 'deco', k: 'refuge', r: 'veilleurs' });
+    const trf = treeRefuge(); if (S.yali) batLoad('arbre', GLB_ARBR, 11, w => { trf.children.slice().forEach(c => trf.remove(c)); trf.add(w.clone()); }); add(trf, vp[0], vp[1], 0, { t: 'deco', k: 'refuge', r: 'veilleurs' });
     if (S.yali) { let ip = [hq[0] + 4.2, hq[1] - 3.4], bv = 1e9; for (let a = 0; a < 24; a++) { const x = hq[0] + Math.cos(a * .2618) * 5, z = hq[1] + Math.sin(a * .2618) * 5, hs = [hAt(x, z), hAt(x + 1.3, z), hAt(x - 1.3, z), hAt(x, z + 1.3), hAt(x, z - 1.3), hAt(x + 3, z + 3)], v = Math.max(...hs) - Math.min(...hs); if (v < bv && Math.abs(x) < HW + 14 && Math.abs(z) < HH + 14) { bv = v; ip = [x, z]; } } deco.indira = ip; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Indira'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, ip[0], ip[1], 0, { t: 'deco', k: 'indira' }); } else deco.indira = null;
     if (S.yali) { const ax = V.atelierXZ(); let zp = [ax[0] - 4.5, ax[1] + 3.2], zb = 1e9; for (let a = 0; a < 24; a++) { const x = ax[0] + Math.cos(a * .2618) * 5.5, z = ax[1] + Math.sin(a * .2618) * 5.5, hs = [hAt(x, z), hAt(x + 1.3, z), hAt(x - 1.3, z), hAt(x, z + 1.3), hAt(x, z - 1.3)], v = Math.max(...hs) - Math.min(...hs); if (v < zb && Math.abs(x) < HW + 16 && Math.abs(z) < HH + 16) { zb = v; zp = [x, z]; } } deco.zuri = zp; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Zuri'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, zp[0], zp[1], 0, { t: 'deco', k: 'zuri' }); } else deco.zuri = null;
-    if (S.yali) { const yp = [vp[0] + 1.2, vp[1] + 1.2]; deco.yuna = yp; deco.yunaH = 4.31; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 4.31 + 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Yuna'); lb.position.set(0, 4.31 + 3.1, 0); hg.add(lb); add(hg, yp[0], yp[1], 0, { t: 'deco', k: 'yuna' }); } else deco.yuna = null;
+    if (S.yali) { const dl = Math.hypot(vp[0], vp[1]) || 1, yp = [vp[0] - vp[0] / dl * 6.6, vp[1] - vp[1] / dl * 6.6]; deco.yuna = yp; deco.yunaH = 0; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Yuna'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, yp[0], yp[1], 0, { t: 'deco', k: 'yuna' }); } else deco.yuna = null;
     deco.ref = { gardiens: [w[0] - 1.2, w[1] - 1.5], semeurs: V.atelierXZ(), myceliens: [hq[0], hq[1]], veilleurs: vp };
     [['gardiens', 'Gardiens du Noyau', 5.4], ['semeurs', 'Semeurs', 4.6], ['myceliens', 'Mycéliens', 4.6], ['veilleurs', 'Veilleurs du Vivant', 9.8]].forEach(([k, n, hh]) => { const q = deco.ref[k], lb = refugeLabel(n); lb.position.set(0, hh, 0); const lg = new T.Group(); lg.add(lb); add(lg, q[0], q[1], 0); });
   }

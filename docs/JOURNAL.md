@@ -4,6 +4,18 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-19 (Arbre des Veilleurs et maison des Mycéliens) — Claude (Sonnet 5.5) — branche `batiments-2`
+
+**Fait**
+- « L’arbre refuge aux trois nids dorés » (Tripo, 24 600 triangles) remplace l’arbre-refuge des Veilleurs : `src/bat/arbre_veilleurs.glb` (1,2 Mo), ~11 unités de large.
+- « Maison troglodyte aux cheminées champignon » (22 700 triangles) remplace la maison des Mycéliens : `src/bat/maison_myceliens.glb` (0,9 Mo), ~9,5 unités de large.
+- Même chargeur `batLoad` que la maison des Semeurs et la serre ; anciens visuels affichés pendant le chargement et hors mode peuples. Clics, noms et positions inchangés.
+- Yuna ne se tient plus sur l’ancienne plateforme (le nouvel arbre n’a pas la même) : elle est au pied de l’arbre, côté jardin.
+
+**À faire / à régler** : fumée de cheminée de la maison (position de l’ancienne) ; Yuna sur la plateforme d’observation du nouvel arbre (en haut à droite, avec la longue-vue) ; Indira peut-être trop proche de la nouvelle maison ; vérifier de jour et sur téléphone.
+**Vérifié** : syntaxe, build, tests moteur, rendu Chrome (de nuit).
+**Push / publication / Supabase** : aucun, branche locale seulement.
+
 ## 2026-12-19 (Serre des Gardiens du Noyau) — Claude (Sonnet 5.5) — branche `maison-gardiens`
 
 **Fait**

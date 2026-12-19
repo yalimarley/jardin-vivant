@@ -4,6 +4,21 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-19 (La Table d’Abondance, taverne) — Claude (Sonnet 5.5) — branche `taverne`
+
+**Fait (mode peuples)**
+- Nouveau bâtiment neutre : `src/bat/taverne.glb` (« La Taverne des Quatre Peuples », 16,9 Mo → 1,0 Mo), `batLoad('taverne', …, 12)`, placé au nord du jardin, symétrique de la Tanière : `[0, -HH - 18]`. Étiquette « La Table d’Abondance » (nom proposé par Yali, à confirmer).
+- Clic : `openTable()` (citation, rôle) avec trois accès : cuisine (garde-manger et recettes existants), missions des peuples, Tanière du Savoir.
+- `build.py` : placeholder `TAVERNE`.
+
+**Reste à faire** (rôles décrits par Yali, pas encore codés) : se restaurer et récupérer de l’énergie, amitiés avec les personnages, quêtes par échanges, fêtes saisonnières, recettes débloquées par les plantes découvertes.
+
+**Non vérifié** : rendu de jour, téléphone, orientation de la façade (elle semble tournée vers le jardin), distance aux pâtures au nord, emplacement si le terrain est agrandi.
+
+**Push / publication / Supabase** : aucun, branche locale seulement.
+
+---
+
 ## 2026-12-19 (Laboratoire et récompense de savoir) — Claude (Sonnet 5.5) — branche `taniere-labo`
 
 **Fait**

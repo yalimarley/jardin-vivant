@@ -637,7 +637,7 @@ function poulailler() {
   return g;
 }
 /* Bâtiments générés avec Tripo (GLB embarqués) : remplacent les anciens en mode peuples ; l'ancien reste affiché le temps du chargement */
-const GLB_MSEM = '/*__MAISON_SEMEURS_GLB__*/', GLB_SGAR = '/*__SERRE_GARDIENS_GLB__*/', GLB_ARBR = '/*__ARBRE_VEILLEURS_GLB__*/', GLB_HOBB = '/*__MAISON_MYCELIENS_GLB__*/', GLB_TAN = '/*__TANIERE_SAVOIR_GLB__*/';
+const GLB_MSEM = '/*__MAISON_SEMEURS_GLB__*/', GLB_SGAR = '/*__SERRE_GARDIENS_GLB__*/', GLB_ARBR = '/*__ARBRE_VEILLEURS_GLB__*/', GLB_HOBB = '/*__MAISON_MYCELIENS_GLB__*/', GLB_TAN = '/*__TANIERE_SAVOIR_GLB__*/', GLB_TAV = '/*__TAVERNE_GLB__*/';
 const batC = {};
 function batLoad(key, data, width, cb) {
   const c = batC[key] || (batC[key] = { st: 0, obj: null, wait: [] });
@@ -2326,6 +2326,9 @@ function syncDecor(S, sk) {
     { const tp = [0, HH + 12]; deco.taniere = tp; const tg = new T.Group(), hit = new T.Mesh(new T.CylinderGeometry(3.6, 3.6, 11, 10), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 5.5; tg.add(hit);
       batLoad('tan', GLB_TAN, 8, w => { tg.add(w.clone()); }); add(tg, tp[0], tp[1], 0, { t: 'deco', k: 'refuge', r: 'savoir' });
       const tl = refugeLabel('La Tanière du Savoir'); tl.position.set(0, 12.8, 0); const tlg = new T.Group(); tlg.add(tl); add(tlg, tp[0], tp[1], 0); }
+    { const vp2 = [0, -HH - 18]; deco.taverne = vp2; const vg = new T.Group(), hit = new T.Mesh(new T.CylinderGeometry(5.5, 5.5, 7, 10), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 3.5; vg.add(hit);
+      batLoad('taverne', GLB_TAV, 12, w => { vg.add(w.clone()); }); add(vg, vp2[0], vp2[1], 0, { t: 'deco', k: 'refuge', r: 'table' });
+      const vl = refugeLabel('La Table d’Abondance'); vl.position.set(0, 8.2, 0); const vlg = new T.Group(); vlg.add(vl); add(vlg, vp2[0], vp2[1], 0); }
     deco.ref = { gardiens: [w[0] - 1.2, w[1] - 1.5], semeurs: V.atelierXZ(), myceliens: [hq[0], hq[1]], veilleurs: vp };
     [['gardiens', 'Gardiens du Noyau', 5.4], ['semeurs', 'Semeurs', 4.6], ['myceliens', 'Mycéliens', 4.6], ['veilleurs', 'Veilleurs du Vivant', 9.8]].forEach(([k, n, hh]) => { const q = deco.ref[k], lb = refugeLabel(n); lb.position.set(0, hh, 0); const lg = new T.Group(); lg.add(lb); add(lg, q[0], q[1], 0); });
   }

@@ -4,6 +4,19 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-19 (Liens JF Lab et communauté dans la Tanière) — Claude (Sonnet 5.5) — branche `taniere-jflab`
+
+**Fait**
+- Bloc « Rejoindre la vraie vie » dans la Tanière : liens directs (nouvel onglet) vers le JF Lab (`https://www.jflab.earth`), l’espace Communauté du Noyau (`https://board.jflab.earth/community`) et le catalogue de plantes (`https://www.jflab.earth/catalogue-plantes/`). Lien vers le catalogue aussi dans la Plantothèque.
+
+**À vérifier par Yali** : que ces trois adresses sont les bonnes (la communauté vient de sa note du 17/12 : board.jflab.earth/community), et le texte d’accroche.
+
+**Non vérifié** : ouverture réelle des liens depuis un téléphone ; aucun lien d’inscription direct (la page d’accueil du JF Lab sert d’entrée).
+
+**Push / publication / Supabase** : aucun, branche locale seulement. Cette branche contient aussi la Plantothèque (`taniere-plantotheque`, non publiée).
+
+---
+
 ## 2026-12-19 (Plantothèque dans la Tanière) — Claude (Sonnet 5.5) — branche `taniere-plantotheque`
 
 **Fait**

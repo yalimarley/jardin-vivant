@@ -12,7 +12,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 **À faire** : autres peuples ; vérifier sur téléphone, de jour.
 **Vérifié** : syntaxe, build, tests moteur, rendu Chrome (de nuit, deux angles).
-**Push / publication / Supabase** : aucun, branche locale seulement.
+**Push / publication** : poussé sur main après l’accord de Yali (« oui »). Supabase : aucun.
 
 ## 2026-12-19 (Maison des Semeurs) — Claude (Sonnet 5.5) — branche `maison-semeurs`
 

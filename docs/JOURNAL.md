@@ -14,7 +14,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 **Vérifié** : syntaxe JS, build, tests moteur (« Tous les tests passent »), Chrome 390×844 sans erreur, fiche Yuna avec portrait.
 **Non vérifié** : Yuna visible dans la scène de jour, en mouvement, sur téléphone ; poids du jeu (~39 Mo).
-**Push / publication / Supabase** : aucun, branche locale seulement.
+**Push / publication** : poussé sur main après l’accord explicite de Yali (« publie-la sur main ») ; vérification GitHub Pages non faite. Supabase : aucun.
 
 ## 2026-12-18 (Zuri, la bâtisseuse de forêts nourricières) — Claude (Sonnet 5.5) — branche `zuri-semeuse`
 - **Fait** : Zuri (peuple des Semeurs) ajoutée comme Indira : personnage Tripo animé (squelette Mixamo), posé près de l'atelier des Semeurs, cliquable (fiche avec portrait, rôle, conseil). `src/chars/zuri.glb` (4,1 Mo : textures 1K, 8 animations utiles : idle, walk, run, turn, dig, wave_goodbye_02, wait, « plantes un arbre »). Fichiers touchés : `src/engine.js` (`ZURI`), `src/ui.js` (`openZuri`), `src/view3d.js` (chargement, animation, portrait, placement `deco.zuri`, clic), `src/build.py` (`__ZURI_GLB__`). Le jeu passe de ~29,6 à ~35 Mo.

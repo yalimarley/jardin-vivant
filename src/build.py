@@ -25,6 +25,7 @@ t = t.replace('/*__GLTFLOADER__*/', rd(S('lib/GLTFLoader.r128.js')))
 t = t.replace('/*__GARDIEN_GLB__*/', base64.b64encode(open(S('chars/gardien_yali.glb'), 'rb').read()).decode() if os.path.exists(S('chars/gardien_yali.glb')) else '')
 t = t.replace('/*__INDIRA_GLB__*/', base64.b64encode(gzip.compress(open(S('chars/indira.glb'), 'rb').read(), 9, mtime=0)).decode() if os.path.exists(S('chars/indira.glb')) else '')
 t = t.replace('/*__ZURI_GLB__*/', base64.b64encode(gzip.compress(open(S('chars/zuri.glb'), 'rb').read(), 9, mtime=0)).decode() if os.path.exists(S('chars/zuri.glb')) else '')
+t = t.replace('/*__YUNA_GLB__*/', base64.b64encode(gzip.compress(open(S('chars/yuna.glb'), 'rb').read(), 9, mtime=0)).decode() if os.path.exists(S('chars/yuna.glb')) else '')
 
 # Contrôle des images : tout animal du jeu doit avoir une illustration (les plantes sont dessinées automatiquement).
 import re

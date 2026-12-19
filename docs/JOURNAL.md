@@ -4,6 +4,16 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-19 (Maison des Semeurs) — Claude (Sonnet 5.5) — branche `maison-semeurs`
+
+**Fait**
+- La grange-atelier des Semeurs (`Maison Semeurs.glb`, générée par Yali avec Tripo, 21 600 triangles) remplace l’ancien atelier en mode peuples (refuge des Semeurs). Fichier allégé à 0,9 Mo (`src/bat/maison_semeurs.glb`, texture 1024, sans normal map), embarqué en gzip via `build.py`, mise à l’échelle ~5 unités de large, posée au sol. L’ancien atelier reste affiché le temps du chargement et en mode hors peuples.
+- Zone de clic, nom et position inchangés.
+
+**À faire** : orientation de la façade à ajuster si besoin ; même remplacement pour les autres peuples ; vérifier sur téléphone.
+**Vérifié** : syntaxe, build, tests moteur, rendu Chrome sous deux angles.
+**Push / publication / Supabase** : aucun, branche locale seulement.
+
 ## 2026-12-19 (Yuna, l’observatrice des oiseaux) — Claude (Sonnet 5.5) — branche `yuna-veilleuse`
 
 **Fait**

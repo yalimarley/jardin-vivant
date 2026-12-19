@@ -26,6 +26,7 @@ t = t.replace('/*__GARDIEN_GLB__*/', base64.b64encode(open(S('chars/gardien_yali
 t = t.replace('/*__INDIRA_GLB__*/', base64.b64encode(gzip.compress(open(S('chars/indira.glb'), 'rb').read(), 9, mtime=0)).decode() if os.path.exists(S('chars/indira.glb')) else '')
 t = t.replace('/*__ZURI_GLB__*/', base64.b64encode(gzip.compress(open(S('chars/zuri.glb'), 'rb').read(), 9, mtime=0)).decode() if os.path.exists(S('chars/zuri.glb')) else '')
 t = t.replace('/*__YUNA_GLB__*/', base64.b64encode(gzip.compress(open(S('chars/yuna.glb'), 'rb').read(), 9, mtime=0)).decode() if os.path.exists(S('chars/yuna.glb')) else '')
+t = t.replace('/*__MAISON_SEMEURS_GLB__*/', base64.b64encode(gzip.compress(open(S('bat/maison_semeurs.glb'), 'rb').read(), 9, mtime=0)).decode() if os.path.exists(S('bat/maison_semeurs.glb')) else '')
 
 # Contrôle des images : tout animal du jeu doit avoir une illustration (les plantes sont dessinées automatiquement).
 import re

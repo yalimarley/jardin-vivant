@@ -635,7 +635,22 @@ function poulailler() {
   const g = new T.Group(), c = dcMesh('poulailler', dcHouseMat); c.position.x = .8; g.add(c);
   return g;
 }
-function atelier() { const g = new T.Group(); g.add(dcMesh('atelier', dcHouseMat)); return g; }
+/* Maison des Semeurs (grange-atelier) générée avec Tripo : remplace l'atelier d'origine en mode peuples ; l'ancien reste affiché le temps du chargement */
+const GLB_MSEM = '/*__MAISON_SEMEURS_GLB__*/';
+const msem = { st: 0, obj: null, wait: [] };
+function maisonSemeurs(cb) {
+  if (msem.obj) return cb(msem.obj); msem.wait.push(cb); if (msem.st || GLB_MSEM.length < 100 || !T.GLTFLoader) return; msem.st = 1;
+  try { glbBuf(GLB_MSEM).then(ab => { new T.GLTFLoader().parse(ab, '', gl => {
+      const m = gl.scene, mt = new T.MeshLambertMaterial({ side: T.DoubleSide });
+      m.traverse(o => { if (o.isMesh) { const old = o.material; if (old.map) { mt.map = old.map; mt.map.encoding = T.sRGBEncoding; } o.material = mt; o.castShadow = true; o.receiveShadow = true; } });
+      const bb = new T.Box3().setFromObject(m), c = bb.getCenter(new T.Vector3()), k = 5 / Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
+      m.position.set(-c.x, -bb.min.y, -c.z); const w = new T.Group(); w.add(m); w.scale.setScalar(k); msem.obj = w; msem.st = 2; msem.wait.splice(0).forEach(f => f(w)); }, () => { msem.st = 3; }); }).catch(() => { msem.st = 3; }); } catch (e) { msem.st = 3; }
+}
+function atelier(peuple) {
+  const g = new T.Group(), old = dcMesh('atelier', dcHouseMat); g.add(old);
+  if (peuple) maisonSemeurs(w => { g.remove(old); g.add(w.clone()); });
+  return g;
+}
 
 /* ---------- prairie : clôture, brebis, tondeuse ---------- */
 let gMow = null, mowerO = null, sheep = [], sheepN = '';
@@ -2251,7 +2266,7 @@ function syncDecor(S, sk) {
   if (S.yali) { const lr = rngMaker(555), tk = S.litterTaken || []; for (let i = 0; i < A.G.LITTER_N; i++) { const x = (lr() - .5) * (HW * 2 + 18), z = (lr() - .5) * (HH * 2 + 20) + 2; if (tk.includes(i)) continue; const lp = litterPiece(i); lp.scale.setScalar(2.2); add(lp, x, z, 0, { t: 'deco', k: 'dechet', i }); } }
   const cp = ypos(3, -1.6, -1.6) || [-HW - 5, -HH + 5]; add(composter(Math.min(1, (S.waste || 0) / 6)), cp[0], cp[1], .5, { t: 'deco', k: 'compost' });
   if (S.poulailler && !S.grid.some(c => c && c.furn === 'poulailler')) add(poulailler(), HW + 3.4, -HH * .2, -Math.PI / 2 + .2, { t: 'deco', k: 'poulailler' });
-  V.yaliMode = !!S.yali; if (S.atelier || S.yali) { const w = V.atelierXZ(); add(atelier(), w[0], w[1], .6, S.atelier ? { t: 'deco', k: 'atelier' } : { t: 'deco', k: 'refuge', r: 'semeurs' }); }
+  V.yaliMode = !!S.yali; if (S.atelier || S.yali) { const w = V.atelierXZ(); add(atelier(!!S.yali), w[0], w[1], .6, S.atelier ? { t: 'deco', k: 'atelier' } : { t: 'deco', k: 'refuge', r: 'semeurs' }); }
   deco.ref = null; deco.perch = null;
   if (S.yali) {
     { const pp = [hp[0] - 4.6, hp[1] + 1.4]; deco.perch = pp; const pg = new T.Group(), wd = L(0x7a5a3a);

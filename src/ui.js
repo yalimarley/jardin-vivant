@@ -447,9 +447,12 @@ function openTaniereTransmission() {
 }
 /* La Table d’Abondance (La Taverne des Quatre Peuples) : lieu commun, neutre, où l’on cuisine et où l’on se retrouve */
 function openTable() {
+  const rd = G.jobsReady(S).length, nj = (S.jobs || []).length, cel = (S.cellar || []).reduce((a, x) => a + x.n, 0);
   modal('La Table d’Abondance', '<p class="note-p" style="text-align:center"><b>La Taverne des Quatre Peuples</b><br><i>« Quatre peuples, une terre, une même table. »</i></p>'
-    + '<p class="note-p">Une grande salle commune, une terrasse couverte de vigne, des lanternes et des tables garnies des récoltes de la forêt comestible. Les Gardiens, les Semeurs, les Mycéliens et les Veilleurs s’y retrouvent pour partager ce que le vivant donne.</p>'
-    + '<div class="acts" style="justify-content:center;flex-wrap:wrap"><button type="button" class="btn sm primary" data-act="kitchen">Cuisiner avec la récolte</button><button type="button" class="btn sm" data-act="gj-open">Missions des peuples</button><button type="button" class="btn sm" data-act="taniere">La Tanière du Savoir</button></div>');
+    + '<p class="note-p">Une grande salle commune, une terrasse couverte de vigne, des lanternes et des tables garnies des récoltes de la forêt comestible. Ici, on <b>cuisine</b> les fruits, légumes et champignons, et on <b>transforme</b> la récolte pour la garder : confitures, sirops, pickles, desserts, tisanes séchées.</p>'
+    + '<p class="note-p" style="text-align:center"><small>' + nj + ' préparation' + (nj > 1 ? 's' : '') + ' en cours' + (rd ? ' · <b>' + rd + ' prête' + (rd > 1 ? 's' : '') + '</b>' : '') + ' · ' + cel + ' au cellier</small></p>'
+    + '<div class="acts" style="justify-content:center;flex-wrap:wrap"><button type="button" class="btn sm primary" data-act="kitchen">Cuisiner un repas</button><button type="button" class="btn sm primary" data-act="atelier">Transformer la récolte</button>' + (rd ? '<button type="button" class="btn sm" data-act="table-collect">Récupérer les préparations prêtes</button>' : '') + '</div>'
+    + '<div class="acts" style="justify-content:center;flex-wrap:wrap"><button type="button" class="btn sm" data-act="gj-open">Missions des peuples</button><button type="button" class="btn sm" data-act="taniere">La Tanière du Savoir</button></div>');
 }
 function openRefuge(r) {
   if (r === 'savoir') { openTaniere(); return; }
@@ -1781,7 +1784,7 @@ function useInstant(k) {
   else if (k === 'oies' || k === 'moutons' || k === 'chevres' || k === 'vaches') { r = G.buildGrazer(S, k); if (!r.ok) { toast(r.msg); return; } toast(({ oies: 'Oies installées : elles broutent la pelouse.', moutons: 'Moutons installés : ils broutent la pelouse et donnent du lait de brebis.', chevres: 'Chèvres installées sur la prairie : elles donnent du lait pour le fromage.', vaches: 'Vaches installées sur la prairie : beaucoup de lait pour le fromage.' })[k]); }
   else if (k === 'sechoir') { r = G.installSechoir(S); if (!r.ok) { toast(r.msg); return; } toast('Séchoir installé à l’atelier : 3 kg par jour.'); }
   else if (k === 'cuve') { r = G.useCuve(S); if (!r.ok) { toast(r.msg); return; } toast('Cuve installée : réserve d’eau +150 L.'); }
-  else if (k === 'bocaux') { if (!S.atelier) { toast('Construis d’abord l’atelier : les bocaux se remplissent là-bas.'); return; } save(); render(); openAtelier(); return; }
+  else if (k === 'bocaux') { if (!(S.atelier || S.yali)) { toast('Construis d’abord l’atelier : les bocaux se remplissent là-bas.'); return; } save(); render(); openAtelier(); return; }
   else if (k === 'savoir') { r = G.useSavoir(S); if (!r.ok) { toast(r.msg); return; } save(); render(); openLearn(r.r); return; }
   else if (k === 'plan') { r = G.guildPlan(S); if (!r.ok) { toast(r.msg); return; } save(); openPlan(r); return; }
   save(); render();
@@ -1799,7 +1802,7 @@ function openPlan(r) {
 }
 function collectAtelier() { const r = G.collectJobs(S); if (!r.ok) { toast(r.msg); return; } toast(r.items.map(j => G.jobInfo(j).e).join(' ') + ' Récupéré à l’atelier : cellier ou garde-manger.'); try { V3D.fx && V3D.fx('heal'); } catch (e) {} save(); render(); if ($('layer').innerHTML) openAtelier(); }
 function openAtelier() {
-  if (!S.atelier) { toast('Pas encore d’atelier : achète-le à la boutique.'); return; }
+  if (!(S.atelier || S.yali)) { toast('Pas encore d’atelier : achète-le à la boutique.'); return; }
   const JKG = [0, .5, .7, 1][Math.max(1, G.skillLevel(S, 'transformation'))], DCAP = [0, 3, 5, 8][Math.max(1, G.skillLevel(S, 'sechage'))];
   const fresh = {}, kept = {}; S.stock.forEach(it => { const o = it.keep ? kept : fresh; o[it.pid] = (o[it.pid] || 0) + it.kg; });
   const dried = S.dryDay === S.day ? S.dryKg : 0, jars = S.mats.bocaux || 0, fid = Object.keys(fresh).map(Number).filter(id => fresh[id] > .03), kid = Object.keys(kept).map(Number).filter(id => kept[id] > .03);
@@ -1813,7 +1816,7 @@ function openAtelier() {
   h += '<h3 style="margin:10px 0 6px">À transformer</h3>' + (fid.length ? '<div class="kit">' + fid.map(id => '<div class="ing"><span><b>' + P[id].name + '</b> <span class="k">· ' + fmt(fresh[id], 2) + ' kg frais</span></span><span class="acts" style="margin:0;gap:6px"><button type="button" class="btn sm" data-act="preserve" data-pid="' + id + '" data-kind="bocal"' + (jars > 0 ? '' : ' disabled') + '>Bocaux</button><button type="button" class="btn sm" data-act="preserve" data-pid="' + id + '" data-kind="sec"' + (S.sechoir && dried < DCAP ? '' : ' disabled') + '>Sécher</button></span></div>').join('') + '</div>' : '<p class="empty-f">Rien de frais pour l’instant. Récolte d’abord.</p>');
   if (kid.length) h += '<h3 style="margin:12px 0 6px">En conserve</h3><p class="note-p">' + kid.map(id => P[id].name + ' ' + fmt(kept[id], 2) + ' kg').join(' · ') + '</p><p class="note-p">La cuisine utilise d’abord le frais, puis la conserve : rien ne se perd pendant l’hiver.</p>';
   { const MI = G.milkInfo(S); h += '<h3 style="margin:12px 0 6px">Fromagerie</h3>'; if (!MI.some(x => x.has) && !MI.some(x => x.milk > 0 || x.cheese > 0)) h += '<p class="note-p">Installe des chèvres, des moutons ou des vaches sur la prairie (boutique, « Faune ») : elles broutent l’herbe et donnent du lait. Ici, 4 L de lait font une tomme de 0,4 kg.</p>'; else h += '<p class="note-p">4 L de lait font une tomme de 0,4 kg, riche en protéines et en lipides. Le troupeau donne du lait chaque jour.</p><div class="kit">' + MI.filter(x => x.has || x.milk > 0 || x.cheese > 0).map(x => '<div class="ing"><span><b>' + x.n.replace('fromage', 'Fromage') + '</b> <span class="k">· lait : ' + fmt(x.milk, 1) + ' L · en réserve : ' + fmt(x.cheese, 1) + ' kg</span></span><button type="button" class="btn sm primary" data-act="cheese-make" data-k="' + x.k + '"' + (x.can ? '' : ' disabled') + '>Faire une tomme</button></div>').join('') + '</div>'; }
-  modal('Atelier de transformation', roomImg('cellier') + h);
+  modal(S.yali && !S.atelier ? 'La Table d’Abondance · transformation' : 'Atelier de transformation', roomImg('cellier') + h);
 }
 function decorAtelier(x, y, sech, jars) {
   const a = 26, b = 13, H = 28, L = [x - a, y], R = [x + a, y], B = [x, y + b];
@@ -1966,7 +1969,7 @@ function openHouse(tab) {
     h += '<p class="note-p">Le cellier garde tes paniers, conserves et transformations de l’atelier.</p><div class="hearth"><b>🔥 Cheminée</b> · ' + fmt(S.wood || 0, 1) + ' bûches · ' + (S.fire ? 'allumée' : (G.dateOf(S.day).m >= 10 || G.dateOf(S.day).m <= 2 ? 'éteinte : coupe une trogne !' : 'éteinte (pas besoin en cette saison)')) + '<br><span class="k">En hiver, elle brûle une demi-bûche par jour. Chaque trogne coupée donne du bois, le bois mort aussi.</span></div><p class="note-p" hidden></p>';
     if (!it.length) h += '<p class="empty-f">Le cellier est vide. Récolte, puis transforme à l’atelier.</p>';
     else h += Object.keys(CELLAR_N).filter(k => groups[k]).map(k => '<h3 style="margin:10px 0 4px">' + CELLAR_E[k] + ' ' + CELLAR_N[k] + (k === 'panier' ? ' (à cuisiner vite)' : '') + '</h3><div class="cel">' + groups[k].map(x => '<span class="cel-i"><b>' + x.name + '</b> · ' + (x.kg != null ? fmt(x.kg, 2) + ' kg' : '×' + x.n + ' <button type="button" class="btn sm" data-act="cellar-use" data-i="' + x.i + '">Servir</button>') + '</span>').join('') + '</div>').join('');
-    h += '<div class="acts" style="justify-content:flex-start"><button type="button" class="btn sm" data-act="kitchen">Garde-manger et cuisine</button>' + (S.atelier ? '<button type="button" class="btn sm" data-act="atelier">Atelier</button>' : '') + '</div>';
+    h += '<div class="acts" style="justify-content:flex-start"><button type="button" class="btn sm" data-act="kitchen">Garde-manger et cuisine</button>' + ((S.atelier || S.yali) ? '<button type="button" class="btn sm" data-act="atelier">Atelier</button>' : '') + '</div>';
   }
   modal('La maison', h, true);
 }
@@ -2216,7 +2219,7 @@ function openSkills() {
       if (k === 'trogne') A.push('<button type="button" class="sk-btn" data-act="skill-trogne">Tailler une trogne</button>');
       if (k === 'bouture') A.push('<button type="button" class="sk-btn" data-act="skill-mode" data-k="bouture">Prélever une bouture</button>');
       if (k === 'greffe') A.push('<button type="button" class="sk-btn" data-act="skill-mode" data-k="greffe">Greffer un arbre</button>');
-      if (k === 'sechage' || k === 'transformation') A.push(S.atelier ? '<button type="button" class="sk-btn" data-act="atelier">Ouvrir l’atelier</button>' : '<button type="button" class="sk-btn" disabled>Il faut un atelier (boutique)</button>');
+      if (k === 'sechage' || k === 'transformation') A.push((S.atelier || S.yali) ? '<button type="button" class="sk-btn" data-act="atelier">Ouvrir l’atelier</button>' : '<button type="button" class="sk-btn" disabled>Il faut un atelier (boutique)</button>');
       if (k === 'fabrication') A.push(Object.keys(G.RECIPES).map(r => { const rc = G.RECIPES[r], ok = s.lv >= rc.lvl && (S.mats.paillage || 0) >= (rc.paillage || 0) && (S.mats.compost || 0) >= (rc.compost || 0); return '<button type="button" class="sk-btn sm" data-act="craft" data-k="' + r + '"' + (ok ? '' : ' disabled') + ' title="' + (s.lv >= rc.lvl ? '' : 'Niveau ' + rc.lvl + ' requis') + '">' + RECIPE_N[r] + ' · ' + (rc.paillage || 0) + ' paillage' + (rc.compost ? ' + ' + rc.compost + ' compost' : '') + (s.lv >= rc.lvl ? '' : ' (niv. ' + rc.lvl + ')') + '</button>'; }).join(''));
       if (k === 'plantation') A.push('<button type="button" class="sk-btn" data-act="close">Aller planter</button>');
       if (k === 'tonte') A.push('<button type="button" class="sk-btn" data-act="close">Aller tondre</button>');
@@ -2730,6 +2733,7 @@ document.addEventListener('click', e => {
     case 'album': openAlbum(); break;
     case 'taniere-learn': openLearn(); break;
     case 'taniere': openTaniere(); break;
+    case 'table-collect': { const r = G.collectJobs(S); if (!r.ok) { toast(r.msg); break; } toast(r.items.map(j => G.jobInfo(j).e).join(' ') + ' Récupéré à la Table : cellier ou garde-manger.'); try { V3D.fx && V3D.fx('heal'); } catch (e) {} save(); render(); openTable(); break; }
     case 'taniere-labo': openTaniereLabo(); break;
     case 'labo-go': { const x = ($('laboa') || {}).value, y = ($('labob') || {}).value; LABO.a = x; LABO.b = y; if (!x || !y) { toast('Choisis deux plantes.'); break; } const r = G.laboRecord(S, +x, +y); save(); openTaniereLabo(r); break; }
     case 'livre-claim': { const g = G.livreClaim(S); save(); render(); toast(g ? '+' + g + ' ginkgos : le savoir de la communauté grandit.' : 'Rien à récupérer pour l’instant.'); openTaniereLivre(); break; }

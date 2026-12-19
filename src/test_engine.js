@@ -410,6 +410,7 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
 { const sl = G.newGame(), tre = G.byName['Trèfle blanc'] || G.P.find(p => p.tags.includes('azote')), gou = G.P.find(p => p.tags.includes('gourmand') && !p.tags.includes('azote')), r1 = G.laboRecord(sl, tre.id, gou.id), r2 = G.laboRecord(sl, tre.id, gou.id);
   ok(r1.notes.some(n => n.t === 'good') && r1.nouveaux > 0 && r2.nouveaux === 0, 'laboratoire : association inscrite une seule fois');
   const l0 = s.feves, nl = Object.keys(s.livre).length; for (let k = 0; k < 20; k++) s.livre['x' + k] = 1; const g1 = G.livreClaim(s), g2 = G.livreClaim(s); ok(g1 > 0 && g2 === 0 && s.feves === l0 + g1, 'grand livre : récompense de savoir unique par palier'); }
+{ const sy = G.newGame(); sy.yali = true; sy.atelier = false; sy.mats = sy.mats || {}; sy.mats.bocaux = 3; const fr = G.P.find(p => p.kg > 0 && p.strate !== 'Couvre-sol' && ['Arbre', 'Arbuste'].includes(p.strate)); sy.stock = [{ pid: fr.id, kg: 2, day: sy.day }]; const op = G.tfOptions(sy).filter(o => !o.why); ok(G.hasAtelier(sy) && op.length > 0, 'peuples : la Table d’Abondance sert d’atelier de transformation'); const sn = G.newGame(); sn.yali = false; sn.atelier = false; ok(!G.hasAtelier(sn), 'hors peuples : atelier toujours à construire'); }
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);
 

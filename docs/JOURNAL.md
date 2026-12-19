@@ -4,6 +4,23 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-19 (Cuisiner et transformer à la Table d’Abondance) — Claude (Sonnet 5.5) — branche `taverne-cuisine`
+
+**Fait**
+- La Table d’Abondance devient le lieu de cuisine et de transformation en mode peuples : fiche avec « Cuisiner un repas » (garde-manger et cuisine existants), « Transformer la récolte » (confiture, sirop, pickles, dessert, tisane : système existant de l’atelier), « Récupérer les préparations prêtes » et compteurs (en cours, prêtes, cellier).
+- Moteur : `hasAtelier(s)` = atelier acheté **ou** mode peuples. Les préparations, le fromage, l’installation du séchoir, les bocaux (boutique et carte) n’exigent plus l’achat de l’atelier (45 ginkgos) en mode peuples. Hors peuples : inchangé. Tests ajoutés.
+- Citation complète « Quatre peuples, une terre, une même table. ».
+
+**À décider avec Yali** : l’achat de l’atelier est contourné en mode peuples (équilibrage) ; la quête « Construis ton atelier » des Semeurs (`atelier1`) reste telle quelle et peut devenir sans objet.
+
+**Reste à faire** : cuisiner avec des champignons depuis la Table (déjà présent dans la cuisine), énergie, amitiés, fêtes, recettes à débloquer.
+
+**Non vérifié** : rendu de jour, téléphone, quête `atelier1`, équilibrage.
+
+**Push / publication / Supabase** : aucun, branche locale seulement.
+
+---
+
 ## 2026-12-19 (La Table d’Abondance, taverne) — Claude (Sonnet 5.5) — branche `taverne`
 
 **Fait (mode peuples)**

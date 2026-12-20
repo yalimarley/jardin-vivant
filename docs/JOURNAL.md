@@ -4,6 +4,16 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-20 (Ren, le jeune semeur aventurier, dans le monde) — Claude — branche `ren-semeur`
+
+**Fait** : nouveau personnage Ren (Semeurs n°2), fichier fourni par Yali, riggé et animé avec Tripo (repos, marche, course, bêcher, salut, attente, révérence, demi-tour), décompressé pour Three.js r128 (`src/chars/hab_ren.glb`, 2,8 Mo).
+- Système générique d'habitants 3D (`HAB3D` dans `src/view3d.js`) : chaque habitant a son GLB `src/chars/hab_<clé>.glb` (injecté par `build.py`), une maison de rattachement, et se promène autour. Il salue quand on lui parle et se tourne vers le Relieur quand il est proche.
+- Ren se promène près de la grange des Semeurs. Le toucher : le Relieur marche jusqu'à lui, puis sa fiche s'ouvre (`openHabitant` : réplique, portrait, rôle, peuple, refuge).
+- Les prochains habitants : un GLB et une ligne dans `HAB3D`.
+**Vérifié** : build, tests du moteur, téléphone 390×844 (Ren placé près de la grange, marche jusqu'à lui, fiche avec portrait), aucune erreur.
+**Non vérifié** : la promenade de Ren n'a pas été vue en test (navigateur à 4-5 images/s, 15 s d'observation).
+**Non publié.**
+
 ## 2026-12-20 (Prototype : le Relieur se déplace librement) — Claude — branche `heros-libre`
 
 **Choix de Yali** : modèle mixte, un héros qu'on incarne (le Relieur) et des peuples qu'on dirige (le Conseil).

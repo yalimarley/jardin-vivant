@@ -16,7 +16,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 **Non vérifié** : ressenti réel sur téléphone pendant plusieurs semaines ; état « travaux » du parking à l’écran.
 
-**Push/publication/Supabase** : branche poussée ; rien sur `main`, rien publié, Supabase non touché.
+**Push/publication/Supabase** : avec l’accord de Yali (« oui on garde tu peux publier »), le prototype bitume est conservé et tout est publié sur `main` (GitHub Pages) ; Supabase non touché.
 
 ---
 

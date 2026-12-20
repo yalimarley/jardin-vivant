@@ -4,6 +4,12 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-20 (Les 16 habitants : noms définitifs et répliques) — Claude — branche `mei-gardienne`
+
+**Fait** : noms définitifs de Yali pour les quatre peuples (`TRADS[k].m`) et `HABITANTS` (peuple, rôle, une réplique chacun, à valeur pédagogique). Yali est le héros : prénom proposé et prénom par défaut à l'écran de choix (au lieu de « Voyageur ») ; sa devise apparaît dans la fiche. Les Gardiens ont donc 3 habitants hors héros (Mei, Kofi, Anaya). Les répliques s'affichent dans les habitations des peuples, la présentation de chaque peuple, les fiches des guides ; le rôle apparaît dans le Conseil.
+**Parties existantes** : aucune sauvegarde modifiée. La liste des peuples affiche les nouveaux noms ; les membres déjà confiés au Conseil (parties commencées aujourd'hui) gardent leur ancien nom.
+**Rôles** : ceux du tableau de Yali, encore « envisagés », à valider ensemble.
+
 ## 2026-12-20 (Mei, la sage des Gardiens) — Claude — branche `mei-gardienne`
 
 **Fait** : Mei (personnage n° 2 des Gardiens sur les planches de Yali, « la sage, gardienne des semences anciennes ») intégrée comme les autres guides.

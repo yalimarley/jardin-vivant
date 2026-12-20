@@ -1,6 +1,6 @@
 # Jardin Vivant / « Seed Revolution » — consignes pour Codex
 
-Dernière version : **v216**, commit `37dc77c` sur `main`, publiée. Propriétaire : Yali (Simon Desliens), École Jardin-Forêt. Toujours répondre et écrire les textes du jeu **en français** (texte noir sur fond clair, lisible sur mobile).
+Dernière publication : commit `90032ab` sur `main` (20 déc. 2026, mode peuples). L’ancien repère « v216 » est dépassé : voir §9 et `docs/JOURNAL.md`. Propriétaire : Yali (Simon Desliens), École Jardin-Forêt. Toujours répondre et écrire les textes du jeu **en français** (texte noir sur fond clair, lisible sur mobile).
 
 ## 1. Règles absolues (demande explicite de Yali)
 - **Aucune migration, aucune suppression de données et aucun déploiement sans son accord explicite**, à chaque fois (un « ok » général ne vaut pas pour la suite).
@@ -11,7 +11,7 @@ Dernière version : **v216**, commit `37dc77c` sur `main`, publiée. Propriétai
 ## 2. Où se trouve le vrai code
 - Dépôt : `github.com/yalimarley/jardin-vivant`, branche `main`.
 - **Sources à modifier : `src/` et `data/` uniquement** : `src/engine.js` (règles), `src/ui.js` (interface), `src/view3d.js` (3D Three.js r128), `src/template.html` (HTML + CSS), `data/plants2.json` (700 plantes), `data/*.json`.
-- **Ne jamais éditer à la main** `index.html`, `jardin-vivant.html`, `dist/jardin-vivant.html` : ils sont générés (~21 Mo, tout est embarqué).
+- **Ne jamais éditer à la main** `index.html`, `jardin-vivant.html`, `dist/jardin-vivant.html` : ils sont générés (~40 Mo, tout est embarqué : modèles 3D compressés en base64).
 - **Fichiers anciens à la racine à ignorer** : `engine.js`, `ui.js`, `template.html`, `sim.js`, `test_*.js`, `test_ui*.js`, etc. Ce sont des copies d'octobre 2026, périmées (958 lignes contre 1 760 pour `src/engine.js`). Ne pas les modifier ni s'y fier.
 - Construire : `python3 src/build.py` (depuis la racine). Cela produit `dist/jardin-vivant.html` et le recopie dans `jardin-vivant.html` et `index.html`.
 - Tests moteur : `cd src && cp ../data/plants2.json . && node test_engine.js | grep "ÉCHEC\|passent"; rm plants2.json` → doit afficher « Tous les tests passent ». À relancer avant tout commit.
@@ -34,7 +34,7 @@ Le jeu utilise **le projet Supabase du carnet JF Lab** (compte commun), pas l'an
 - **Sécurité par ligne (RLS)** : chacun ne lit et n'écrit que ses lignes ; seuls les jardins `is_public` sont lisibles par tous. Ne pas affaiblir ces règles.
 - **Connexion** : e-mail + mot de passe, et **Google** (flux « implicite », la session revient dans l'adresse). La session locale est dans `localStorage` sous la clé `jardin-vivant-auth-carnet`. Ne pas changer cette clé : cela déconnecterait tout le monde.
 - **À ne jamais toucher dans ce projet** : toutes les autres tables (catalogue botanique `app_419707b973_plant_catalog`, profils `app_419707b973_profiles`, tables `jf_*`, `auth.users`). Aucune écriture, aucun trigger sur `auth.users`, aucune modification de réglages d'authentification sans accord.
-- **Ancien projet `wbdduslvjqeersekxaxw`** (tables `profiles`, `saves`, `gardens`) : conservé comme filet de sécurité en lecture seule. **Ne rien y supprimer ni y écrire.** Le fichier `supabase/README.md` du dépôt est périmé (il parle encore de ce projet).
+- **Ancien projet `wbdduslvjqeersekxaxw`** (tables `profiles`, `saves`, `gardens`) : conservé comme filet de sécurité en lecture seule. **Ne rien y supprimer ni y écrire.** Le fichier `supabase/README.md` renvoie ici.
 - Si Codex a un accès Supabase : **lecture seule par défaut**. Tout `CREATE`, `ALTER`, `DROP`, migration ou création de compte de test demande l'accord de Yali, avec sauvegarde vérifiée et retour arrière prévu.
 - Format de sauvegarde : changer la structure de l'état de jeu doit rester **compatible avec les anciennes sauvegardes** (voir §5).
 
@@ -54,6 +54,27 @@ Le jeu utilise **le projet Supabase du carnet JF Lab** (compte commun), pas l'an
 - Jardin Vivant reste un **jeu ludique indépendant** : pas un outil de conception professionnelle (c'est le rôle de JF Designer).
 - Monde ouvert / ville : en pause. On reste sur la parcelle n°1.
 - Les modèles 3D sont produits avec Tripo/Blender ; **ne jamais afficher ni stocker la clé Tripo.**
+
+## 9. Mode « peuples » (état au 20 décembre 2026)
+Le mode est actif quand `S.yali` est vrai (c’est le mode par défaut des nouvelles parties ; les parties hors peuples gardent l’ancien comportement : ne pas le casser).
+
+**Les quatre peuples** (`G.TRADS`, `G.TRIBE_INTRO` dans `src/engine.js`) : Gardiens du Noyau (serre), Semeurs (grange-atelier), Mycéliens (maison troglodyte), Veilleurs (arbre refuge). Personnages Tripo déjà intégrés : Gardien « Yali » (`gardien_yali.glb`), **Zuri** (Semeurs), **Indira** (Mycéliens), **Yuna** (Veilleurs), dans `src/chars/`. Les 12 autres membres n’ont pas encore de modèle. Principe de conception : chaque action appelle son peuple, qui se déplace et la fait lui-même.
+- Déplacements : `V.errand(peuple, cellules ou points [x,z], genre)` dans `src/view3d.js` (genres `plant`, `dig`, `watch`), renvoie le délai d’arrivée en secondes (0 si impossible : l’appelant retombe sur l’action immédiate). Côté interface : `yunaGo`, `DT`/`delegable` (paillage, compost), `sowGinkgoUI` dans `src/ui.js`. Trajet en ligne droite, sans évitement d’obstacles.
+- Semeurs : plantation des parcelles par Zuri, **semis du ginkgo fondateur par Zuri** ; Mycéliens : paillage et compost par Indira ; Veilleurs : mangeoire et piège photo par Yuna.
+
+**Bâtiments** (GLB allégés dans `src/bat/`, intégrés par `src/build.py` via des marqueurs `/*__NOM_GLB__*/` et chargés par `batLoad` ; largeurs dans la table `BATD` de `src/view3d.js`) :
+- Habitations des peuples : `serre_gardiens`, `maison_semeurs`, `maison_myceliens`, `arbre_veilleurs` (emprise 8, arbre 10). Étiquettes posées automatiquement au-dessus du toit (`habLabel`). Noms provisoires : La Serre des Gardiens, La Grange des Semeurs, La Maison des Mycéliens, L’Arbre des Veilleurs (`TRADS.refuge`). Au clic : un écran commun `openHab(r)` dans `src/ui.js` (la serre et la maison passent par lui en mode peuples).
+- Lieux neutres : **La Tanière du Savoir** (`taniere_savoir`, noyau géant, au sud ; fiche `openTaniere` : grand livre du vivant, encyclopédie, arbre des connaissances, plantothèque de toutes les cartes, bibliothèque des guildes, archives du Noyau, transmission, laboratoire d’expérimentation, liens directs vers JF Lab, la communauté et le catalogue de plantes) ; **La Table d’Abondance** (`taverne`, au nord ; fiche `openTable` : cuisiner, transformer la récolte, récupérer les préparations, missions des peuples).
+- Sol aplani sous chaque bâtiment : `setPads` (plateformes dans `syncDecor`). Tout nouveau bâtiment doit y ajouter son emplacement.
+- Ginkgo fondateur : modèle `ginkgo.glb`, taille continue de 2 à 9 selon l’âge (`ginkgoGrow`), stades à 5/18/45 jours, production par jour 0/1/2/3,5 (équilibrage demandé par Yali pour gagner des ginkgos vite ; à valider).
+
+**Règles de jeu ajoutées (moteur)** : `hasAtelier(s)` = atelier acheté **ou** mode peuples (la Table remplace l’achat de l’atelier) ; grand livre du vivant `s.livre` (associations découvertes, plafond 400) ; laboratoire (`laboNotes`, `laboRecord`) ; récompense de savoir `livreClaim` (paliers 5/15/30/60/100 inscriptions = 2/3/5/8/12 ginkgos, une seule fois, `s.livreRw`). Tous ces champs ont une valeur par défaut au chargement : les anciennes sauvegardes restent valides.
+
+**Interface** : sur écran > 1040 px il y a deux tuiles à gauche (Carnet, Herbier) ; les boutons ronds « tout récolter / pailler » sont retirés en mode peuples.
+
+**Outils et vérifications** : tests moteur (§2) ; test visuel avec Chrome sans interface (Playwright, 390×844 téléphone, 820×1180 et 1180×820 tablette, 1440×900 ordinateur) en retirant le voile d’intro `.veil` ; `window.__jv._t()` expose `S, G, doTask, openRefuge, openTable…`. Ne jamais lire ni afficher les fichiers de clé Tripo.
+
+**À faire / à décider avec Yali** : faire fabriquer avec Tripo les accessoires encore codés (puits, tonneau, panneau, abreuvoir) ; modèles des 12 autres personnages ; récolte du ginkgo par les Gardiens ; amitiés, fêtes saisonnières et recettes à débloquer à la Table ; progression par le savoir plutôt que par l’expérience ; devenir de la quête `atelier1` des Semeurs ; noms de bâtiments ; texte des archives du Noyau ; vérifier le rendu sur tablette réelle, de jour, de nuit et par saison ; GitHub Pages ne peut pas être vérifié depuis le cloud de Claude (recharger la page).
 
 ## 7. Avant de livrer
 1. `python3 src/build.py` sans erreur ; tests moteur « Tous les tests passent ».

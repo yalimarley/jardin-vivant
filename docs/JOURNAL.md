@@ -4,6 +4,19 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-20 (Mise à jour des consignes pour Codex) — Claude (Sonnet 5.5) — branche `docs-codex`
+
+**Fait**
+- `AGENTS.md` : nouvelle section 9 « Mode peuples » (peuples, personnages, bâtiments, déplacements, règles ajoutées, outils de vérification, reste à faire), dernière publication corrigée, taille du fichier généré corrigée.
+- `supabase/README.md` réécrit (il était périmé) : renvoi vers AGENTS.md §4.
+- Supabase vérifié **en lecture seule** : `jv_saves` (1 ligne) et `jv_gardens` (0) existent avec sécurité par ligne. Les nouveautés sont stockées dans le JSON de sauvegarde : aucune migration nécessaire, aucune table touchée.
+
+**Non vérifié** : colonnes détaillées des tables `jv_` (non relues cette fois).
+
+**Push / publication / Supabase** : aucun push ; Supabase en lecture seule.
+
+---
+
 ## 2026-12-20 (Harmonie visuelle : relief, icônes, ginkgo) — Claude (Sonnet 5.5) — branche `harmonie-visuelle`
 
 **Fait**

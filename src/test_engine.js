@@ -376,14 +376,14 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
 }
 { // Choix de communauté
   for (const k of G.TRAD_KEYS) { const s = NG0(), g0 = JSON.stringify([s.mats.compost, s.mats.paillage, s.mats.godet, s.feves]); const r = G.chooseCommunity(s, '  Ama<b>  ', k); ok(r.ok && s.trad[k] === 1 && s.met[k] === 1 && G.TRAD_KEYS.filter(x => x !== k).every(x => !s.trad[x]), 'choix ' + k + ' : seule cette tradition est connue'); ok(JSON.stringify([s.mats.compost, s.mats.paillage, s.mats.godet, s.mats.nichoir]) !== JSON.stringify([JSON.parse(g0)[0], JSON.parse(g0)[1], JSON.parse(g0)[2], undefined]), 'choix ' + k + ' : cadeau de départ reçu'); ok(s.gardener.first === 'Amab', 'choix ' + k + ' : prénom nettoyé'); }
-  const s2 = NG0(); G.chooseCommunity(s2, '', 'semeurs'); ok(s2.gardener.first === 'Voyageur', 'choix : prénom par défaut'); ok(!G.chooseCommunity(s2, 'X', 'veilleurs').ok && s2.trad.veilleurs === 0, 'choix : on ne choisit qu’une fois');
+  const s2 = NG0(); G.chooseCommunity(s2, '', 'semeurs'); ok(s2.gardener.first === 'Yali', 'choix : prénom par défaut (Yali)'); ok(!G.chooseCommunity(s2, 'X', 'veilleurs').ok && s2.trad.veilleurs === 0, 'choix : on ne choisit qu’une fois');
 }
 { // Succession écologique, source, quêtes de Yali
   const s = NG0(); G.chooseCommunity(s, 'Ama', 'gardiens');
   ok(s.ggAll === true && G.succession(s) === 0, 'succession : terre nue au départ');
   ok(s.tank === 150 && s.tankMax === 300, 'source : petite réserve au départ');
   const ids = G.quests(s).map(q => q.id); ok(!ids.includes('faux1') && !ids.includes('wild1') && !ids.includes('mush1'), 'quêtes : pas de faux, de cueillette ni de champignons au départ');
-  ok(s.family.every(f => f.members && f.members.length === 4), 'peuples : 4 membres chacun');
+  ok(s.family.every(f => f.members && f.members.length === (f.trad === 'gardiens' ? 3 : 4)), 'peuples : 4 habitants chacun (Yali, le héros, est le 4e Gardien)'); ok(G.TRAD_KEYS.every(k => G.TRADS[k].m.every(n => G.HABITANTS[n] && G.HABITANTS[n].k === k && G.HABITANTS[n].q)) && Object.keys(G.HABITANTS).length === 16, 'habitants : 16 personnages, chacun avec son peuple, son rôle et sa réplique');
   const pc = G.P.find(p => p.id < 51 && G.sowable(p, G.dateOf(s.day).m) && p.strate !== 'Arbre' && p.strate !== 'Grimpante');
   for (let i = 0; i < 40; i++) { s.cards[pc.id] = 1; const ci = s.grid.findIndex((c, k) => !c && G.isActive(s, k)); if (ci < 0) break; G.plant(s, ci, pc.id); }
   ok(G.succession(s) > .15, 'succession : monte quand on plante (' + G.succession(s).toFixed(2) + ')');

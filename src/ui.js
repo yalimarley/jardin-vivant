@@ -372,7 +372,7 @@ function familyHtml() {
   const f = S.family, avg = Math.round(f.reduce((a, b) => a + b.joy, 0) / f.length);
   return '<p class="note-p">' + (isY() ? 'Les quatre peuples vivent autour du jardin. Plus elles mangent de ta récolte, avec des repas variés, plus elles sont heureuses.' : 'Plus ils mangent de ton jardin, des repas variés, plus ils sont heureux.') + ' Bonheur moyen : <b>' + avg + ' %</b>.</p><div class="fam">' + f.map((m, k) => {
     const t = m.hist.filter(x => S.day - x.day < 1).reduce((a, b) => a + b.kcal, 0);
-    return '<div class="fm' + (m.joy < 25 ? ' sad' : '') + '">' + face(k, m.joy, 46) + '<div><b>' + m.n + '</b> <span class="k">' + (m.members ? m.members.join(', ') : m.role) + '</span><div class="bar"><i style="width:' + Math.round(m.joy) + '%"></i></div><span class="k">' + mood(m.joy) + ' · ' + t + ' / ' + m.need + ' kcal aujourd’hui</span></div></div>'; }).join('') + '</div><div class="acts"><button type="button" class="btn sm primary" data-act="kitchen">' + ico('pot') + (isY() ? 'Cuisiner pour les peuples' : 'Cuisiner pour la famille') + '</button></div>';
+    return '<div class="fm' + (m.joy < 25 ? ' sad' : '') + '">' + face(k, m.joy, 46) + '<div><b>' + m.n + '</b> <span class="k">' + (isY() && m.trad && G.TRADS[m.trad] ? G.TRADS[m.trad].m.join(', ') : m.members ? m.members.join(', ') : m.role) + '</span><div class="bar"><i style="width:' + Math.round(m.joy) + '%"></i></div><span class="k">' + mood(m.joy) + ' · ' + t + ' / ' + m.need + ' kcal aujourd’hui</span></div></div>'; }).join('') + '</div><div class="acts"><button type="button" class="btn sm primary" data-act="kitchen">' + ico('pot') + (isY() ? 'Cuisiner pour les peuples' : 'Cuisiner pour la famille') + '</button></div>';
 }
 function openSource() {
   const sc = G.succession(S), pct = Math.round(sc * 100), flow = Math.round(10 + 50 * sc);
@@ -482,15 +482,18 @@ function openHab(r) {
     myceliens: [btn('house-open', 'Le cellier et les peuples', 1)].concat((mt.paillage > 0 ? [btn('mode-mat', 'Pailler', 0, ' data-k="paillage"')] : []), (mt.compost > 0 ? [btn('mode-mat', 'Composter', 0, ' data-k="compost"')] : [])),
     veilleurs: [btn('fauna', 'Les visiteurs du jardin', 1), btn('photos', 'Mes photos')]
   }[r] || [];
-  const who = RES ? '<div class="fy-card">' + (portraitImg(RES[0], 96) || '') + '<div class="fy-id"><b>' + esc(RES[1].n) + '</b><span>' + esc(RES[1].t) + '</span><strong>' + esc(d.n) + '</strong></div></div><p class="fy-role">' + esc(RES[1].d) + '</p>' : '';
+  const who = RES ? '<div class="fy-card">' + (portraitImg(RES[0], 96) || '') + '<div class="fy-id"><b>' + esc(RES[1].n) + '</b><span>' + esc(RES[1].t) + '</span><strong>' + esc(d.n) + '</strong></div></div>' + habQ(RES[1].n) + '<p class="fy-role">' + esc(RES[1].d) + '</p>' : '';
   const sub = r === 'gardiens' ? (rdy ? rdy + ' semis prêt' + (rdy > 1 ? 's' : '') + ' à la nursery.' : 'Graines et noyaux germent ici, avant de partir au jardin.') : '';
   modal(d.refuge, '<p class="note-p" style="text-align:center"><b>' + esc(d.g) + '</b>' + (T0 ? '<br><i>' + esc(T0.lead) + '</i>' : '') + '</p>' + who
     + '<p class="note-p">' + esc(d.d) + (sub ? ' ' + esc(sub) : '') + '</p>'
-    + (m ? '<p class="note-p" style="text-align:center"><small>Membres : ' + (m.members || d.m).map(esc).join(', ') + '</small></p>' : '<p class="note-p" style="text-align:center"><small>Membres : ' + d.m.map(esc).join(', ') + '</small></p>')
+    + habList(r, RES && RES[1].n)
     + '<p class="note-p" style="text-align:center"><small>' + esc(st) + '</small></p>'
     + '<div class="acts" style="justify-content:center;flex-wrap:wrap">' + ACTS.join('') + '</div>'
     + '<div class="acts" style="justify-content:center;flex-wrap:wrap">' + btn('tribe-info', 'À propos de ce peuple', 0, ' data-p="' + r + '"') + btn('famille', 'Les quatre peuples') + '</div>');
 }
+/* les habitants d'un peuple, avec leur rôle et leur réplique */
+function habList(k, skip) { const H = G.HABITANTS; return '<div class="habl">' + G.TRADS[k].m.filter(n => n !== skip).map(n => { const h = H[n] || {}; return '<div class="habi"><b>' + esc(n) + '</b>' + (h.r ? '<span>' + esc(h.r) + '</span>' : '') + (h.q ? '<i>« ' + esc(h.q) + ' »</i>' : '') + '</div>'; }).join('') + '</div>'; }
+const habQ = n => { const h = G.HABITANTS[n]; return h ? '<p class="tr-tip">« ' + esc(h.q) + ' »</p>' : ''; };
 function openRefuge(r) {
   if (r === 'savoir') { openTaniere(); return; }
   if (r === 'table') { openTable(); return; }
@@ -499,7 +502,7 @@ function openRefuge(r) {
 function openTribe(k) {
   const T0 = G.TRIBE_INTRO[k], d = G.TRADS[k]; if (!T0) return; S.tribeSeen = S.tribeSeen || {}; S.tribeSeen[k] = true;
   modal(T0.h, '<div class="tr-card"><div class="tr-ico">' + T0.ico + '</div><p class="tr-lead">' + esc(T0.lead) + '</p></div>' + T0.p.map(x => '<p class="note-p">' + esc(x) + '</p>').join('')
-    + '<p class="note-p"><b>Membres :</b> ' + d.m.map(esc).join(', ') + '<br><b>Refuge :</b> ' + esc(d.refuge) + '</p><p class="tr-tip">💡 ' + esc(T0.tip) + '</p><button type="button" class="btn pri" data-act="close">Compris</button>');
+    + habList(k) + '<p class="note-p"><b>Refuge :</b> ' + esc(d.refuge) + '</p><p class="tr-tip">💡 ' + esc(T0.tip) + '</p><button type="button" class="btn pri" data-act="close">Compris</button>');
 }
 function tribeCheck(qs) {
   if (!S.yali || S.arcV) return; S.tribeSeen = S.tribeSeen || {};
@@ -510,28 +513,28 @@ function tribeCheck(qs) {
 function openIndira() {
   const I = G.INDIRA, d = G.TRADS.myceliens, on = ((S.trad || {}).myceliens || 0) > 0;
   const img = portraitImg('indira', 118);
-  modal('Indira', '<div class="fy-card">' + (img || '') + '<div class="fy-id"><b>' + esc(I.n) + '</b><span>' + esc(I.t) + '</span><strong>' + esc(d.n) + '</strong><small class="sk-xp">Refuge : ' + esc(d.refuge.toLowerCase()) + '</small></div></div>'
+  modal('Indira', habQ('Indira') + '<div class="fy-card">' + (img || '') + '<div class="fy-id"><b>' + esc(I.n) + '</b><span>' + esc(I.t) + '</span><strong>' + esc(d.n) + '</strong><small class="sk-xp">Refuge : ' + esc(d.refuge.toLowerCase()) + '</small></div></div>'
     + '<p class="fy-role">' + esc(I.d) + '</p><p class="note-p"><b>Son conseil :</b> ' + esc(I.tip) + '</p>'
     + '<p class="note-p">' + (on ? esc(pName()) + ' connaît déjà la tradition des Mycéliens.' : 'Tu la connaîtras mieux en nourrissant le sol : paillage, compost, champignons.') + '</p>');
 }
 function openZuri() {
   const I = G.ZURI, d = G.TRADS.semeurs, on = ((S.trad || {}).semeurs || 0) > 0;
   const img = portraitImg('zuri', 118);
-  modal('Zuri', '<div class="fy-card">' + (img || '') + '<div class="fy-id"><b>' + esc(I.n) + '</b><span>' + esc(I.t) + '</span><strong>' + esc(d.n) + '</strong><small class="sk-xp">Refuge : ' + esc(d.refuge.toLowerCase()) + '</small></div></div>'
+  modal('Zuri', habQ('Zuri') + '<div class="fy-card">' + (img || '') + '<div class="fy-id"><b>' + esc(I.n) + '</b><span>' + esc(I.t) + '</span><strong>' + esc(d.n) + '</strong><small class="sk-xp">Refuge : ' + esc(d.refuge.toLowerCase()) + '</small></div></div>'
     + '<p class="fy-role">' + esc(I.d) + '</p><p class="note-p"><b>Son conseil :</b> ' + esc(I.tip) + '</p>'
     + '<p class="note-p">' + (on ? esc(pName()) + ' connaît déjà la tradition des Semeurs.' : 'Tu la connaîtras mieux en plantant et en semant avec elle.') + '</p>');
 }
 function openMei() {
   const I = G.MEI, d = G.TRADS.gardiens, on = ((S.trad || {}).gardiens || 0) > 0;
   const img = portraitImg('mei', 118);
-  modal('Mei', '<div class="fy-card">' + (img || '') + '<div class="fy-id"><b>' + esc(I.n) + '</b><span>' + esc(I.t) + '</span><strong>' + esc(d.n) + '</strong><small class="sk-xp">Refuge : ' + esc(d.refuge.toLowerCase()) + '</small></div></div>'
+  modal('Mei', habQ('Mei') + '<div class="fy-card">' + (img || '') + '<div class="fy-id"><b>' + esc(I.n) + '</b><span>' + esc(I.t) + '</span><strong>' + esc(d.n) + '</strong><small class="sk-xp">Refuge : ' + esc(d.refuge.toLowerCase()) + '</small></div></div>'
     + '<p class="fy-role">' + esc(I.d) + '</p><p class="note-p"><b>Son conseil :</b> ' + esc(I.tip) + '</p>'
     + '<p class="note-p">' + (on ? esc(pName()) + ' connaît déjà la tradition des Gardiens.' : 'Tu la connaîtras mieux en semant et en gardant les graines avec elle.') + '</p>');
 }
 function openYuna() {
   const I = G.YUNA, d = G.TRADS.veilleurs, on = ((S.trad || {}).veilleurs || 0) > 0;
   const img = portraitImg('yuna', 118);
-  modal('Yuna', '<div class="fy-card">' + (img || '') + '<div class="fy-id"><b>' + esc(I.n) + '</b><span>' + esc(I.t) + '</span><strong>' + esc(d.n) + '</strong><small class="sk-xp">Refuge : ' + esc(d.refuge.toLowerCase()) + '</small></div></div>'
+  modal('Yuna', habQ('Yuna') + '<div class="fy-card">' + (img || '') + '<div class="fy-id"><b>' + esc(I.n) + '</b><span>' + esc(I.t) + '</span><strong>' + esc(d.n) + '</strong><small class="sk-xp">Refuge : ' + esc(d.refuge.toLowerCase()) + '</small></div></div>'
     + '<p class="fy-role">' + esc(I.d) + '</p><p class="note-p"><b>Son conseil :</b> ' + esc(I.tip) + '</p>'
     + '<p class="note-p">' + (on ? esc(pName()) + ' connaît déjà la tradition des Veilleurs.' : 'Tu la connaîtras mieux en observant le vivant avec elle.') + '</p>');
 }
@@ -2222,7 +2225,7 @@ function ficheY() {
   const X = G.xpInfo(S), k0 = S.chosenTrad, T0 = G.TRADS[k0] || {}, tr = S.trad || {}, sk = G.skillList(S).filter(x => x.lv > 0);
   const img = portraitImg('gardener', 118) || gardenerPortrait();
   let h = '<div class="fy-card">' + img + '<div class="fy-id"><b>' + esc(pName()) + '</b><span>' + esc(gTitle(X.lvl)) + '</span><strong>Niveau ' + X.lvl + '</strong><div class="bar"><i style="width:' + Math.round(X.into / X.need * 100) + '%"></i></div><small class="sk-xp">' + Math.round(X.into) + ' / ' + Math.round(X.need) + ' XP</small></div></div>';
-  h += '<p class="fy-role">🌱 Tu rends la vie à une terre dévastée et tu relies les quatre peuples de la Communauté du Noyau.</p>';
+  h += '<p class="fy-role">🌱 Tu rends la vie à une terre dévastée et tu relies les quatre peuples de la Communauté du Noyau.</p><p class="tr-tip">« ' + esc(G.HABITANTS.Yali.q) + ' »</p>';
   h += '<div class="fy-row"><i>Peuple d’origine</i><span class="fy-chip on">' + esc(T0.n || 'Gardiens du Noyau') + '</span></div>';
   h += voieHtml();
   h += '<div class="fy-row"><i>Traditions</i>' + G.TRAD_KEYS.map(k => '<span class="fy-chip ' + (tr[k] > 0 ? 'on' : '') + '" title="' + esc(G.TRADS[k].d) + '">' + (tr[k] > 0 ? '✔ ' : '○ ') + esc(G.TRADS[k].n) + '</span>').join('') + '</div>';
@@ -2448,7 +2451,7 @@ function voieMaybe() {
 }
 function choiceShow() {
   const cards = G.TRAD_KEYS.map(k => { const d = G.TRADS[k], c = CHOICES[k]; return '<button type="button" class="chc" data-act="choice-pick" data-k="' + k + '" style="--cc:' + c.c + '"><b>' + d.n + '</b><span class="chr">' + d.refuge + '</span><span class="chv">' + c.v + '</span>' + voieMini(k) + '<span class="chg">Cadeau de départ : ' + G.TRAD_GIFT[k].t + '</span></button>'; }).join('');
-  $('layer').innerHTML = '<div class="veil intro" data-act="choice-veil"><div class="modal introm introy choicem" role="dialog" aria-modal="true" aria-label="Choisis ton peuple d’origine"><div class="intro-top"><span class="intro-k">LA RÉVOLUTION DU NOYAU</span></div><h2>Choisis ton peuple d’origine</h2><p class="intro-q">Tu seras le Relieur, celui ou celle qui réunira les quatre peuples de la Communauté du Noyau. Mais chacun vient de quelque part : de quel peuple viens-tu ?</p><p class="note-p" style="font-size:13px;color:#d9c8a8">Ton peuple d’origine te donne un don dès le départ, puis deux talents qui se débloquent aux niveaux 5 et 10. Tu rencontreras les autres peuples au fil de l’aventure. Ce choix est définitif.</p><p class="intro-q">Guildéon : « Dis-moi ton nom, puis dis-moi d’où tu viens. »</p><label class="chl" for="chname">Ton prénom</label><input id="chname" class="chin" type="text" maxlength="20" autocomplete="off" placeholder="Ton prénom" value="' + esc(ui.chName || '') + '"><div class="chgrid">' + cards + '</div><div class="intro-btns"><button type="button" class="btn pri" id="chgo" data-act="choice-go" disabled>Commencer</button></div></div></div>';
+  $('layer').innerHTML = '<div class="veil intro" data-act="choice-veil"><div class="modal introm introy choicem" role="dialog" aria-modal="true" aria-label="Choisis ton peuple d’origine"><div class="intro-top"><span class="intro-k">LA RÉVOLUTION DU NOYAU</span></div><h2>Choisis ton peuple d’origine</h2><p class="intro-q">Tu seras le Relieur, celui ou celle qui réunira les quatre peuples de la Communauté du Noyau. Mais chacun vient de quelque part : de quel peuple viens-tu ?</p><p class="note-p" style="font-size:13px;color:#d9c8a8">Ton peuple d’origine te donne un don dès le départ, puis deux talents qui se débloquent aux niveaux 5 et 10. Tu rencontreras les autres peuples au fil de l’aventure. Ce choix est définitif.</p><p class="intro-q">Guildéon : « Dis-moi ton nom, puis dis-moi d’où tu viens. »</p><label class="chl" for="chname">Ton prénom</label><input id="chname" class="chin" type="text" maxlength="20" autocomplete="off" placeholder="Yali" value="' + esc(ui.chName || '') + '"><div class="chgrid">' + cards + '</div><div class="intro-btns"><button type="button" class="btn pri" id="chgo" data-act="choice-go" disabled>Commencer</button></div></div></div>';
   ui.chK = null;
 }
 function choiceGo() {
@@ -2632,7 +2635,7 @@ function lessonAns(k, i) {
 function conseilHtml() {
   const H = S.conseil || [], J = G.CJOBS;
   if (!H.length) return '<p class="note-p">Le Conseil est encore vide : chaque peuple te confie des membres à la fin de son chapitre, après sa leçon.</p>';
-  return '<p class="note-p">Chaque membre fait un chantier par jour, même quand tu n’es pas là. ⭐ = spécialité de son peuple : deux fois plus efficace, et son peuple est plus heureux.</p>' + H.map((h, i) => '<div class="trad on" style="margin:0 0 8px"><b>' + esc(h.n) + '</b> <span class="k">' + esc(G.TRADS[h.k].g) + '</span><div class="acts" style="justify-content:flex-start;flex-wrap:wrap;margin-top:4px">' + Object.keys(J).map(j => '<button type="button" class="btn sm' + (h.job === j ? ' primary' : '') + '" data-act="conseil-set" data-i="' + i + '" data-j="' + j + '" title="' + esc(J[j].d) + '">' + J[j].t + (J[j].spec === h.k ? ' ⭐' : '') + '</button>').join('') + '<button type="button" class="btn sm' + (!h.job ? ' primary' : '') + '" data-act="conseil-set" data-i="' + i + '" data-j="">Repos</button></div></div>').join('');
+  return '<p class="note-p">Chaque membre fait un chantier par jour, même quand tu n’es pas là. ⭐ = spécialité de son peuple : deux fois plus efficace, et son peuple est plus heureux.</p>' + H.map((h, i) => '<div class="trad on" style="margin:0 0 8px"><b>' + esc(h.n) + '</b> <span class="k">' + esc(G.TRADS[h.k].g) + ((G.HABITANTS[h.n] || {}).r ? ' · ' + esc(G.HABITANTS[h.n].r.charAt(0).toLowerCase() + G.HABITANTS[h.n].r.slice(1)) : '') + '</span><div class="acts" style="justify-content:flex-start;flex-wrap:wrap;margin-top:4px">' + Object.keys(J).map(j => '<button type="button" class="btn sm' + (h.job === j ? ' primary' : '') + '" data-act="conseil-set" data-i="' + i + '" data-j="' + j + '" title="' + esc(J[j].d) + '">' + J[j].t + (J[j].spec === h.k ? ' ⭐' : '') + '</button>').join('') + '<button type="button" class="btn sm' + (!h.job ? ' primary' : '') + '" data-act="conseil-set" data-i="' + i + '" data-j="">Repos</button></div></div>').join('');
 }
 function openConseil() { modal('Le Conseil des quatre peuples', conseilHtml(), true); }
 function firstAnimalMaybe() {

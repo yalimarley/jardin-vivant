@@ -386,7 +386,8 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   ok(s.family.every(f => f.members && f.members.length === 4), 'peuples : 4 membres chacun');
   const pc = G.P.find(p => p.id < 51 && G.sowable(p, G.dateOf(s.day).m) && p.strate !== 'Arbre' && p.strate !== 'Grimpante');
   for (let i = 0; i < 40; i++) { s.cards[pc.id] = 1; const ci = s.grid.findIndex((c, k) => !c && G.isActive(s, k)); if (ci < 0) break; G.plant(s, ci, pc.id); }
-  ok(G.succession(s) > .5, 'succession : monte quand on plante (' + G.succession(s).toFixed(2) + ')');
+  ok(G.succession(s) > .15, 'succession : monte quand on plante (' + G.succession(s).toFixed(2) + ')');
+  { const s0 = G.succession(s); s.grid.forEach(c => { if (c) c.born -= 80; }); s.soil = 60; ok(G.succession(s) > s0 + .2, 'succession : continue de monter quand les plantations vieillissent et que le sol se régénère (' + G.succession(s).toFixed(2) + ')'); s.grid.forEach(c => { if (c) c.born += 80; }); }
   ok(G.puitsState(s) === 'ruine', 'puits : abandonné au départ');
   ok(G.buildTasks(s).all.some(x => x.id === 'puits'), 'puits : mission « Réhabiliter le puits » proposée');
   s.tank = 0; G.nextDay(s); ok(s.tank === 0 || s.tank < 60 && !s.puitsOk && s.tank <= 0 + 100, 'source : sans puits, pas de remplissage par la source (' + s.tank + ')');
@@ -411,6 +412,23 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
   ok(r1.notes.some(n => n.t === 'good') && r1.nouveaux > 0 && r2.nouveaux === 0, 'laboratoire : association inscrite une seule fois');
   const l0 = s.feves, nl = Object.keys(s.livre).length; for (let k = 0; k < 20; k++) s.livre['x' + k] = 1; const g1 = G.livreClaim(s), g2 = G.livreClaim(s); ok(g1 > 0 && g2 === 0 && s.feves === l0 + g1, 'grand livre : récompense de savoir unique par palier'); }
 { const sy = G.newGame(); sy.yali = true; sy.atelier = false; sy.mats = sy.mats || {}; sy.mats.bocaux = 3; const fr = G.P.find(p => p.kg > 0 && p.strate !== 'Couvre-sol' && ['Arbre', 'Arbuste'].includes(p.strate)); sy.stock = [{ pid: fr.id, kg: 2, day: sy.day }]; const op = G.tfOptions(sy).filter(o => !o.why); ok(G.hasAtelier(sy) && op.length > 0, 'peuples : la Table d’Abondance sert d’atelier de transformation'); const sn = G.newGame(); sn.yali = false; sn.atelier = false; ok(!G.hasAtelier(sn), 'hors peuples : atelier toujours à construire'); }
+
+{ // Retours de la simulation de 6 mois (parties peuples)
+  const s = NG0(); G.chooseCommunity(s, 'Ama', 'semeurs');
+  ok(s.soil === 30 && !Object.keys(s.fauna || {}).length, 'peuples : terre épuisée au départ, aucun animal (sol ' + s.soil + ')');
+  ok(G.buildTasks(s).all.every(t => !/Sept/.test(t.sub || '')), 'colis : plus de « Sept cartes » dans les tâches');
+  // transmettre
+  ok(!G.sendInfo(s).can, 'transmettre : impossible sans surplus');
+  const pc = G.P.filter(p => p.id < 51).slice(0, 14); pc.forEach(p => { s.cards[p.id] = (s.cards[p.id] || 0) + 1; });
+  const si = G.sendInfo(s); ok(si.can && si.pick.length === Math.min(G.SEND_MAX, 14 - 8), 'transmettre : garde 8 sachets, envoie le surplus (' + si.pick.length + ')');
+  const f0 = s.feves || 0, n0 = Object.values(s.cards).reduce((a, b) => a + b, 0), r = G.sendParcel(s);
+  ok(r.ok && r.first && s.sent === 1 && (s.feves || 0) === f0 + 10 && Object.values(s.cards).reduce((a, b) => a + b, 0) === n0 - r.n, 'transmettre : premier colis envoyé, sachets retirés, 10 ginkgos');
+  ok(!G.sendInfo(s).can && G.sendInfo(s).left === 7, 'transmettre : un colis par semaine');
+  ok(G.revolution(s).find(x => x.k === 'transmettre').have === 1, 'transmettre : compte dans le fil de la révolution');
+  // nursery agrandie
+  ok(G.semMax(s) === 6, 'nursery : 6 godets au départ'); s.feves = 200; G.shopBuy(s, 'nursery'); G.shopBuy(s, 'nursery'); ok(G.semMax(s) === 12 && G.shopInfo(s, 'nursery').why, 'nursery : deux agrandissements au maximum (12 godets)');
+  // succession : nouvelle formule seulement pour les nouvelles parties
+  const old = NG0(); delete old.succV; ok(G.succession(old) === 0, 'succession : anciennes parties peuples inchangées');
+}
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);
-

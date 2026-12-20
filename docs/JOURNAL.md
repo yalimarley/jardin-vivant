@@ -4,6 +4,18 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-20 (Mei, la sage des Gardiens) — Claude — branche `mei-gardienne`
+
+**Fait** : Mei (personnage n° 2 des Gardiens sur les planches de Yali, « la sage, gardienne des semences anciennes ») intégrée comme les autres guides.
+- Modèle fourni par Yali (GLB Tripo sans squelette) ; squelette et 8 animations ajoutés avec le compte Tripo de Yali (accord donné) : idle, walk, run, dig, wave_goodbye_02, wait, bow, turn. Export décompressé (meshopt et quantification retirés avec gltf-transform) dans `src/chars/mei.glb`, intégré par `build.py` (`/*__MEI_GLB__*/`).
+- Squelette Tripo par défaut (os `Hip`, pas `mixamorig:Hips`) : le blocage du déplacement intégré aux animations accepte les deux noms pour Mei.
+- Vue 3D : Mei se tient près de la Serre des Gardiens (`deco.mei`), salue et attend ; un toucher ouvre sa fiche (`openMei`) ; portrait (`portraitMei`) ; elle peut faire des courses (`V.errand('gardiens', …)`).
+- Elle remplace Elior comme guide des Gardiens : scène du chapitre I, leçon, liste des membres, textes. `MEI` dans le moteur.
+- Nouvel environnement cloud personnel `jardin-vivant`, avec l'hôte de téléchargement de Tripo autorisé.
+
+**Vérifié** : tests du moteur, build, fiche et portrait sur téléphone, animations rendues à part (même taille que Zuri). Je n'ai pas réussi à cadrer Mei dans la vue 3D pendant le test automatique (la caméra tourne au glisser) : à regarder sur téléphone.
+**Non publié** : en attente de l'accord de Yali.
+
 ## 2026-12-20 (Peuple d'origine, talents et ginkgos) — Claude — branche `parcours-joueur`
 
 **Demande de Yali** : le héros est le Relieur des quatre peuples, mais le joueur choisit au départ son peuple d’origine, comme une classe, qui lui donne des spécificités ; les ginkgos ne viennent que de l’arbre et des colis reçus, les mini-jeux sont mis de côté.

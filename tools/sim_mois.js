@@ -1,6 +1,6 @@
 // Joueur robot (Claude, 20 déc. 2026) : joue une nouvelle partie en mode peuples pendant des mois au rythme réel (1 jour de jeu = 1 jour réel) et mesure l’économie, la place, la difficulté et les quêtes. N’écrit rien dans Supabase.
 const fs = require('fs'), path = require('path');
-// Usage : node tools/sim_mois.js [assidu|regulier|weekend|vacances|decroche] [jours=180] [peuple=semeurs]
+// Usage : node tools/sim_mois.js [assidu|regulier|weekend|vacances|decroche|negligent] [jours=180] [peuple=semeurs]
 const ROOT = path.join(__dirname, '..'), PROFILE = process.argv[2] || 'assidu', DAYS = +(process.argv[3] || 180), TRAD = process.argv[4] || 'semeurs';
 const E = require(path.join(ROOT, 'src/engine.js'));
 const P = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/plants2.json'), 'utf8'));
@@ -10,7 +10,7 @@ const B = [17, 15];
 let s = G.newGame();
 const rd0 = G.dayOfDate(2026, 11, 20); s.day = rd0 - 1; s.born = rd0 - 1; G.nextDay(s, false);
 G.chooseCommunity(s, 'Robot', TRAD);
-const present = d => PROFILE === 'assidu' ? true : PROFILE === 'regulier' ? d % 2 === 0 : PROFILE === 'weekend' ? (d % 7 === 5 || d % 7 === 6) : PROFILE === 'vacances' ? !(d >= 40 && d < 61) : PROFILE === 'decroche' ? (d < 14 || d % 10 === 0) : true;
+const present = d => PROFILE === 'assidu' ? true : PROFILE === 'regulier' ? d % 2 === 0 : PROFILE === 'weekend' ? (d % 7 === 5 || d % 7 === 6) : PROFILE === 'vacances' ? !(d >= 40 && d < 61) : PROFILE === 'decroche' ? (d < 14 || d % 10 === 0) : PROFILE === 'negligent' ? true : true;
 const M = { deaths: 0, harvestKg: 0, ginkgoEarned: 0, ginkgoSpent: 0, questsClaimed: [], shop: {}, blocked: {}, events: {}, plantFail: {}, noGodet: 0, noSpot: 0, seedsWasted: 0, cardsStuck: 0, firstHarvest: null, firstFauna: null, chainLog: [] , pochettes: 0, wx: {}};
 const block = k => M.blocked[k] = (M.blocked[k] || 0) + 1;
 function placeSpot() {
@@ -59,7 +59,7 @@ for (let d = 0; d < DAYS; d++) {
     // tâches
     for (let pass = 0; pass < 2; pass++) {
       const T = G.buildTasks(s).all;
-      for (const t of T) { const ty = t.act.type; if (['booster', 'sow', 'act', 'mg', 'cook', 'learn'].includes(ty)) continue; const r = G.runTask(s, t); if (ty === 'harvest' && r.r) { M.harvestKg += r.r.kg; if (!M.firstHarvest && r.r.kg > 0) M.firstHarvest = d; } }
+      for (const t of T) { const ty = t.act.type; if (['booster', 'sow', 'act', 'mg', 'cook', 'learn'].includes(ty)) continue; if (PROFILE === 'negligent' && (ty === 'mulch' || (ty === 'water' && t.id !== 'water-u'))) continue; const r = G.runTask(s, t); if (ty === 'harvest' && r.r) { M.harvestKg += r.r.kg; if (!M.firstHarvest && r.r.kg > 0) M.firstHarvest = d; } }
     }
     // paillage manuel sur tout ce qui ne l'est pas
     if (s.learnedDay < s.day) G.learn(s);
@@ -69,6 +69,8 @@ for (let d = 0; d < DAYS; d++) {
     const cur = G.chainCur(s); if (cur && (!M.chainLog.length || M.chainLog[M.chainLog.length - 1].q !== cur)) M.chainLog.push({ d, q: cur });
     // compétences
     while ((s.pts || 0) > 0) { const L = G.skillList ? G.skillList(s) : []; let up = false; for (const k of ['plantation', 'jardinage', 'arrosage', 'semis', ...Object.keys(G.SKILLS)]) { if (!G.SKILLS[k]) continue; const r = G.skillUp(s, k); if (r && r.ok) { up = true; break; } } if (!up) break; }
+    // agrandir la nursery quand on en a les moyens
+    if ((s.feves || 0) >= 80 && G.shopInfo(s, 'nursery').can) { G.shopBuy(s, 'nursery'); M.shop.nursery = (M.shop.nursery || 0) + 1; M.ginkgoSpent += 40; }
     // achats : pochette hebdo si riche
     if ((s.feves || 0) >= 60) { const r = G.pochetteBuy(s); if (r.ok) { M.pochettes++; M.ginkgoSpent += 25; } }
     for (const k of ['paillage', 'compost']) if ((s.mats[k] || 0) < 2 && (s.feves || 0) >= 40) { const r = G.shopBuy(s, k); if (r && r.ok !== false) { M.shop[k] = (M.shop[k] || 0) + 1; M.ginkgoSpent += G.SHOP ? 0 : 0; } }
@@ -89,7 +91,7 @@ const out = { profil: PROFILE, jours: DAYS, trad: TRAD, weekly, M: { ...M, quest
 if (process.env.SIM_OUT) fs.writeFileSync(process.env.SIM_OUT, JSON.stringify(out, null, 1));
 console.log(JSON.stringify(out.weekly.map(w => [w.j, w.date.d + '/' + (w.date.m + 1), 'pl', w.plantes, 'esp', w.especes, 'mat', w.matures, 'gu', w.guildes, 'kg', w.recolteKg, 'repas', w.repas, 'gk', w.ginkgos, 'god', w.godets, 'gr', w.graines, 'main', w.cartesEnMain, 'niv', w.niveau, 'pts', w.pts, 'faune', w.faune, 'succ', w.succession, 'joie', w.joie, 'q', w.quete, 'eau', w.eau, 'livre', w.livre].join(' '))).replace(/","/g, '\n'));
 console.log('M', JSON.stringify({ deaths: M.deaths, harvestKg: M.harvestKg.toFixed(1), firstHarvest: M.firstHarvest, firstFauna: M.firstFauna, noGodet: M.noGodet, noSpot: M.noSpot, failStrate: M.failStrate, blocked: M.blocked, shop: M.shop, pochettes: M.pochettes, quests: M.questsClaimed.length, wx: M.wx }));
-console.log('sources ginkgos', JSON.stringify(SRC), 'spots', (s.spots||[]).length, 'cellules occupées', s.grid.filter(Boolean).length, '/', G.NCELL, 'spotCands7', G.spotCands(s,'guild',7,B).length, 'spotCands3', G.spotCands(s,'guild',3,B).length, 'single', G.spotCands(s,'single',1,B).length);
+console.log('sources ginkgos', JSON.stringify(SRC), 'spots', (s.spots||[]).length, 'colis envoyés', s.sent || 0, 'premier animal', JSON.stringify(s.firstAnimal || null), 'cellules occupées', s.grid.filter(Boolean).length, '/', G.NCELL, 'spotCands7', G.spotCands(s,'guild',7,B).length, 'spotCands3', G.spotCands(s,'guild',3,B).length, 'single', G.spotCands(s,'single',1,B).length);
 console.log('chain', JSON.stringify(M.chainLog));
 console.log('unclaimed', JSON.stringify(out.unclaimed));
 console.log('cartes', JSON.stringify(out.cardsLeft.slice(0, 20)), 'graines', JSON.stringify(out.seedsLeft.slice(0, 15)));

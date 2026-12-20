@@ -70,6 +70,8 @@ Le mode est actif quand `S.yali` est vrai (c’est le mode par défaut des nouve
 
 **Règles de jeu ajoutées (moteur)** : `hasAtelier(s)` = atelier acheté **ou** mode peuples (la Table remplace l’achat de l’atelier) ; grand livre du vivant `s.livre` (associations découvertes, plafond 400) ; laboratoire (`laboNotes`, `laboRecord`) ; récompense de savoir `livreClaim` (paliers 5/15/30/60/100 inscriptions = 2/3/5/8/12 ginkgos, une seule fois, `s.livreRw`). Tous ces champs ont une valeur par défaut au chargement : les anciennes sauvegardes restent valides.
 
+**Retours de la simulation (branche `ameliorations-simulation`)** : Transmettre (`sendParcel`, un colis par semaine), succession `succV = 2`, faune au rythme d’un animal tous les 4 jours au plus et scène du premier animal, source plus faible l’été, guilde qui amortit sans protéger totalement, peuples plus exigeants (part du jardin et repas variés), nursery agrandissable. Simulateur : `node tools/sim_mois.js [profil] [jours]`, à relancer après tout changement d’équilibrage.
+
 **Interface** : sur écran > 1040 px il y a deux tuiles à gauche (Carnet, Herbier) ; les boutons ronds « tout récolter / pailler » sont retirés en mode peuples.
 
 **Outils et vérifications** : tests moteur (§2) ; test visuel avec Chrome sans interface (Playwright, 390×844 téléphone, 820×1180 et 1180×820 tablette, 1440×900 ordinateur) en retirant le voile d’intro `.veil` ; `window.__jv._t()` expose `S, G, doTask, openRefuge, openTable…`. Ne jamais lire ni afficher les fichiers de clé Tripo.

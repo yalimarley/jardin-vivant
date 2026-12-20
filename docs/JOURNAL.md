@@ -4,6 +4,29 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-20 (Améliorations issues de la simulation) — Claude — branche `ameliorations-simulation`
+
+**Fait (nouvelles parties en mode peuples uniquement ; anciennes parties inchangées)**
+- **Transmettre** (`sendInfo`, `sendParcel`, `sendPick` dans le moteur ; `sendBlock`, `sendParcelUI` dans l’interface) : un colis par semaine, 3 à 10 sachets en surplus (on garde toujours 8 sachets), +10 ginkgos au premier envoi puis +3 ; la communauté répond par une plante rare dans le colis suivant (`s.sendBonus`). Accès : Tanière → Transmission, et tâche Guildéon quand il y a au moins 6 sachets en surplus. Le fil de la révolution « Transmettre » compte les colis envoyés (3).
+- **Difficulté** : la source donne 45 % en été et 20 % pendant les sécheresses et canicules ; la guilde amortit les intempéries (×0,6, gel −2 °C) au lieu de rendre invulnérable ; canicule : une plante non paillée, sans ombre et à moins de 40 % d’eau souffre.
+- **Faune** : terre épuisée au départ (sol 30) ; un nouvel animal au plus tous les 4 jours, et seulement si la succession dépasse 0,12 + 0,07 × animaux déjà venus ; scène « Le vivant revient » avec Yuna pour le premier animal (`firstAnimalMaybe`).
+- **Succession** (`s.succV = 2`, nouvelles parties) : 40 % plantes (/90), 25 % âge des plantations (/100 jours), 15 % sol, 20 % faune. Elle atteint ~0,7 vers le 42e jour et ~0,9 vers le 100e (avant : 1 au 28e jour).
+- **Peuples à nourrir** : part attendue du jardin de 8 % à 35 % selon l’âge de la partie ; repas variés (protéines, lipides, glucides) : −12 à +6 sur le contentement.
+- **Comptoir** : « Agrandir la nursery » (40 ginkgos, +3 godets, deux fois au maximum).
+- **Textes** : la tâche et la fenêtre du colis annoncent 5 sachets (au lieu de « Sept cartes ») et « Ouvrir le colis de graines ».
+- `tools/sim_mois.js` : profil `negligent` (ne paille pas, n’arrose qu’en urgence), achat de l’agrandissement de nursery.
+
+**Résultats de la simulation (180 jours, avant → après, joueur assidu)** : cartes en main au jour 180 110 → 34 ; ginkgos au jour 14 158 → 65 ; animaux au jour 14 10 → 2 ; succession au jour 42 1 → 0,71 ; contentement minimum 92 → 57 ; réserve d’eau au jour 14 545/545 → 324/389.
+
+**Non résolu** : les pertes de plantes restent rares (1 à 2 en 6 mois), même pour le profil négligent, car le jardin est protégé pendant les absences et les tâches d’arrosage urgentes sont faites. À décider avec Yali. Ginkgos : il en reste ~320 au bout de 6 mois ; l’arbre n’a pas été ralenti (réglage demandé par Yali).
+
+**Vérifié** : tests moteur ; téléphone 390×844 sans interface (fenêtre Transmission, envoi, scène du premier animal) sans erreur de script.
+**Non vérifié** : tablette, ordinateur, partie réelle sur plusieurs jours.
+
+**Push / publication / Supabase** : branche poussée, rien sur `main`, rien de publié, Supabase non touché.
+
+---
+
 ## 2026-12-20 (Simulation de 6 mois de jeu) — Claude — branche `simulation-mois`
 
 **Fait**

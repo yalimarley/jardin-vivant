@@ -13,7 +13,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 **Non vérifié** : colonnes détaillées des tables `jv_` (non relues cette fois).
 
-**Push / publication / Supabase** : aucun push ; Supabase en lecture seule.
+**Push / publication / Supabase** : poussé sur main après l’accord de Yali (« Publie ») ; Supabase en lecture seule.
 
 ---
 

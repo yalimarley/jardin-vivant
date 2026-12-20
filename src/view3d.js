@@ -1024,7 +1024,9 @@ function meiTick(dt, t) {
 }
 /* Habitants des peuples (hors guides) : personnages Tripo animés, chacun près du refuge de son peuple. Un fichier src/chars/hab_<clé>.glb par habitant. */
 const HAB3D = {
-  ren: { n: 'Ren', glb: '/*__HAB_REN_GLB__*/', near: () => V.atelierXZ(), r: 7, roam: 3.5 }
+  ren: { n: 'Ren', glb: '/*__HAB_REN_GLB__*/', near: () => V.atelierXZ(), r: 7, roam: 3.5 },
+  amaru: { n: 'Amaru', glb: '/*__HAB_AMARU_GLB__*/', near: () => deco.indira, r: 5.5, roam: 3.5 },
+  elias: { n: 'Elias', glb: '/*__HAB_ELIAS_GLB__*/', near: () => deco.yuna, r: 5.5, roam: 3 }
 };
 const gH = {};
 function habLoad(k) {
@@ -1045,14 +1047,15 @@ function habTick(dt) {
   for (const k in HAB3D) {
     const home = deco['h_' + k], o0 = gH[k]; if (!S || !S.yali || !home) { if (o0 && o0.g) o0.g.visible = false; continue; }
     const o = habLoad(k); if (!o.g) continue; const g = o.g; g.visible = true; if (!o.p) o.p = [home[0], home[1]];
-    const gp = gardener ? gardener.position : null, near = gp && Math.hypot(gp.x - o.p[0], gp.z - o.p[1]) < 3.2;
+    const gp = gardener ? gardener.position : null, near = gp && Math.hypot(gp.x - o.p[0], gp.z - o.p[1]) < 2.2;
     if (o.greet > 0 || near) { o.greet = Math.max(0, o.greet - dt); o.wp = null; if (gp) g.rotation.y = Math.atan2(gp.x - o.p[0], gp.z - o.p[1]); habPlay(o, o.greet > 0 ? 'wave_goodbye_02' : 'idle'); }
     else if (o.wp) { const dx = o.wp[0] - o.p[0], dz = o.wp[1] - o.p[1], d = Math.hypot(dx, dz); if (d < .15) { o.wp = null; o.t = 0; } else { const st = Math.min(d, 1.1 * dt); o.p[0] += dx / d * st; o.p[1] += dz / d * st; g.rotation.y = Math.atan2(dx, dz); habPlay(o, 'walk'); } }
-    else { o.t += dt; habPlay(o, Math.floor(o.t / 7) % 4 === 3 ? 'wait' : 'idle'); if (o.t > 9 + (k.length % 5)) { const a = Math.random() * 6.283, r = Math.random() * HAB3D[k].roam; o.wp = [home[0] + Math.cos(a) * r, home[1] + Math.sin(a) * r]; } }
+    else { o.t += dt; habPlay(o, Math.floor(o.t / 7) % 4 === 3 ? 'wait' : 'idle'); if (o.t > 5 + (k.length % 4)) { const a = Math.random() * 6.283, r = Math.random() * HAB3D[k].roam; o.wp = [home[0] + Math.cos(a) * r, home[1] + Math.sin(a) * r]; } }
     g.position.set(o.p[0], hAt(o.p[0], o.p[1]), o.p[1]); if (o.lab) o.lab.position.set(o.p[0], hAt(o.p[0], o.p[1]) + 3.1, o.p[1]); if (o.hit) o.hit.position.set(o.p[0], hAt(o.p[0], o.p[1]), o.p[1]);
     o.mix.update(Math.min(dt, .1));
   }
 }
+V.habSt = k => gH[k] && [gH[k].st, !!gH[k].g, gH[k].cur, +(gH[k].t || 0).toFixed(1), !!gH[k].wp];
 V.habPos = k => (gH[k] && gH[k].p) || deco['h_' + k] || null;
 function humanY(gltf) {
   const g = new T.Group(), model = gltf.scene, H = 1.3; /* hauteur du personnage dans le monde */
@@ -2450,8 +2453,8 @@ function syncDecor(S, sk) {
     if (S.yali) { const ax = V.atelierXZ(); let zp = [ax[0] - 4.5, ax[1] + 3.2], zb = 1e9; for (let a = 0; a < 24; a++) { const x = ax[0] + Math.cos(a * .2618) * 5.5, z = ax[1] + Math.sin(a * .2618) * 5.5, hs = [hAt(x, z), hAt(x + 1.3, z), hAt(x - 1.3, z), hAt(x, z + 1.3), hAt(x, z - 1.3)], v = Math.max(...hs) - Math.min(...hs); if (v < zb && Math.abs(x) < HW + 16 && Math.abs(z) < HH + 16) { zb = v; zp = [x, z]; } } deco.zuri = zp; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Zuri'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, zp[0], zp[1], 0, { t: 'deco', k: 'zuri' }); } else deco.zuri = null;
     if (S.yali) { const dl = Math.hypot(vp[0], vp[1]) || 1, yp = [vp[0] - vp[0] / dl * 6.6, vp[1] - vp[1] / dl * 6.6]; deco.yuna = yp; deco.yunaH = 0; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Yuna'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, yp[0], yp[1], 0, { t: 'deco', k: 'yuna' }); } else deco.yuna = null;
     if (S.yali && deco.serre) { const sv = deco.serre; let mp = [sv[0] + 3.6, sv[1] + 3.2], mb = 1e9; for (let a = 0; a < 24; a++) { const x = sv[0] + Math.cos(a * .2618) * 4.6, z = sv[1] + Math.sin(a * .2618) * 4.6, hs = [hAt(x, z), hAt(x + 1.3, z), hAt(x - 1.3, z), hAt(x, z + 1.3), hAt(x, z - 1.3)], v = Math.max(...hs) - Math.min(...hs) + (deco.zuri ? Math.max(0, 4 - Math.hypot(x - deco.zuri[0], z - deco.zuri[1])) : 0); if (v < mb && Math.abs(x) < HW + 16 && Math.abs(z) < HH + 16) { mb = v; mp = [x, z]; } } deco.mei = mp; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Mei'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, mp[0], mp[1], 0, { t: 'deco', k: 'mei' }); } else deco.mei = null;
-    for (const k in HAB3D) { const H = HAB3D[k], c = S.yali && H.near && H.near(); deco['h_' + k] = null; if (!c) continue; const taken = [deco.zuri, deco.mei, deco.indira, deco.yuna].filter(Boolean); let hp = [c[0] + H.r, c[1]], hb = 1e9;
-      for (let a = 0; a < 24; a++) { const x = c[0] + Math.cos(a * .2618) * H.r, z = c[1] + Math.sin(a * .2618) * H.r, hs = [hAt(x, z), hAt(x + 1.3, z), hAt(x - 1.3, z), hAt(x, z + 1.3), hAt(x, z - 1.3)], v = Math.max(...hs) - Math.min(...hs) + taken.reduce((q, t0) => q + Math.max(0, 6 - Math.hypot(x - t0[0], z - t0[1])), 0); if (v < hb && Math.abs(x) < HW + 16 && Math.abs(z) < HH + 16) { hb = v; hp = [x, z]; } }
+    for (const k in HAB3D) { const H = HAB3D[k], c = S.yali && H.near && H.near(); deco['h_' + k] = null; if (!c) continue; const taken = [deco.zuri, deco.mei, deco.indira, deco.yuna, gardener && [gardener.position.x, gardener.position.z]].concat(Object.keys(HAB3D).map(q => deco['h_' + q])).filter(Boolean); let hp = [c[0] + H.r, c[1]], hb = 1e9;
+      for (let a = 0; a < 24; a++) { const x = c[0] + Math.cos(a * .2618) * H.r, z = c[1] + Math.sin(a * .2618) * H.r, hs = [hAt(x, z), hAt(x + 1.3, z), hAt(x - 1.3, z), hAt(x, z + 1.3), hAt(x, z - 1.3)], v = Math.max(...hs) - Math.min(...hs) + taken.reduce((q, t0) => q + Math.max(0, 6 - Math.hypot(x - t0[0], z - t0[1])), 0) + [[hq[0], hq[1]], vp, V.atelierXZ()].reduce((q, b0) => q + 3 * Math.max(0, 8 - Math.hypot(x - b0[0], z - b0[1])), 0); if (v < hb && Math.abs(x) < HW + 16 && Math.abs(z) < HH + 16) { hb = v; hp = [x, z]; } }
       deco['h_' + k] = hp; const o = gH[k] = gH[k] || { st: 0, g: null, mix: null, acts: null, cur: null, t: 0, wp: null, greet: 0 }; o.p = [hp[0], hp[1]]; o.wp = null;
       const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); add(hg, hp[0], hp[1], 0, { t: 'deco', k: 'hab', h: k }); o.hit = hg;
       const lb = refugeLabel(H.n), lg = new T.Group(); lg.add(lb); add(lg, hp[0], hp[1], 0); lb.position.set(0, 0, 0); o.lab = lg; }

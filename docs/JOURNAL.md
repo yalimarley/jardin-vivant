@@ -4,6 +4,15 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-20 (Amaru et Elias rejoignent Ren) — Claude — branche `ren-semeur`
+
+**Fait** : Amaru (Mycéliens n°2, près d'Indira) et Elias (Veilleurs n°2, près de Yuna), fichiers fournis par Yali, riggés et animés avec Tripo comme Ren (8 animations), `src/chars/hab_amaru.glb` et `hab_elias.glb`.
+- Promenade corrigée : pauses de 5 à 8 s au lieu de 9 à 13 s ; ils ne s'arrêtent face au Relieur que s'il est à moins de 2,2 m.
+- Placement : les habitants s'écartent des maisons des peuples (Elias était caché dans l'arbre des Veilleurs), du Relieur et des autres habitants.
+- `V3D.habSt(k)` pour les tests (état de chargement et d'animation).
+**Vérifié** : build, tests du moteur, téléphone 390×844 : les trois se promènent (positions qui changent en 40 s), marche jusqu'à Amaru puis Elias, fiches avec portrait, aucune erreur.
+**Non publié.**
+
 ## 2026-12-20 (Ren, le jeune semeur aventurier, dans le monde) — Claude — branche `ren-semeur`
 
 **Fait** : nouveau personnage Ren (Semeurs n°2), fichier fourni par Yali, riggé et animé avec Tripo (repos, marche, course, bêcher, salut, attente, révérence, demi-tour), décompressé pour Three.js r128 (`src/chars/hab_ren.glb`, 2,8 Mo).

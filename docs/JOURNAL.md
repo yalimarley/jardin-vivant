@@ -17,7 +17,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 **Non vérifié** : tablette réelle, rendu de nuit et par saison (le ginkgo garde ses couleurs d’automne), position de la fumée de cheminée.
 
-**Push / publication / Supabase** : aucun, branche locale seulement.
+**Push / publication / Supabase** : poussé sur main après l’accord de Yali (« Publie »).
 
 ---
 

@@ -102,7 +102,7 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   const id1 = sp1[0].id; const lk = G.mushLook(sm, id1); ok(lk.ok && G.mushOf(sm).seen[sp1[0].sp] === 1, 'observation : espèce notée'); const pk = G.mushPick(sm, id1); ok(pk.ok && G.mushOf(sm).basket.length === 1 && !G.mushSpots(sm).some(o => o.id === id1), 'cueillette : dans le panier, plus sur le sol');
   // panier : contrôle pharmacie et cuisine à risque
   const sc = G.newGame(); sc.day = 10; const M = G.mushOf(sc); M.basket = [{ sp: 'cepe', day: 10 }, { sp: 'phalloides', day: 10 }, { sp: 'girolle', day: 10 }]; const f0 = sc.feves || 0;
-  const ck = G.basketCheck(sc); ok(ck.ok && ck.bad.length === 1 && M.basket.length === 2 && M.known.phalloides && sc.feves === f0 + 3, 'pharmacie : l’amanite phalloïde est écartée et identifiée (+1 ginkgo par espèce)');
+  const ck = G.basketCheck(sc); ok(ck.ok && ck.bad.length === 1 && M.basket.length === 2 && M.known.phalloides && sc.feves === f0, 'pharmacie : l’amanite phalloïde est écartée et identifiée (pas de ginkgos en mode peuples)');
   const cc = G.basketCook(sc); ok(cc.ok && cc.kg > 0 && M.basket.length === 0 && !cc.sick, 'poêlée sans danger après contrôle');
   M.basket = [{ sp: 'cepe', day: 10 }, { sp: 'phalloides', day: 10 }]; const bd = G.basketCook(sc); ok(bd.sick === 3 && M.sick === sc.day + 5, 'sans contrôle : intoxication mortelle, 5 jours de repos'); ok(!G.mushPick(sc, 'x').ok, 'malade : pas de cueillette');
   M.basket = [{ sp: 'amer', day: 10 }, { sp: 'cepe', day: 10 }]; M.sick = 0; ok(G.basketCook(sc).spoiled, 'le bolet amer gâche la poêlée'); M.basket = [{ sp: 'muscaria', day: 10 }]; ok(G.basketCook(sc).sick === 2, 'tue-mouches : intoxication légère'); }
@@ -167,8 +167,8 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
 { const s = G.newGame(); ok(s.feves === 15, 'ginkgos de départ : ' + s.feves);
   s.maxPlantings = 25; s.feves = 300; const r = G.shopBuy(s, 'grandeserre'); ok(r.ok && s.mats.grandeserre === 1 && s.feves === 180, 'achat grande serre : 120 ginkgos');
   ok(!G.shopBuy(s, 'sechoir').ok, 'séchoir refusé sans atelier'); ok(G.shopBuy(s, 'atelier').ok && !G.shopBuy(s, 'atelier').ok, 'atelier : un seul'); s.feves = 0; ok(!G.shopBuy(s, 'hamac').ok, 'pas assez de ginkgos');
-  const s2 = G.newGame(); s2.cards = { 0: 3, 1: 1 }; const f0 = s2.feves, rd = G.recycleDoubles(s2); ok(rd.ok && s2.cards[0] === 1 && s2.feves === f0 + rd.gain && rd.gain >= 2, 'recyclage des doubles garde 1 exemplaire');
-  const s3 = G.newGame(); s3.boosterDay = -1; const f3 = s3.feves; G.openBooster(s3); ok(s3.feves === f3 + 2, "booster : +2 ginkgos");
+  const s2 = G.newGame(); s2.cards = { 0: 3, 1: 1 }; const f0 = s2.feves, rd = G.recycleDoubles(s2); ok(rd.ok && s2.cards[0] === 1 && s2.feves === f0, 'recyclage des doubles garde 1 exemplaire, sans ginkgos en mode peuples');
+  const s3 = G.newGame(); s3.boosterDay = -1; const f3 = s3.feves; G.openBooster(s3); ok(s3.feves === f3 + 3, 'colis : +3 ginkgos (seule source avec l’arbre)');
   const s4 = G.newGame(); s4.maxPlantings = 25; let seenF = false; for (let k = 0; k < 120; k++) { s4.boosterDay = -1; s4.day++; s4.boosters = 3 + k; G.openBooster(s4).forEach(c => { if (c.t === 'mat' && ['atelier', 'sechoir', 'grandeserre', 'pergola', 'hamac', 'serre', 'mare', 'ruche', 'trogne', 'canard', 'treille'].includes(c.k)) seenF = true; }); } ok(!seenF, 'plus de mobilier dans les boosters');
   const s5 = G.newGame(); s5.mats.hamac = 1; s5.grid.fill(null); s5.grid[8 * 0 + 9] = { treille: true, furn: 'hamac' }; ok(!G.hamacOk(s5), 'hamac sans plantes : pas de bonus'); }
 { const g0 = G.newGame(); ok(G.skillLevel(g0, 'tonte') === 1 && G.skillLevel(g0, 'trogne') === 0 && G.skillLevel(g0, 'plantation') === 1 && G.skillLevel(g0, 'cuisine') === 1 && G.skillLevel(g0, 'bouture') === 0 && G.skillLevel(g0, 'greffe') === 0, 'compétences de départ : tonte, plantation, cuisine (trognes plus tard)');
@@ -272,7 +272,7 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   const st = G.newGame(); st.mats.paillage = 9; st.grid[0] = { pid: 3, g: 5, water: 50, health: 100, stress: 0, stage: 'graine' }; const days = []; for (let d = 0; d < 9; d++) { st.day = d; if (d !== 4) G.mulch(st, 0), st.grid[0].mulch = false, st.grid[0].care = d; days.push(st.streak); }
   T(days[0] === 1 && days[3] === 4 && days[4] === 4 && days[5] === 5 ? 'ok  : la série de jours monte et ne retombe plus après une pause (le joueur reprend là où il en était)' : 'ECHEC: série ' + days.join(','));
   const s7 = G.newGame(); s7.mats.paillage = 20; s7.grid[0] = { pid: 3, g: 5, water: 50, health: 100, stress: 0, stage: 'graine' }; const f0 = s7.feves || 0; for (let d = 0; d < 7; d++) { s7.day = d; G.mulch(s7, 0); s7.grid[0].mulch = false; }
-  T((s7.feves || 0) === f0 + 6 ? 'ok  : 7 jours de suite : 6 ginkgos' : 'ECHEC: bonus série ' + (s7.feves - f0));
+  T((s7.feves || 0) === f0 ? 'ok  : 7 jours de suite : compost, pas de ginkgos' : 'ECHEC: bonus série ' + (s7.feves - f0));
   const d = G.demo(), i = d.grid.findIndex(c => c && !c.treille && G.P.find(p => p.id === c.pid).name === 'Carotte'), c = d.grid[i]; const yk = (care, late) => { c.care = care; c.ready = true; c.readyDay = d.day - late; return G.yieldKg(d, i); };
   T(yk(d.day, 0) > yk(-99, 0) * 1.15 && yk(d.day, 8) < yk(d.day, 0) * .85 ? 'ok  : un soin récent augmente le rendement, une récolte tardive le réduit' : 'ECHEC: soin/fraîcheur');
 }
@@ -375,7 +375,7 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   const o = G.newGame(); o.nurs = true; o.yali = false; G.addSeed(o, 1, 5); const o2 = G.sowSeed(o, +Object.keys(o.seeds)[0]); ok(!o2.ok || !o.sems[o.sems.length - 1].rt, 'germination : anciennes parties inchangées');
 }
 { // Choix de communauté
-  for (const k of G.TRAD_KEYS) { const s = NG0(), g0 = JSON.stringify([s.mats.compost, s.mats.paillage, s.mats.godet, s.feves]); const r = G.chooseCommunity(s, '  Ama<b>  ', k); ok(r.ok && s.trad[k] === 1 && s.met[k] === 1 && G.TRAD_KEYS.filter(x => x !== k).every(x => !s.trad[x]), 'choix ' + k + ' : seule cette tradition est connue'); ok(JSON.stringify([s.mats.compost, s.mats.paillage, s.mats.godet, s.feves]) !== g0, 'choix ' + k + ' : cadeau de départ reçu'); ok(s.gardener.first === 'Amab', 'choix ' + k + ' : prénom nettoyé'); }
+  for (const k of G.TRAD_KEYS) { const s = NG0(), g0 = JSON.stringify([s.mats.compost, s.mats.paillage, s.mats.godet, s.feves]); const r = G.chooseCommunity(s, '  Ama<b>  ', k); ok(r.ok && s.trad[k] === 1 && s.met[k] === 1 && G.TRAD_KEYS.filter(x => x !== k).every(x => !s.trad[x]), 'choix ' + k + ' : seule cette tradition est connue'); ok(JSON.stringify([s.mats.compost, s.mats.paillage, s.mats.godet, s.mats.nichoir]) !== JSON.stringify([JSON.parse(g0)[0], JSON.parse(g0)[1], JSON.parse(g0)[2], undefined]), 'choix ' + k + ' : cadeau de départ reçu'); ok(s.gardener.first === 'Amab', 'choix ' + k + ' : prénom nettoyé'); }
   const s2 = NG0(); G.chooseCommunity(s2, '', 'semeurs'); ok(s2.gardener.first === 'Voyageur', 'choix : prénom par défaut'); ok(!G.chooseCommunity(s2, 'X', 'veilleurs').ok && s2.trad.veilleurs === 0, 'choix : on ne choisit qu’une fois');
 }
 { // Succession écologique, source, quêtes de Yali
@@ -410,7 +410,7 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
 const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' && n2 === 0 && s.livre && Object.keys(s.livre).length === n1, 'grand livre : entrées uniques, jamais en double');
 { const sl = G.newGame(), tre = G.byName['Trèfle blanc'] || G.P.find(p => p.tags.includes('azote')), gou = G.P.find(p => p.tags.includes('gourmand') && !p.tags.includes('azote')), r1 = G.laboRecord(sl, tre.id, gou.id), r2 = G.laboRecord(sl, tre.id, gou.id);
   ok(r1.notes.some(n => n.t === 'good') && r1.nouveaux > 0 && r2.nouveaux === 0, 'laboratoire : association inscrite une seule fois');
-  const l0 = s.feves, nl = Object.keys(s.livre).length; for (let k = 0; k < 20; k++) s.livre['x' + k] = 1; const g1 = G.livreClaim(s), g2 = G.livreClaim(s); ok(g1 > 0 && g2 === 0 && s.feves === l0 + g1, 'grand livre : récompense de savoir unique par palier'); }
+  const l0 = s.feves, nl = Object.keys(s.livre).length; for (let k = 0; k < 20; k++) s.livre['x' + k] = 1; const g1 = G.livreClaim(s), g2 = G.livreClaim(s); ok(g1 === 0 && g2 === 0 && s.feves === l0, 'grand livre : en mode peuples, le savoir rapporte de l’expérience, pas de ginkgos'); }
 { const sy = G.newGame(); sy.yali = true; sy.atelier = false; sy.mats = sy.mats || {}; sy.mats.bocaux = 3; const fr = G.P.find(p => p.kg > 0 && p.strate !== 'Couvre-sol' && ['Arbre', 'Arbuste'].includes(p.strate)); sy.stock = [{ pid: fr.id, kg: 2, day: sy.day }]; const op = G.tfOptions(sy).filter(o => !o.why); ok(G.hasAtelier(sy) && op.length > 0, 'peuples : la Table d’Abondance sert d’atelier de transformation'); const sn = G.newGame(); sn.yali = false; sn.atelier = false; ok(!G.hasAtelier(sn), 'hors peuples : atelier toujours à construire'); }
 
 { // Retours de la simulation de 6 mois (parties peuples)
@@ -422,7 +422,7 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
   const pc = G.P.filter(p => p.id < 51).slice(0, 14); pc.forEach(p => { s.cards[p.id] = (s.cards[p.id] || 0) + 1; });
   const si = G.sendInfo(s); ok(si.can && si.pick.length === Math.min(G.SEND_MAX, 14 - 8), 'transmettre : garde 8 sachets, envoie le surplus (' + si.pick.length + ')');
   const f0 = s.feves || 0, n0 = Object.values(s.cards).reduce((a, b) => a + b, 0), r = G.sendParcel(s);
-  ok(r.ok && r.first && s.sent === 1 && (s.feves || 0) === f0 + 10 && Object.values(s.cards).reduce((a, b) => a + b, 0) === n0 - r.n, 'transmettre : premier colis envoyé, sachets retirés, 10 ginkgos');
+  ok(r.ok && r.first && s.sent === 1 && (s.feves || 0) === f0 && Object.values(s.cards).reduce((a, b) => a + b, 0) === n0 - r.n, 'transmettre : premier colis envoyé, sachets retirés (pas de ginkgos)');
   ok(!G.sendInfo(s).can && G.sendInfo(s).left === 7, 'transmettre : un colis par semaine');
   ok(G.revolution(s).find(x => x.k === 'transmettre').have === 1, 'transmettre : compte dans le fil de la révolution');
   // nursery agrandie
@@ -472,6 +472,21 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
   const o = NG0(); ok(!o.arcV && !G.quests(o).some(q => /^lec_/.test(q.id)), 'campagne : parties existantes inchangées');
   const e = NGR(); G.chooseCommunity(e, 'T', 'semeurs'); e.born = e.day; G.ARCS.forEach(a => a.ids.forEach(id => { e.gq.claimed[id] = e.day + 1; })); e.born -= 40; for (let k = 0; k < 6; k++) G.quests(e);
   const rq = G.quests(e).filter(q => q.req); ok(e.arcDone && rq.length === 4, 'après la campagne : une demande par peuple chaque semaine');
+}
+
+{ // Peuple d'origine (voies) et règle des ginkgos
+  const v = NGR(); G.chooseCommunity(v, 'Ama', 'myceliens'); const vi = G.voieInfo(v);
+  ok(vi && vi.k === 'myceliens' && vi.list[0].on && !vi.list[1].on && !vi.list[2].on, 'voie : le don est actif, les talents 5 et 10 sont verrouillés au départ');
+  v.xp = 99999; ok(G.voieInfo(v).list.every(x => x.on), 'voie : tous les talents débloqués au niveau 10');
+  ok(G.TRAD_KEYS.every(k => G.VOIES[k] && G.VOIES[k].p && G.VOIES[k].t5 && G.VOIES[k].t10), 'voie : chaque peuple a un don et deux talents');
+  const L = k => { const s = NGR(); G.chooseCommunity(s, 'X', k); s.xp = 99999; s.dechets = 4; s.mats.godet = 0; G.recycleLitter(s); return s.mats.godet; };
+  ok(L('semeurs') === 4 && L('gardiens') === 2, 'voie : Récupération des Semeurs double les pots, pas pour les autres');
+  const M = k => { const s = NGR(); G.chooseCommunity(s, 'X', k); const i = 5; s.grid[i] = s.grid[i] || { pid: Object.keys(G.P)[0], health: 80, day: 0 }; s.mats.paillage = 1; s.soil = 30; G.mulch(s, i); return s.soil; };
+  ok(M('myceliens') > M('veilleurs'), 'voie : Sol couvert des Mycéliens nourrit plus le sol');
+  const g = NGR(); G.chooseCommunity(g, 'X', 'gardiens'); const id = G.mgToday(g)[0], f0 = g.feves; G.mgFinish(g, id, 3);
+  ok(g.feves === f0, 'ginkgos : les mini-jeux ne rapportent rien en mode peuples');
+  ok(!G.buildTasks(g).tasks.some(t => /^mg-/.test(t.id)), 'ginkgos : pas de tâche mini-jeu en mode peuples');
+  const o = NG0(); o.yali = false; const f1 = o.feves || 0; G.mgFinish(o, G.mgToday(o)[0], 3); ok((o.feves || 0) > f1, 'ginkgos : les anciennes parties hors peuples gardent les mini-jeux');
 }
 
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');

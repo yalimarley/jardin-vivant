@@ -76,13 +76,22 @@ const TRAD_KEYS = ['gardiens', 'semeurs', 'myceliens', 'veilleurs'];
 function communities() { return TRAD_KEYS.map(k => ({ n: TRADS[k].g, role: 'Peuple', need: 1000, joy: 50, hist: [], trad: k, members: TRADS[k].m.slice() })); }
 function yaliStart(s) { s.yali = true; s.chosen = false; s.ggAll = true; s.tank = 150; s.tankMax = 300; s.gardener = { first: '', last: '', g: 'm', yali: true }; s.trad = { gardiens: 0, semeurs: 0, myceliens: 0, veilleurs: 0 }; s.met = {}; s.soil = 30; s.succV = 2; s.bitume = [0, 0]; s.arcV = 1; s.conseil = []; s.lessons = {}; s.arcStart = {}; s.family = communities(); return s; }
 /* Le joueur choisit son prénom et sa communauté après la cinématique : sa tradition passe au niveau 1 et il reçoit un petit cadeau de départ. */
-const TRAD_GIFT = { gardiens: { t: '2 sacs de compost', f: s => { s.mats.compost = (s.mats.compost || 0) + 2; } }, semeurs: { t: '4 godets supplémentaires', f: s => { s.mats.godet = (s.mats.godet || 0) + 4; } }, myceliens: { t: '2 sacs de paillage', f: s => { s.mats.paillage = (s.mats.paillage || 0) + 2; } }, veilleurs: { t: '10 ginkgos', f: s => { s.feves = (s.feves || 0) + 10; } } };
+/* Peuple d'origine (comme une classe) : une spécialité dès le départ, puis deux talents aux niveaux 5 et 10 du personnage. Le personnage devient le Relieur des quatre peuples, mais garde les talents de son peuple. */
+const VOIES = {
+  gardiens: { t: 'Gardien des semences', p: { t: 'Mains de semence', d: 'Tes graines d’arbres, d’arbustes et de grimpantes germent un jour plus vite.' }, t5: { t: 'Grande nursery', d: '3 godets de plus à la nursery.' }, t10: { t: 'Trésor des Gardiens', d: 'Chaque colis reçu contient une plante rare en plus.' } },
+  semeurs: { t: 'Bâtisseur de guildes', p: { t: 'Main verte', d: 'Tes plantes résistent mieux aux intempéries (+10 %).' }, t5: { t: 'Récupération', d: 'Deux déchets donnent deux pots au lieu d’un.' }, t10: { t: 'Guildes vigoureuses', d: 'Les plantes de tes guildes poussent 10 % plus vite.' } },
+  myceliens: { t: 'Gardien du sol', p: { t: 'Sol couvert', d: 'Chaque paillage nourrit deux fois plus la vie du sol.' }, t5: { t: 'Compost vivant', d: 'Le compost nourrit le sol 50 % de plus et dure plus longtemps.' }, t10: { t: 'Réseau mycorhizien', d: 'Sécheresses et canicules emportent deux fois moins de plantes.' } },
+  veilleurs: { t: 'Œil du vivant', p: { t: 'Patience du guetteur', d: 'Les animaux reviennent plus vite au jardin.' }, t5: { t: 'Gardien des cultures', d: 'Les animaux sauvages abîment deux fois moins tes plantes.' }, t10: { t: 'Sentir l’orage', d: 'Tempêtes et grêle emportent 30 % de plantes en moins.' } }
+};
+const voie = (s, k, lv) => !!(s && s.yali && s.chosenTrad === k && (!lv || levelOf(s.xp).lvl >= lv));
+function voieInfo(s) { const k = s && s.chosenTrad, V = VOIES[k]; if (!V) return null; const L = levelOf(s.xp).lvl; return { k, t: V.t, list: [{ lv: 1, t: V.p.t, d: V.p.d, on: true }, { lv: 5, t: V.t5.t, d: V.t5.d, on: L >= 5 }, { lv: 10, t: V.t10.t, d: V.t10.d, on: L >= 10 }] }; }
+const TRAD_GIFT = { gardiens: { t: '2 sacs de compost', f: s => { s.mats.compost = (s.mats.compost || 0) + 2; } }, semeurs: { t: '4 godets supplémentaires', f: s => { s.mats.godet = (s.mats.godet || 0) + 4; } }, myceliens: { t: '2 sacs de paillage', f: s => { s.mats.paillage = (s.mats.paillage || 0) + 2; } }, veilleurs: { t: 'un nichoir', f: s => { s.mats.nichoir = (s.mats.nichoir || 0) + 1; } } };
 function chooseCommunity(s, name, k) {
   if (!s.yali || s.chosen || !TRADS[k]) return { ok: false };
   const nm = String(name || '').replace(/[<>&"]/g, '').trim().slice(0, 20) || 'Voyageur';
   s.gardener = { first: nm, last: '', g: 'm', yali: true }; s.chosen = true; learnTrad(s, k); s.chosenTrad = k;
   if (!s.mats) s.mats = {}; TRAD_GIFT[k].f(s);
-  if (s.log) s.log.unshift({ day: s.day, type: 'good', text: nm + ', tu rejoins ' + TRADS[k].g + ', au sein de la Communauté du Noyau. Guildéon t’accompagne : un colis de graines est en route.' });
+  if (s.log) s.log.unshift({ day: s.day, type: 'good', text: nm + ', tu viens des ' + TRADS[k].n + '. Guildéon fait de toi le Relieur : celui ou celle qui réunira les quatre peuples. Un colis de graines est en route.' });
   return { ok: true, name: nm, trad: k, gift: TRAD_GIFT[k].t };
 }
 function learnTrad(s, k) { if (!s.yali || !TRADS[k]) return false; if (!s.trad) s.trad = {}; if (!s.met) s.met = {}; s.met[k] = 1; s.trad[k] = Math.max(1, s.trad[k] || 0); return true; }
@@ -214,7 +223,7 @@ function make(P) {
     const f = s.grid.filter(Boolean), cnt = k => f.filter(c => c.furn === k).length, pl = f.filter(c => !c.treille && P[c.pid]);
     const x = { bio: st.biodiv, soil: st.soil, prairie: cnt('prairie') + mCount(s), hotel: cnt('hotel'), mare: cnt('mare'), pierres: cnt('pierres'), bois: cnt('boismort'), mulch: pl.filter(c => c.mulch).length, nich: pl.filter(c => c.nichoir).length, woodyMat: pl.filter(c => isWoody(P[c.pid]) && c.stage === 'mature').length };
     s.fauna = s.fauna || {}; let n = 0;
-    const pace = !!s.yali; if (pace && s.day - (s.faunaLast == null ? -99 : s.faunaLast) < 4) return; if (pace && s.succV === 2 && succession(s) < .12 + .07 * FAUNA.filter(a => s.fauna[a.id]).length) return; // parties peuples : un nouvel animal tous les 4 jours au plus
+    const pace = !!s.yali; const vv = voie(s, 'veilleurs'); if (pace && s.day - (s.faunaLast == null ? -99 : s.faunaLast) < (vv ? 3 : 4)) return; if (pace && s.succV === 2 && succession(s) < (vv ? .1 : .12) + (vv ? .06 : .07) * FAUNA.filter(a => s.fauna[a.id]).length) return; // parties peuples : un nouvel animal tous les 4 jours au plus
     for (const a of FAUNA) { if (!s.fauna[a.id] && a.ok(x)) { s.fauna[a.id] = s.day; n++; if (pace) { s.faunaLast = s.day; if (!s.firstAnimal) { s.firstAnimal = { id: a.id, day: s.day }; ev.push({ t: 'good', text: 'Le vivant revient : ' + a.n.toLowerCase() + ' est le premier animal à revenir dans le jardin !' }); gainXp(s, 100); } else ev.push({ t: 'good', text: 'Nouvelle visite dans ton jardin : ' + a.n.toLowerCase() + ' !' }); break; } ev.push({ t: 'good', text: 'Nouvelle visite dans ton jardin : ' + a.n.toLowerCase() + ' !' }); } }
     if (n) s.xp = (s.xp || 0), gainXp(s, 60 * n);
   }
@@ -353,7 +362,9 @@ function make(P) {
   function mowReady(s, c) { return c && !c.treille && P[c.pid].tags.includes('mulch') && phase(c).stage !== 'graine' && phase(c).stage !== 'pousse' && s.day - c.lastPick >= 21; }
   function mow(s, i) { const c = s.grid[i]; if (!mowReady(s, c)) return false; c.lastPick = s.day; s.mats.paillage += 2; log(s, 'good', 'Consoude fauchée : +2 paillage.'); bump(s); return true; }
   function gqInit(s) { if (!s.gq) s.gq = { claimed: {}, cnt: {}, dc: { day: -1 } }; if (!s.gq.claimed) s.gq.claimed = {}; if (!s.gq.cnt) s.gq.cnt = {}; if (!s.gq.dc) s.gq.dc = { day: -1 }; return s.gq; }
-  function bump(s, k, n) { if (s.doneToday.day !== s.day) { s.doneToday = { day: s.day, n: 0 }; s.streak = (s.streak || 0) + 1; s.lastActive = s.day; if (s.streak % 7 === 0) { s.feves = (s.feves || 0) + 6; log(s, 'good', s.streak + ' jours passés au jardin : 6 ginkgos offerts.'); } } s.doneToday.n++; if (k) { const g = gqInit(s), a = n == null ? 1 : n; g.cnt[k] = (g.cnt[k] || 0) + a; if (g.dc.day !== s.day) g.dc = { day: s.day }; g.dc[k] = (g.dc[k] || 0) + a; }  if (k && XPB[k]) gainXp(s, XPB[k] * (n == null ? 1 : n)); }
+  /* Ginkgos : en mode peuples, ils ne viennent que de l'arbre à ginkgos et des colis reçus (choix de Yali, 20 déc. 2026). */
+  function gkGain(s, n, src) { if (!(n > 0)) return 0; if (s.yali && src !== 'arbre' && src !== 'colis') return 0; s.feves = (s.feves || 0) + n; return n; }
+  function bump(s, k, n) { if (s.doneToday.day !== s.day) { s.doneToday = { day: s.day, n: 0 }; s.streak = (s.streak || 0) + 1; s.lastActive = s.day; if (s.streak % 7 === 0) { if (s.yali) { s.mats.compost = (s.mats.compost || 0) + 1; log(s, 'good', s.streak + ' jours passés au jardin : un sac de compost offert par la Communauté.'); } else { s.feves = (s.feves || 0) + 6; log(s, 'good', s.streak + ' jours passés au jardin : 6 ginkgos offerts.'); } } } s.doneToday.n++; if (k) { const g = gqInit(s), a = n == null ? 1 : n; g.cnt[k] = (g.cnt[k] || 0) + a; if (g.dc.day !== s.day) g.dc = { day: s.day }; g.dc[k] = (g.dc[k] || 0) + a; }  if (k && XPB[k]) gainXp(s, XPB[k] * (n == null ? 1 : n)); }
 
   // ----- actions -----
   function climbSupport(s, i) {
@@ -569,7 +580,7 @@ function make(P) {
     const M = mushOf(s); if (!M.basket.length) return { ok: false, msg: 'Le panier est vide.' };
     const fresh = [], bad = [], good = []; M.basket.forEach(b => { if (!M.known[b.sp]) { M.known[b.sp] = 1; fresh.push(b.sp); } (MUSH[b.sp].tox ? bad : good).push(b.sp); });
     M.basket = M.basket.filter(b => !MUSH[b.sp].tox);
-    if (fresh.length) { s.feves = (s.feves || 0) + fresh.length; gainXp(s, 6 * fresh.length); }
+    if (fresh.length) { gkGain(s, fresh.length, 'champi'); gainXp(s, 6 * fresh.length); }
     log(s, 'good', 'Contrôle à la pharmacie : ' + good.length + ' bon(s), ' + bad.length + ' écarté(s) (' + Array.from(new Set(bad)).map(k => MUSH[k].n.toLowerCase()).join(', ') + ').'); bump(s);
     return { ok: true, fresh, bad, good, gink: fresh.length };
   }
@@ -644,12 +655,12 @@ function make(P) {
   const GK_DAYS = [5, 18, 45], GK_RATE = [0, 1, 2, 3.5], GK_CAP = 3;
   function ginkgoStage(s) { if (!s.ginkgo) return -1; const a = s.day - s.ginkgo.sown; return a < GK_DAYS[0] ? 0 : a < GK_DAYS[1] ? 1 : a < GK_DAYS[2] ? 2 : 3; }
   function ginkgoGrow(s) { return s.ginkgo ? Math.max(0, Math.min(1, (s.day - s.ginkgo.sown) / GK_DAYS[2])) : 0; }
-  function ginkgoRate(s) { const st = ginkgoStage(s); return st < 0 ? 0 : GK_RATE[st] * (.6 + .8 * succession(s)) * (s.succV === 2 ? .5 : 1); }
+  function ginkgoRate(s) { const st = ginkgoStage(s); return st < 0 ? 0 : GK_RATE[st] * (.6 + .8 * succession(s)); }
   function ginkgoStock(s) { if (!s.ginkgo) return 0; const d = Math.min(GK_CAP, Math.max(0, s.day - s.ginkgo.last)); return Math.floor(d * ginkgoRate(s)); }
   function ginkgoNext(s) { const st = ginkgoStage(s); return st < 0 || st > 2 ? 0 : s.ginkgo.sown + GK_DAYS[st] - s.day; }
-  function ginkgoGift(s) { if (!s.yali || s.ginkgoGift) return; s.ginkgoGift = true; s.feves = (s.feves || 0) + 4; s.ginkgoSeed = (s.ginkgoSeed || 0) + 1; log(s, 'good', 'Dans le colis : quelques noyaux de ginkgo (la monnaie de la Communauté) et un noyau fondateur à planter.'); }
+  function ginkgoGift(s) { if (!s.yali || s.ginkgoGift) return; s.ginkgoGift = true; gkGain(s, 4, 'colis'); s.ginkgoSeed = (s.ginkgoSeed || 0) + 1; log(s, 'good', 'Dans le colis : quelques noyaux de ginkgo (la monnaie de la Communauté) et un noyau fondateur à planter.'); }
   function sowGinkgo(s) { if (!s.yali || s.ginkgo || !(s.ginkgoSeed > 0)) return false; s.ginkgoSeed--; s.ginkgo = { sown: s.day, last: s.day, tot: 0 }; log(s, 'good', 'Tu plantes le noyau fondateur en pleine terre. Un jour, ce ginkgo nourrira toute la Communauté.'); gainXp(s, 20); bump(s); return true; }
-  function harvestGinkgo(s) { const n = ginkgoStock(s); if (!n) return 0; s.feves = (s.feves || 0) + n; s.ginkgo.last = s.day; s.ginkgo.tot = (s.ginkgo.tot || 0) + n; log(s, 'good', 'Tu ramasses ' + n + ' noyau' + (n > 1 ? 'x' : '') + ' de ginkgo.'); gainXp(s, 2 * n); return n; }
+  function harvestGinkgo(s) { const n = ginkgoStock(s); if (!n) return 0; gkGain(s, n, 'arbre'); s.ginkgo.last = s.day; s.ginkgo.tot = (s.ginkgo.tot || 0) + n; log(s, 'good', 'Tu ramasses ' + n + ' noyau' + (n > 1 ? 'x' : '') + ' de ginkgo.'); gainXp(s, 2 * n); return n; }
   /* ----- Prototype « débitumer » (nouvelles parties peuples) : un ancien parking couvre le centre du terrain.
      On ne peut rien y planter avant de casser le bitume (une journée de travail par zone). Les gravats deviennent un tas de pierres et des chemins. ----- */
   const BITUME = [[-2, -4, 6, 6], [6, -4, 14, 6]]; // [x0, z0, x1, z1] en coordonnées du jardin
@@ -658,11 +669,11 @@ function make(P) {
   function bitStart(s, k) { bitCheck(s); if (!s.bitume || s.bitume[k] !== 0 || s.bitT) return false; s.bitT = { k, d: s.day, rt: Date.now() + 90000 }; log(s, 'good', 'Tu t’attaques au vieux parking : marteau, pioche et brouette, une journée de travail pour libérer la terre.'); return true; }
   function bitBlocked(s, discs) { if (!s.bitume) return false; return BITUME.some((r, k) => s.bitume[k] !== 1 && discs.some(d => { const nx = Math.max(r[0], Math.min(r[2], d[0])), nz = Math.max(r[1], Math.min(r[3], d[1])); return Math.hypot(d[0] - nx, d[1] - nz) < d[2] + .2; })); }
   /* ----- parties Yali : puits abandonné, déchets, trognes semées ----- */
-  const LITTER_N = 36;
+  const LITTER_N = 36, COLIS_GK = 3;
   function litterLeft(s) { return s.yali ? LITTER_N - (s.litterTaken || []).length : 0; }
   function takeLitter(s, i) { if (!s.yali || !(i >= 0 && i < LITTER_N)) return false; s.litterTaken = s.litterTaken || []; if (s.litterTaken.includes(i)) return false; s.litterTaken.push(i); s.dechets = (s.dechets || 0) + 1; return true; }
   function takeAllLitter(s) { let n = 0; for (let i = 0; i < LITTER_N; i++) if (takeLitter(s, i)) n++; if (n) log(s, 'good', 'Tu ramasses ' + n + ' déchets (bouteilles, sacs, bidons) : de quoi faire des pots.'); return n; }
-  function recycleLitter(s) { const k = Math.floor((s.dechets || 0) / 2); if (!k) return 0; s.dechets -= 2 * k; s.mats.godet = (s.mats.godet || 0) + k; s.potsMade = (s.potsMade || 0) + k; log(s, 'good', 'Tu transformes les déchets en ' + k + ' pot' + (k > 1 ? 's' : '') + ' (godets) pour tes semis.'); gainXp(s, 3 * k); return k; }
+  function recycleLitter(s) { let k = Math.floor((s.dechets || 0) / 2); if (!k) return 0; s.dechets -= 2 * k; if (voie(s, 'semeurs', 5)) k *= 2; s.mats.godet = (s.mats.godet || 0) + k; s.potsMade = (s.potsMade || 0) + k; log(s, 'good', 'Tu transformes les déchets en ' + k + ' pot' + (k > 1 ? 's' : '') + ' (godets) pour tes semis.'); gainXp(s, 3 * k); return k; }
   function puitsState(s) { return !s.yali || s.puitsOk ? 'ok' : s.puitsT ? 'travaux' : 'ruine'; }
   function puitsCheck(s) { if (s.yali && s.puitsT && !s.puitsOk && (s.day >= s.puitsT.d + 1 || Date.now() >= s.puitsT.rt)) { s.puitsOk = true; s.puitsT = null; log(s, 'good', 'Le puits est réhabilité : il se remplit de nouveau avec la source et la pluie.'); gainXp(s, 15); } return puitsState(s); }
   function puitsStart(s) { if (puitsState(s) !== 'ruine') return false; s.puitsT = { d: s.day, rt: Date.now() + 90000 }; log(s, 'good', 'Tu te mets à débroussailler et à remonter les pierres du vieux puits : une journée de travail.'); return true; }
@@ -706,7 +717,7 @@ function make(P) {
       if (!v || v.done) return; v.done = true; if (v.scared) return; const d = WILD[v.k]; if (!d) return;
       if (d.good && v.k === 'chouette') return; if (d.good) { let n = 0; (v.cells || []).forEach(i => { const c = s.grid[i]; if (c && c.sick && c.sick.k === 'limaces') { c.sick = null; n++; } }); if (n) ev.push({ t: 'good', text: 'Un hérisson a mangé les limaces de ' + n + ' plante' + (n > 1 ? 's' : '') + '.' }); return; }
       if (d.eggs) { if (s.poulailler && (s.eggs || 0) > 0) { const l = Math.min(s.eggs, d.eggs); s.eggs = r2(s.eggs - l); ev.push({ t: 'warn', text: v.k === 'renard' ? 'Un renard a volé ' + l + ' œuf' + (l > 1 ? 's' : '') + ' au poulailler.' : 'Une belette a croqué ' + l + ' œuf au poulailler.' }); } return; }
-      let n = 0; (v.cells || []).forEach(i => { const c = s.grid[i]; if (c && !c.treille && s.day - (c.wildDay == null ? -99 : c.wildDay) >= 2) { c.health = Math.max(5, c.health - d.dmg * (1 - resistance(s, i).pct / 100)); c.wildDay = s.day; n++; } });
+      let n = 0; (v.cells || []).forEach(i => { const c = s.grid[i]; if (c && !c.treille && s.day - (c.wildDay == null ? -99 : c.wildDay) >= 2) { c.health = Math.max(5, c.health - d.dmg * (voie(s, 'veilleurs', 5) ? .5 : 1) * (1 - resistance(s, i).pct / 100)); c.wildDay = s.day; n++; } });
       if (n) ev.push({ t: 'warn', text: d.art + ' a abîmé ' + n + ' plante' + (n > 1 ? 's' : '') + ' cette nuit. Effarouche-le plus vite la prochaine fois.' });
     });
   }
@@ -745,7 +756,7 @@ function make(P) {
   function calmBonus(s) { return s.calm && s.day - s.calm.day < 3 ? Math.min(10, s.calm.v) : 0; }
   function addCalm(s, v) { const c = calmBonus(s); s.calm = { day: s.day, v: Math.min(10, c + v) }; }
   function hasFurn(s, k) { return s.grid.some(c => c && c.treille && c.furn === k); }
-  function albumAdd(s, id, q, rare) { s.album = s.album || {}; const a = s.album[id] || (s.album[id] = { n: 0, best: 0, rare: false, day: s.day }); a.n++; if (a.n === 1 && skillLevel(s, 'observation') >= 1) s.feves = (s.feves || 0) + 1;  a.best = Math.max(a.best, Math.round(q * 100)); if (rare) a.rare = true; s.fauna = s.fauna || {}; if (!s.fauna[id]) s.fauna[id] = s.day; return a; }
+  function albumAdd(s, id, q, rare) { s.album = s.album || {}; const a = s.album[id] || (s.album[id] = { n: 0, best: 0, rare: false, day: s.day }); a.n++; if (a.n === 1 && skillLevel(s, 'observation') >= 1) gkGain(s, 1, 'album');  a.best = Math.max(a.best, Math.round(q * 100)); if (rare) a.rare = true; s.fauna = s.fauna || {}; if (!s.fauna[id]) s.fauna[id] = s.day; return a; }
   function actStatus(s) { return actState(s).done; }
   function trapTree(s) { const rk = { mature: 3, jeune: 2, pousse: 1 }; let b = null, bs = -1; s.grid.forEach((c, i) => { if (!c || c.treille || !P[c.pid] || !isWoody(P[c.pid])) return; const sc = (rk[c.stage || (phase(c) || {}).stage] || 1) * 10 + (i % 7); if (sc > bs) { bs = sc; b = i; } }); return b; }
   function trapSpots(s) {
@@ -777,7 +788,7 @@ function make(P) {
     if (g && FOREST.includes(id)) { if (id === 'bois' || id === 'glanage' || (s.forageG != null && s.day - s.forageG < 3)) g = 0; else s.forageG = s.day; }
     if (g && hasAdv(s, 'naturaliste')) g = Math.round(g * 1.5);
     { const ag = s.actG && s.actG.day === s.day ? s.actG : (s.actG = { day: s.day, n: 0 }); g = Math.min(g, Math.max(0, 3 - ag.n)); ag.n += g; }
-    if (g) { s.feves = (s.feves || 0) + g; out.g = g; }
+    if (g && !s.yali) { s.feves = (s.feves || 0) + g; out.g = g; }
     bump(s, 'act'); { const gq = gqInit(s); gq.cnt['act_' + id] = (gq.cnt['act_' + id] || 0) + 1; } return out;
   }
   function shoot(s, kind, k, q) {
@@ -787,12 +798,12 @@ function make(P) {
     let g = kind === 'animal' ? (out.newSp ? 2 : 0) : (first ? 1 : 0);
     if (s.snap.n < 6) { s.snap.n++; gainXp(s, 3 + (first ? 5 : 0) + (kind === 'animal' ? 3 : 0)); gainSkill(s, 'observation', 0); }
     if (g && hasAdv(s, 'naturaliste')) g = Math.round(g * 1.5);
-    if (g) { s.feves = (s.feves || 0) + g; out.g = g; }
+    if (g && !s.yali) { s.feves = (s.feves || 0) + g; out.g = g; }
     bump(s, 'snap'); bump(s, 'snap_' + kind); return out;
   }
   const ALB_MS = [[3, 5], [6, 8], [10, 14], [14, 20]];
   function albumInfo(s) { const n = Object.keys(s.album || {}).filter(k => s.album[k].n > 0).length; return { n, total: FAUNA.length, ms: ALB_MS.map(([k, g]) => ({ k, g, done: !!(s.albumRw && s.albumRw[k]), ok: n >= k })) }; }
-  function albumClaim(s) { const inf = albumInfo(s); let g = 0; s.albumRw = s.albumRw || {}; inf.ms.forEach(m => { if (m.ok && !m.done) { s.albumRw[m.k] = 1; g += m.g; } }); if (g) { if (hasAdv(s, 'naturaliste')) g = Math.round(g * 1.5); s.feves = (s.feves || 0) + g; gainXp(s, 30); log(s, 'good', 'Album de la faune : +' + g + ' ginkgos.'); } return g; }
+  function albumClaim(s) { const inf = albumInfo(s); let g = 0; s.albumRw = s.albumRw || {}; inf.ms.forEach(m => { if (m.ok && !m.done) { s.albumRw[m.k] = 1; g += m.g; } }); if (g) { if (hasAdv(s, 'naturaliste')) g = Math.round(g * 1.5); if (s.yali) { g = 0; gainXp(s, 60); log(s, 'good', 'Album de la faune : un nouveau palier d’observation.'); } else { s.feves = (s.feves || 0) + g; gainXp(s, 30); log(s, 'good', 'Album de la faune : +' + g + ' ginkgos.'); } } return g; }
   /* mini-jeux du jour : deux nouveaux chaque jour, jamais les mêmes d’un jour à l’autre */
   const MGS = ['memoire', 'nuisibles', 'arrosage', 'fruits', 'oiseaux', 'tri'];
   const MGN = { memoire: 'Mémoire du potager', nuisibles: 'Chasse aux nuisibles', arrosage: 'Arrosage de précision', fruits: 'Cueillette au vol', oiseaux: 'Concert d’oiseaux', tri: 'Tri du compost' };
@@ -802,7 +813,7 @@ function make(P) {
     const st = mgState(s); stars = clamp(Math.round(stars), 0, 3); s.mgBest[id] = Math.max(s.mgBest[id] || 0, stars);
     const today = mgToday(s).includes(id); if (!today || st.done[id] != null) return { ok: true, reward: false, g: 0, stars };
     st.done[id] = stars; let g = [0, 1, 2, 4][stars]; if (hasAdv(s, 'naturaliste')) g = Math.round(g * 1.5);
-    s.feves = (s.feves || 0) + g; gainXp(s, 6 + stars * 6); bump(s, 'mg'); { const gq = gqInit(s); if (stars >= 2) gq.cnt.mg2 = (gq.cnt.mg2 || 0) + 1; if (stars >= 3) gq.cnt.mg3 = (gq.cnt.mg3 || 0) + 1; }
+    gkGain(s, g, 'mg'); gainXp(s, 6 + stars * 6); bump(s, 'mg'); { const gq = gqInit(s); if (stars >= 2) gq.cnt.mg2 = (gq.cnt.mg2 || 0) + 1; if (stars >= 3) gq.cnt.mg3 = (gq.cnt.mg3 || 0) + 1; }
     const plants = []; if (stars >= 2) { const m = dateOf(s.day).m, rg = mulberry(s.day * 313 + (MGS.indexOf(id) + 1) * 7), fp = fastPool(s, m), u = unlocked(s); if (fp.length) plants.push(fp[Math.floor(rg() * fp.length)].id);
       if (stars >= 3) { const sp = P.filter(p => u.has(p.strate) && sowable(p, m) && p.rarete !== 'Rare' && !isExo(p) && !plants.includes(p.id) && p.kind !== 'continue'); if (sp.length) plants.push(sp[Math.floor(rg() * sp.length)].id); }
       plants.forEach(pid => { addSeed(s, pid, 1); }); if (plants.length) log(s, 'good', 'Mini-jeu : ' + plants.map(pid => P[pid].name.toLowerCase()).join(' et ') + ' en graines.'); }
@@ -841,8 +852,8 @@ function make(P) {
   function pruneKey(s) { const d = dateOf(s.day); return d.m >= 9 ? d.y + 1 : d.y; }
   function needsPrune(s, c) { if (!c || c.treille || !WOODY.includes(P[c.pid].strate)) return false; const m = dateOf(s.day).m; if (!(m >= 10 || m <= 2)) return false; const st = phase(c).stage; if (st === 'graine' || st === 'pousse') return false; return c.pruned !== pruneKey(s); }
   function prune(s, i) { const c = s.grid[i]; if (!needsPrune(s, c)) return false; c.pruned = pruneKey(s); c.care = s.day; c.stress = Math.max(0, (c.stress || 0) - 2); bump(s, 'prune'); return true; }
-  function mulch(s, i) { const c = s.grid[i]; if (!c || c.treille || c.mulch || !(s.mats.paillage > 0)) return false; s.mats.paillage--; c.mulch = true; c.mulchDay = s.day; c.care = s.day; s.soil = clamp(s.soil + .4, 0, 100); bump(s, 'mulch'); return true; }
-  function compost(s, i) { const c = s.grid[i]; if (!c || c.treille || !(s.mats.compost > 0)) return false; s.mats.compost--; c.care = s.day; c.compostUntil = s.day + 30; s.soil = clamp(s.soil + 1.5, 0, 100); bump(s, 'compost'); return true; }
+  function mulch(s, i) { const c = s.grid[i]; if (!c || c.treille || c.mulch || !(s.mats.paillage > 0)) return false; s.mats.paillage--; c.mulch = true; c.mulchDay = s.day; c.care = s.day; s.soil = clamp(s.soil + (voie(s, 'myceliens') ? .8 : .4), 0, 100); bump(s, 'mulch'); return true; }
+  function compost(s, i) { const c = s.grid[i]; if (!c || c.treille || !(s.mats.compost > 0)) return false; s.mats.compost--; const cv = voie(s, 'myceliens', 5); c.care = s.day; c.compostUntil = s.day + (cv ? 45 : 30); s.soil = clamp(s.soil + (cv ? 2.25 : 1.5), 0, 100); bump(s, 'compost'); return true; }
   function remove(s, i) { const c = s.grid[i]; if (!c) return false; if (c.supp) { s.grid[i] = { treille: true, furn: c.supp }; return true; } if (c.ducks) s.mats.canard = (s.mats.canard || 0) + 1; if (c.treille) s.mats[c.furn || 'treille'] = (s.mats[c.furn || 'treille'] || 0) + 1; s.grid[i] = null; return true; }
   function waterSave(s, i) { const c = s.grid[i], g = c && !c.treille ? guildOf(s, i) : null; return (c && c.mulch ? .5 : 1) * (g ? (g.auto ? .55 : .65) : 1); }
   function waterCost(c, s, i) { return 2.5 * P[c.pid].eau * (s && i != null ? waterSave(s, i) : 1); }
@@ -923,7 +934,7 @@ function make(P) {
     f.pick.forEach(it => { const o = s[it.src]; o[it.pid]--; if (!o[it.pid]) delete o[it.pid]; });
     const first = !s.sent; s.sent = (s.sent || 0) + 1; s.sendDay = s.day; s.sendBonus = (s.sendBonus || 0) + 1;
     const g = gqInit(s); g.cnt.send = (g.cnt.send || 0) + 1;
-    const fv = first ? 10 : 3; s.feves = (s.feves || 0) + fv; gainXp(s, first ? 120 : 40);
+    const fv = gkGain(s, first ? 10 : 3, 'envoi'); gainXp(s, first ? 120 : 40);
     log(s, 'good', first ? 'Ton premier colis de graines s’envole avec l’oiseau messager : la Communauté du Noyau grandit au-delà de ton jardin.' : 'Colis envoyé : ' + f.pick.length + ' sachets partent vers une autre communauté.');
     bump(s); return { ok: true, n: f.pick.length, names: f.pick.map(it => P[it.pid].name), first, fv };
   }
@@ -977,9 +988,9 @@ function make(P) {
       { let done = false; if (rng() < .25) { let rp = PA.filter(p => p.rarete === 'Rare' && !used.has(p.id) && u.has(p.strate) && (!isExo(p) || hasGS(s))); { const nr = rp.filter(p => !known.has(p.id)); if (nr.length) rp = nr; } { const fr = rp.filter(p => p.fc); if (fr.length && rng() < .5) rp = fr; } if (rp.length) { const sw = rp.filter(p => sowable(p, m)), pool = sw.length ? sw : rp; done = add(pool[Math.floor(rng() * pool.length)]); } } }
       while (cards.length < BOOSTER_SIZE) add(fresh());
     }
-    if (s.yali && s.sendBonus > 0 && s.boosters > 0) { const u = unlocked(s), have = new Set(cards.map(c => c.pid)); let rp = PA.filter(p => p.rarete === 'Rare' && u.has(p.strate) && !have.has(p.id) && (!isExo(p) || hasGS(s))); const sw = rp.filter(p => sowable(p, m)); if (sw.length) rp = sw; if (rp.length) { cards.push({ t: 'plant', pid: rp[Math.floor(rng() * rp.length)].id, reply: true }); s.sendBonus--; } }
+    if (s.yali && (s.sendBonus > 0 || voie(s, 'gardiens', 10)) && s.boosters > 0) { const u = unlocked(s), have = new Set(cards.map(c => c.pid)); let rp = PA.filter(p => p.rarete === 'Rare' && u.has(p.strate) && !have.has(p.id) && (!isExo(p) || hasGS(s))); const sw = rp.filter(p => sowable(p, m)); if (sw.length) rp = sw; if (rp.length) { cards.push({ t: 'plant', pid: rp[Math.floor(rng() * rp.length)].id, reply: true }); if (s.sendBonus > 0) s.sendBonus--; } }
     const firstB = s.boosters === 0; let nGift = 0; for (const c of cards) { if (c.t === 'plant') { if (s.nurs && firstB && nGift < 2 && P[c.pid].strate !== 'Arbre' && P[c.pid].strate !== 'Arbuste') { nGift++; c.gift = true; s.cards[c.pid] = (s.cards[c.pid] || 0) + 1; } else { c.seed = s.nurs ? seedKind(P[c.pid]) : null; addSeed(s, c.pid, 1); } } else { c.q = MAT_QTY[c.k] || 1; s.mats[c.k] = (s.mats[c.k] || 0) + c.q; } }
-    s.boosterDay = s.day; s.boosters++; s.feves = (s.feves || 0) + 2; bump(s);
+    s.boosterDay = s.day; s.boosters++; gkGain(s, s.yali ? COLIS_GK : 2, 'colis'); bump(s);
     if (Object.values(s.cards).reduce((a, b) => a + b, 0) > 30) recycleDoubles(s);
     log(s, 'good', 'Booster ouvert : ' + cards.length + (s.nurs ? ' sachets de graines et de noyaux.' : ' cartes.'));
     return cards;
@@ -1065,7 +1076,7 @@ function make(P) {
   function quizResult(s, pid, nOk, total) {
     const inf = quizInfo(s, pid); if (inf.done) return { ok: false, g: 0 }; s.quizDone[pid] = s.day; s.quizN = { day: s.day, n: (s.quizN && s.quizN.day === s.day ? s.quizN.n : 0) + 1 };
     let g = nOk * 2 + (nOk === total && total > 0 ? 3 : 0); if (inf.capped) g = Math.ceil(g / 2); if (g && hasAdv(s, 'naturaliste')) g = Math.round(g * 1.5);
-    if (g) { s.feves = (s.feves || 0) + g; } gainXp(s, nOk * 6); bump(s, 'quiz'); { const gq = gqInit(s); gq.cnt.quizOk = (gq.cnt.quizOk || 0) + nOk; if (nOk === total) gq.cnt.quizPerfect = (gq.cnt.quizPerfect || 0) + 1; }
+    if (s.yali) g = 0; if (g) { s.feves = (s.feves || 0) + g; } gainXp(s, nOk * 6); bump(s, 'quiz'); { const gq = gqInit(s); gq.cnt.quizOk = (gq.cnt.quizOk || 0) + nOk; if (nOk === total) gq.cnt.quizPerfect = (gq.cnt.quizPerfect || 0) + 1; }
     log(s, 'good', 'Quiz : ' + nOk + '/' + total + ' bonnes réponses, +' + g + ' ginkgos.'); return { ok: true, g, nOk, total };
   }
   function learn(s) {
@@ -1136,7 +1147,7 @@ function make(P) {
       if (eve && !A.done.ronde && (s.maxPlantings || 0) >= 3) T.push({ id: 'act-ronde', prio: 2, icon: 'leaf', label: 'Ronde du soir avec la lampe', sub: 'Trouve limaces et lucioles dans le noir', act: { type: 'act', id: 'ronde' } });
       if ((s.meadow || []).some(c => c && (c.fl == null ? 1 : c.fl) >= .3) && !A.done.bouquet) T.push({ id: 'act-bouquet', prio: 3, icon: 'leaf', label: 'Cueillir un bouquet', sub: 'Pour la table de la maison', act: { type: 'act', id: 'bouquet' } });
       if (!A.done.tisane && ((s.fleurs || 0) > .015 || s.stock.some(it => it.kg > .02 && P[it.pid] && P[it.pid].strate === 'Couvre-sol'))) T.push({ id: 'act-tisane', prio: 3, icon: 'pot', label: 'Préparer une tisane', sub: 'Fleurs et herbes du jardin', act: { type: 'act', id: 'tisane' } });
-      { const mst = mgState(s); mgToday(s).forEach(id => { if (mst.done[id] == null) T.push({ id: 'mg-' + id, prio: 2, icon: 'leaf', label: MGN[id], sub: 'Mini-jeu du jour · jusqu’à 8 ginkgos', act: { type: 'mg', id } }); }); }
+      if (!s.yali) { const mst = mgState(s); mgToday(s).forEach(id => { if (mst.done[id] == null) T.push({ id: 'mg-' + id, prio: 2, icon: 'leaf', label: MGN[id], sub: 'Mini-jeu du jour · jusqu’à 8 ginkgos', act: { type: 'mg', id } }); }); }
       { const wet3 = [0, 1, 2, 3].reduce((a, d) => a + (climate(s, s.day - d).rain || 0), 0); if (m >= 8 && m <= 10 && wet3 >= 3 && !A.done.champignons && s.forestDay !== s.day) T.push({ id: 'act-champignons', prio: 2, icon: 'basket', label: 'Cueillir des champignons en forêt', sub: 'Automne humide : cèpes, girolles… ne cueille que ceux que tu connais', act: { type: 'act', id: 'champignons' } }); }
       if (s.forestDay !== s.day && !A.done.sauvages && WILDF.some(w => w.m.includes(m))) T.push({ id: 'act-sauvages', prio: 2, icon: 'basket', label: 'Cueillir des plantes sauvages en forêt', sub: 'De saison : ' + WILDF.filter(w => w.m.includes(m)).slice(0, 4).map(w => w.n).join(', ') + '… Ne cueille que ce que tu connais.', act: { type: 'act', id: 'sauvages' } });
       if (m >= 9 || m <= 3) {
@@ -1227,7 +1238,7 @@ function make(P) {
       if (c.stress > 7) { if (c.stress >= 44) c.health -= 3; else c.health = Math.max(1, c.health - 1.2); }
       else if (c.stress === 0) c.health = Math.min(100, c.health + 1.5);
       const ph0 = phase(c).stage;
-      const rs = (w.ev || w.tmin < 3) ? Math.max(-.4, Math.min(s.succV === 2 ? .6 : .92, resistance(s, i).pct / 100 * (s.succV === 2 ? .7 : 1) + fx.r)) : 0;
+      const rs = (w.ev || w.tmin < 3) ? Math.max(-.4, Math.min(s.succV === 2 ? .6 : .92, resistance(s, i).pct / 100 * (s.succV === 2 ? .7 : 1) + fx.r + (voie(s, 'semeurs') ? .1 : 0))) : 0;
       const gelEff = p.gel - (gsNear(s, i) ? 9 : neigh(i, s).some(j => s.grid[j] && s.grid[j].furn === 'serre') ? 4 : 0) - rs * 4 - (neigh(i, s).some(j => { const q = s.grid[j]; return q && !q.treille && P[q.pid].strate === 'Arbre' && phase(q).stage !== 'graine' && phase(q).stage !== 'pousse'; }) ? 2 : 0) - (gdw ? (gdw.auto ? 3 : 1.5) : 0) - fx.gel;
       if (w.tmin < gelEff - (gdpk ? 2 : 0) && ph0 !== 'graine' && !gdok) {
         if (p.gel >= -3 && p.kind !== 'vivace') { if (gelEff - w.tmin <= 1.5 && c.health > 45) c.health -= 45; else c.health = 0; } else c.health -= p.gel >= -3 ? 30 : 15;
@@ -1251,6 +1262,7 @@ function make(P) {
           else if (w.ev === 'orage' && w.hail && low) pk = .08 * (1 - rsp) * (tallN ? .6 : 1);
           else if (w.ev === 'canicule' && low && !c.mulch && c.water < 25 && !sh) pk = .1 * (1 - rsp);
           else if (w.ev === 'secheresse' && low && !c.mulch && c.water < 12) pk = .05 * (1 - rsp);
+          if ((w.ev === 'canicule' || w.ev === 'secheresse') && voie(s, 'myceliens', 10)) pk *= .5; if ((w.ev === 'tempete' || w.ev === 'orage') && voie(s, 'veilleurs', 10)) pk *= .7;
           if (pk > 0 && mulberry(s.day * 7331 + i * 131 + 17)() < pk) { c.health = 0; wxHit++; }
         }
       }
@@ -1537,7 +1549,7 @@ function make(P) {
   }
   function recycleValue(s, pid, n) { return (RECYCLE[P[pid].rarete] || 1) * n; }
   function recycleLeft(s) { const w = Math.floor(s.day / 7); if (!s.rcy || s.rcy.w !== w) s.rcy = { w, g: 0 }; return RCY_CAP - s.rcy.g; }
-  function recycleCards(s, pid, n) { const have = s.cards[pid] || 0; n = Math.min(n == null ? 1 : n, have); if (n <= 0) return { ok: false, gain: 0 }; const unit = RECYCLE[P[pid].rarete] || 1, left = recycleLeft(s); if (left < unit) return { ok: false, gain: 0, n: 0, capped: true }; n = Math.min(n, Math.floor(left / unit)); const g = recycleValue(s, pid, n); s.rcy.g += g; s.cards[pid] -= n; if (!s.cards[pid]) delete s.cards[pid]; s.feves = (s.feves || 0) + g; bump(s); return { ok: true, gain: g, n }; }
+  function recycleCards(s, pid, n) { const have = s.cards[pid] || 0; n = Math.min(n == null ? 1 : n, have); if (n <= 0) return { ok: false, gain: 0 }; const unit = RECYCLE[P[pid].rarete] || 1, left = recycleLeft(s); if (left < unit) return { ok: false, gain: 0, n: 0, capped: true }; n = Math.min(n, Math.floor(left / unit)); const g = recycleValue(s, pid, n); s.rcy.g += g; s.cards[pid] -= n; if (!s.cards[pid]) delete s.cards[pid]; gkGain(s, g, 'recyclage'); bump(s); return { ok: true, gain: g, n }; }
   function recycleDoubles(s) { let g = 0, n = 0; for (const k of Object.keys(s.cards)) { const pid = +k, extra = s.cards[pid] - 1; if (extra > 0) { const r = recycleCards(s, pid, extra); g += r.gain; n += r.n; } } if (n) log(s, 'good', 'Recyclage : ' + n + ' carte' + (n > 1 ? 's' : '') + ' en double contre ' + g + ' ginkgos.'); return { ok: n > 0, gain: g, n, left: recycleLeft(s) }; }
   function skillLevel(s, k) { return (s.skills && s.skills.lv && s.skills.lv[k]) || 0; }
   function hasAdv(s, k) { return !!(s.skills && s.skills.adv && s.skills.adv[k]); }
@@ -1593,7 +1605,7 @@ function make(P) {
   function collectCut(s, k) { const L = cutsOf(s), c = L[k]; if (!c) return { ok: false, msg: 'Introuvable.' }; if (!cutReady(s, c)) return { ok: false, msg: 'Elle n’a pas encore raciné : encore ' + (c.ready - s.day) + ' jour' + (c.ready - s.day > 1 ? 's' : '') + '.' }; L.splice(k, 1); s.cards[c.pid] = (s.cards[c.pid] || 0) + c.n; log(s, 'good', 'Bouture prête : ' + c.n + ' carte' + (c.n > 1 ? 's' : '') + ' de ' + P[c.pid].name.toLowerCase() + ' en pot.'); return { ok: true, n: c.n, name: P[c.pid].name, pid: c.pid }; }
   function collectCuts(s) { let n = 0; for (let k = cutsOf(s).length - 1; k >= 0; k--) { if (cutReady(s, s.cuts[k])) { const r = collectCut(s, k); if (r.ok) n += r.n; } } return n; }
   /* semis : 3 godets à la fois dans la serre, bien plus lents que les boutures */
-  const SEM_MAX = 3, semMax = s => s.nurs ? 6 + 3 * Math.min(2, (s.mats && s.mats.nursery) || 0) : SEM_MAX, SEM_DAYS = p => (['Arbre'].includes(p.strate) ? 16 : p.strate === 'Arbuste' || p.strate === 'Grimpante' ? 12 : 8);
+  const SEM_MAX = 3, semMax = s => s.nurs ? 6 + 3 * Math.min(2, (s.mats && s.mats.nursery) || 0) + (voie(s, 'gardiens', 5) ? 3 : 0) : SEM_MAX, SEM_DAYS = p => (['Arbre'].includes(p.strate) ? 16 : p.strate === 'Arbuste' || p.strate === 'Grimpante' ? 12 : 8);
   function semsOf(s) { if (!s.sems) s.sems = []; return s.sems; }
   function semReady(s, c) { return s.day >= c.ready || !!(c.rt && Date.now() >= c.rt); }
   function semsReady(s) { return semsOf(s).filter(c => semReady(s, c)).length; }
@@ -1613,7 +1625,7 @@ function make(P) {
     if (!p || !(s.seeds && s.seeds[pid] > 0)) return { ok: false, msg: 'Tu n’as plus cette graine.' };
     if (semsOf(s).length >= semMax(s)) return { ok: false, msg: 'Les ' + semMax(s) + ' godets de la nursery sont occupés : récupère ceux qui ont germé.' };
     if (!((s.mats.godet || 0) > 0)) return { ok: false, msg: 'Il te faut un godet (boutique, « Atelier et serres »).' };
-    const d = germDays(p); s.seeds[pid]--; if (!s.seeds[pid]) delete s.seeds[pid]; s.mats.godet--; semsOf(s).push({ pid, n: 1, day: s.day, ready: s.day + d, rt: s.yali && ((gqInit(s).cnt.sem || 0) < 3) ? Date.now() + 60000 : 0 });
+    const d = Math.max(1, germDays(p) - (voie(s, 'gardiens') ? 1 : 0)); s.seeds[pid]--; if (!s.seeds[pid]) delete s.seeds[pid]; s.mats.godet--; semsOf(s).push({ pid, n: 1, day: s.day, ready: s.day + d, rt: s.yali && ((gqInit(s).cnt.sem || 0) < 3) ? Date.now() + 60000 : 0 });
     { const g = gqInit(s); g.cnt.sem = (g.cnt.sem || 0) + 1;  if (s.yali && !(s.met && s.met.semeurs)) learnTrad(s, 'semeurs'); } log(s, 'good', 'Tu sèmes ' + (seedKind(p) === 'noyau' ? 'le noyau' : 'la graine') + ' de ' + p.name.toLowerCase() + ' en godet : elle germe dans ' + d + ' jour' + (d > 1 ? 's' : '') + '.'); gainXp(s, 4); bump(s, 'semis'); return { ok: true, name: p.name, days: d };
   }
   function collectSem(s, k) { const L = semsOf(s), c = L[k]; if (!c) return { ok: false, msg: 'Introuvable.' }; if (!semReady(s, c)) return { ok: false, msg: 'Ça n’a pas encore levé : encore ' + (c.ready - s.day) + ' jour' + (c.ready - s.day > 1 ? 's' : '') + '.' }; L.splice(k, 1); s.cards[c.pid] = (s.cards[c.pid] || 0) + c.n; log(s, 'good', 'Semis levé : ' + c.n + ' carte de ' + P[c.pid].name.toLowerCase() + ' en pot.'); return { ok: true, n: c.n, name: P[c.pid].name, pid: c.pid }; }
@@ -1720,7 +1732,7 @@ function make(P) {
   function livreClaim(s) {
     const n = Object.keys(s.livre || {}).length; s.livreRw = s.livreRw || {}; let g = 0;
     LIVRE_PALIERS.forEach(([k, v]) => { if (n >= k && !s.livreRw[k]) { s.livreRw[k] = 1; g += v; } });
-    if (g) s.feves = (s.feves || 0) + g; return g;
+    if (s.yali) { if (g) gainXp(s, g * 10); return 0; } if (g) s.feves = (s.feves || 0) + g; return g;
   }
   function guildPlan(s) {
     if (!(s.mats.plan > 0)) return { ok: false, msg: 'Plus de plan de guilde.' };
@@ -1920,7 +1932,7 @@ function make(P) {
       if ((i === 0 || arcDoneIdx(s, i - 1)) && ageD(s) >= ARCS[i].d) { s.arcStart[i] = s.day; const k = ARCS[i].k; if (k) { learnTrad(s, k); s.arcNew = k; log(s, 'good', 'Chapitre ' + ARCS[i].n + ' : ' + ARCS[i].t + '. ' + TRADS[k].g + ' te rejoignent.'); } else { s.arcNew = 'conseil'; log(s, 'good', 'Chapitre ' + ARCS[i].n + ' : ' + ARCS[i].t + '. Les quatre peuples se réunissent.'); } }
       return;
     }
-    s.arcDone = true; s.feves = (s.feves || 0) + 15; log(s, 'good', 'La Communauté du Noyau est réunie : les quatre peuples travaillent ensemble grâce à toi. +15 ginkgos.');
+    s.arcDone = true; gainXp(s, 150); log(s, 'good', 'La Communauté du Noyau est réunie : les quatre peuples travaillent ensemble grâce à toi.');
   }
   function arcLevel(s) { if (!s.arcV) return 99; if (s.arcDone) return 99; let n = 0; for (let i = 0; i < ARCS.length; i++) if (arcStarted(s, i)) n = i + 1; return n; }
   function arcCur(s) { if (s.arcDone) return null; for (let i = 0; i < ARCS.length; i++) { if (!arcStarted(s, i)) return null; for (const id of ARCS[i].ids) if (!s.gq.claimed[id]) { const q = GQ.find(x => x.id === id); if (q) return id; } } return null; }
@@ -1933,8 +1945,8 @@ function make(P) {
     const L = LESSONS[k]; if (!L || !s.lessons || s.lessons[k] != null) return { ok: false }; const good = i === L.ok; s.lessons[k] = good ? 1 : 0;
     const m = TRADS[k].m, mine = (s.conseil = s.conseil || []).filter(h => h.k === k).length;
     const add = good ? 2 : 1; for (let j = 0; j < add; j++) s.conseil.push({ k, n: m[1 + mine + j] || m[0], job: null });
-    if (good) s.feves = (s.feves || 0) + 5; gainXp(s, good ? 40 : 20);
-    log(s, 'good', TRADS[k].g + ' te confient ' + (add > 1 ? add + ' membres' : 'un membre') + ' pour le Conseil' + (good ? ' (bonne réponse : +5 ginkgos)' : '') + '.');
+    gainXp(s, good ? 60 : 25);
+    log(s, 'good', TRADS[k].g + ' te confient ' + (add > 1 ? add + ' membres' : 'un membre') + ' pour le Conseil' + (good ? ' (bonne réponse)' : '') + '.');
     return { ok: true, good, why: L.why, add, names: s.conseil.slice(-add).map(h => h.n) };
   }
   function conseilSet(s, idx, job) { const h = (s.conseil || [])[idx]; if (!h || (job && !CJOBS[job])) return false; h.job = job || null; return true; }
@@ -1944,7 +1956,7 @@ function make(P) {
     for (const h of H) {
       const eff = CJOBS[h.job].spec === h.k ? 2 : 1;
       if (h.job === 'arrosage') { const L = []; for (let i = 0; i < NCELL; i++) { const c = s.grid[i]; if (c && !c.treille && c.water < 45) L.push(i); } L.sort((a, b) => s.grid[a].water - s.grid[b].water); let n = 0; for (const i of L.slice(0, 3 * eff)) { const c = s.grid[i], cost = waterCost(c, s, i); if (s.tank < cost) break; s.tank -= cost; c.water = 90; n++; } done.arrosage = (done.arrosage || 0) + n; }
-      else if (h.job === 'paillage') { let n = 0; for (let i = 0; i < NCELL && n < eff && s.mats.paillage > 0; i++) { const c = s.grid[i]; if (c && !c.treille && !c.mulch) { s.mats.paillage--; c.mulch = true; c.mulchDay = s.day; s.soil = clamp(s.soil + .4, 0, 100); n++; } } done.paillage = (done.paillage || 0) + n; }
+      else if (h.job === 'paillage') { let n = 0; for (let i = 0; i < NCELL && n < eff && s.mats.paillage > 0; i++) { const c = s.grid[i]; if (c && !c.treille && !c.mulch) { s.mats.paillage--; c.mulch = true; c.mulchDay = s.day; s.soil = clamp(s.soil + (voie(s, 'myceliens') ? .8 : .4), 0, 100); n++; } } done.paillage = (done.paillage || 0) + n; }
       else if (h.job === 'semis') { let n = 0; const c0 = s.gq.cnt.sem || 0; for (const pid of Object.keys(s.seeds || {})) { while (n < eff && s.seeds[pid] > 0 && sowSeed(s, +pid).ok) n++; if (n >= eff) break; } s.gq.cnt.sem = c0; done.semis = (done.semis || 0) + n; }
       else if (h.job === 'nettoyage') { let n = 0; for (let i = 0; i < LITTER_N && n < 3 * eff; i++) if (takeLitter(s, i)) n++; if ((s.dechets || 0) >= 2) recycleLitter(s); done.nettoyage = (done.nettoyage || 0) + n; }
       else if (h.job === 'veille') { let n = 0; for (let j = 0; j < eff; j++) { const L = s.wilds || (s.wild ? [s.wild] : []), v = L.find(x => !x.scared && !x.done && WILD[x.k] && !WILD[x.k].good); if (!v) break; v.scared = true; n++; } if (n) done.veille = (done.veille || 0) + n; }
@@ -1999,7 +2011,7 @@ function make(P) {
     let di = s.day % DAILY.length; for (let t = 0; t < DAILY.length && !feas(DAILY[di]) && !(dcd[DAILY[di].k] > 0); t++) di = (di + 1) % DAILY.length;
     const d = DAILY[di], okD = feas(d) || dcd[d.k] > 0, dc = s.gq.dc.day === s.day ? (s.gq.dc[d.k] || 0) : 0, did = 'j' + s.day;
     if (okD && (s.day % 3 === 0 || dc > 0) || s.gq.claimed[did]) out.push({ id: did, t: d.t, say: d.say, have: Math.min(d.need, dc), need: d.need, done: dc >= d.need, claimed: !!s.gq.claimed[did], rw: d.rw, label: rwLabel(d.rw), daily: true });
-    out.forEach(q => { q.fv = q.daily ? (s.succV === 2 ? 2 : 3) : Math.max(s.succV === 2 ? 3 : 5, Math.round((s.succV === 2 ? 3 : 5) + ((q.rw && q.rw.boost) || 0) * (s.succV === 2 ? .3 : .5))); q.label = (q.label ? q.label + ' + ' : '') + q.fv + ' ginkgos'; });
+    out.forEach(q => { if (s.yali) { q.fv = 0; return; } q.fv = q.daily ? (s.succV === 2 ? 2 : 3) : Math.max(s.succV === 2 ? 3 : 5, Math.round((s.succV === 2 ? 3 : 5) + ((q.rw && q.rw.boost) || 0) * (s.succV === 2 ? .3 : .5))); q.label = (q.label ? q.label + ' + ' : '') + q.fv + ' ginkgos'; });
     return out;
   }
   function claimQuest(s, id) {
@@ -2032,7 +2044,7 @@ function make(P) {
     const pl = sp.cells.filter(j => s.grid[j] && !s.grid[j].treille && P[s.grid[j].pid]), n = sp.cells.length, gr = new Set(pl.map(j => { const st = P[s.grid[j].pid].strate; return st === 'Herbacée' || st === 'Racine' || st === 'Couvre-sol' ? 'bas' : st; }));
     if (sp.b) return { g: 1.2, r: -.05, gel: -1, ev: .88 };
     if (sp.t === 'hedge') { const q = Math.min(1, pl.length / n); return { g: 1.05 + .25 * q, r: .1 + .3 * q, gel: .5 + 1.5 * q, ev: .95 - .1 * q }; }
-    const q = Math.min(1, .55 * pl.length / Math.max(3, n * .75) + .45 * gr.size / 4); return { g: 1.3 + .7 * q, r: .3 + .4 * q, gel: 2 + 3 * q, ev: .9 - .2 * q };
+    const q = Math.min(1, .55 * pl.length / Math.max(3, n * .75) + .45 * gr.size / 4); return { g: (1.3 + .7 * q) * (voie(s, 'semeurs', 10) ? 1.1 : 1), r: .3 + .4 * q, gel: 2 + 3 * q, ev: .9 - .2 * q };
   }
   function cleanFurnSpots(s) { if (!s.spots) return; s.spots = s.spots.filter(o => !o.f || s.grid[o.cells[0]] || (s.pq || []).some(q => q.i === o.cells[0])); }
   function addSpot(s, t, n, x, z, a, bounds) {
@@ -2074,7 +2086,7 @@ function make(P) {
       s.spots.push({ id: (s.sid = (s.sid || 0) + 1), t: 'guild', n: want, x: ((idx % 4) - 1.5) * 5.2, z: (((idx / 4) | 0) - 1) * 5.2, a: 0, cells: cs }); });
   }
   return { GRAZ, CHEESE, milkInfo, makeCheese, releaseCoop, MACRO, macroPer100, macroGroup, macroStats, balanceOf, spotCands, TF, tfOptions, tfSlots, startJob, jobsReady, collectJobs, useCellar, OUTFIT, dailySeeds, scores, faunaShield, FAUNA, setRhythm(b) { RHYTHM = !!b; }, targetDays, discsOf, spotFx, cleanFurnSpots, adoptLegacy, addSpot, removeSpot, spotOf, cellPos, slotsOf, spotRadius, gkOf, gcells, GW, setGuild(s, k, x, z) { s.free = true; (s.gpos = s.gpos || {})[k] = [x, z]; }, guildEmpty(s, k) { return gcells(k).every(j => !s.grid[j]) && !(s.pq || []).some(q => gkOf(q.i) === k); }, XPM, gainXp, levelOf, xpNeed, xpInfo, skillState, skillUp, advList, advUp, advState, hasAdv, ADV, queuePlant, cancelPlant, finishPlant, flushPlantQueue, plantSpeed, forecastInfo, buildPoulailler, buildGrazer, henInfo, compostInfo, SKILLS, RECIPES, skillLevel, skillList, boutureCheck, bouturer, cutsOf, cutsReady, SEM_MAX, semsOf, semsReady, semisCheck, semer, collectSem, collectSems, collectCut, collectCuts, CUT_DAYS, CUT_MAX, craft, greffeCheck, greffer, takeNotes, SHOP, RECYCLE, shopInfo, shopBuy, shoot, mgToday, mgFinish, mgInfo, quiz, quizInfo, quizResult, pochetteInfo, pochetteBuy, recycleCards, recycleDoubles, recycleValue, hamacOk, useOrtie, usePrele, placeNichoir, useOya, useMycor, useCuve, buildAtelier, installSechoir, useSavoir, preserve, guildPlan, hasGS, isExo, MAT_UNLOCK, guildOf, moveCheck, movePlant, guilds, guildAt, quests, claimQuest, guildeon, P, byName, COLS, ROWS, NCELL, MONTHS, newGame, demo, nextDay, skip, plant, placeTreille, mulch, compost, remove, waterCells, harvest, mow, openBooster, cook, learn, tips,
-    hasAtelier: hasAtel, BOOSTER_SIZE, ARCS, LESSONS, CJOBS, arcInfo, arcTick, arcLevel, lessonAnswer, conseilSet, conseilJoy, BITUME, bitZones, bitStart, bitCheck, sendInfo, sendParcel, sendPick, SEND_MIN, SEND_MAX, SEND_GAP, livreUpdate, laboNotes, laboRecord, livreClaim, LIVRE_PALIERS, INDIRA, ZURI, YUNA, questPeuple, TRIBE_INTRO, ginkgoStage, ginkgoGrow, ginkgoRate, ginkgoStock, ginkgoNext, sowGinkgo, harvestGinkgo, puitsState, puitsCheck, puitsStart, litterLeft, takeLitter, takeAllLitter, recycleLitter, treeSown, treeGrowth, treeGrown, sowTrogne, seedNoyau, LITTER_N, chainCur, chapterOf, semReady, succession, revolution, CHAPTERS, sowSeed, seedKind, germDays, addSeed, seedsTotal, semMax, blockOf, cellTall, blockTall, mowBlock, harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, grassOf, grassStage, grassRate, MOWT, MOW_USE, SOLAR_COST, activeMowTool, buySolar, mowToolsOf, buyMowTool, setMowTool, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, famCount, parcelArrive, parcelOpen, PARCEL_MSGS, TRADS, INDIRA, TRAD_KEYS, communities, learnTrad, chooseCommunity, TRAD_GIFT, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, useCalendar, weather, climate, warmOf, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
+    hasAtelier: hasAtel, BOOSTER_SIZE, VOIES, voieInfo, ARCS, LESSONS, CJOBS, arcInfo, arcTick, arcLevel, lessonAnswer, conseilSet, conseilJoy, BITUME, bitZones, bitStart, bitCheck, sendInfo, sendParcel, sendPick, SEND_MIN, SEND_MAX, SEND_GAP, livreUpdate, laboNotes, laboRecord, livreClaim, LIVRE_PALIERS, INDIRA, ZURI, YUNA, questPeuple, TRIBE_INTRO, ginkgoStage, ginkgoGrow, ginkgoRate, ginkgoStock, ginkgoNext, sowGinkgo, harvestGinkgo, puitsState, puitsCheck, puitsStart, litterLeft, takeLitter, takeAllLitter, recycleLitter, treeSown, treeGrowth, treeGrown, sowTrogne, seedNoyau, LITTER_N, chainCur, chapterOf, semReady, succession, revolution, CHAPTERS, sowSeed, seedKind, germDays, addSeed, seedsTotal, semMax, blockOf, cellTall, blockTall, mowBlock, harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, grassOf, grassStage, grassRate, MOWT, MOW_USE, SOLAR_COST, activeMowTool, buySolar, mowToolsOf, buyMowTool, setMowTool, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, famCount, parcelArrive, parcelOpen, PARCEL_MSGS, TRADS, INDIRA, TRAD_KEYS, communities, learnTrad, chooseCommunity, TRAD_GIFT, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, useCalendar, weather, climate, warmOf, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
 }
 const api = { make, MONTHS, COLS, ROWS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;

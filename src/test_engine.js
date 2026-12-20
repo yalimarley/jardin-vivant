@@ -444,5 +444,15 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
   ok(tday != null && left < 60, 'tempête : des arbustes isolés sont brisés (' + (60 - left) + ' sur 60)');
   ok(leftG === 60, 'tempête pendant l’absence : affaiblis mais aucun mort');
 }
+{ // prototype « débitumer »
+  const sb = G.newGame(); sb.yali = true; sb.succV = 2; sb.bitume = [0, 0];
+  ok(!G.addSpot(sb, 'single', null, 2, 1).ok, 'bitume : on ne plante pas sur le parking');
+  const tb = G.buildTasks(sb).all.find(t => t.id === 'bitume'); ok(!!tb, 'bitume : mission de débitumage proposée');
+  ok(G.runTask(sb, tb).r.ok, 'bitume : chantier lancé'); const p0 = sb.mats.pierres || 0; G.nextDay(sb);
+  ok(sb.bitume[0] === 1 && (sb.mats.pierres || 0) === p0 + 1, 'bitume : zone libérée, gravats en tas de pierres');
+  ok(G.addSpot(sb, 'single', null, 2, 1).ok, 'bitume : on peut planter une fois débitumé');
+  const so = G.newGame(); delete so.bitume; ok(G.addSpot(so, 'single', null, 2, 1).ok && !G.buildTasks(so).all.some(t => t.id === 'bitume'), 'bitume : anciennes parties inchangées');
+}
+
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);

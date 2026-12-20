@@ -2631,6 +2631,7 @@ function doTask(id, now) {
   if (a.type === 'gink-sow') toast(r && r.ok ? 'Noyau fondateur planté : le ginkgo commence à pousser.' : 'Pas de noyau à semer.');
   if (a.type === 'gink-harvest') toast(r.n + ' noyaux de ginkgo récoltés.');
   if (a.type === 'puits') toast(r && r.ok ? 'Tu t’attaques au puits : une journée de travail.' : 'Le puits est déjà en travaux.');
+  if (a.type === 'bitume') toast(r && r.ok ? 'Tu t’attaques au vieux parking : pioche et brouette, une journée de travail.' : 'Ce chantier est déjà en cours.');
   if (a.type === 'dechets') toast(r.n + ' déchets ramassés : transforme-les en pots.');
   if (a.type === 'recycle') toast(r.n + ' pot' + (r.n > 1 ? 's' : '') + ' fabriqué' + (r.n > 1 ? 's' : '') + ' avec les déchets.');
   if (a.type === 'trogne-sow') toast(r && r.ok ? 'Noyau semé : patience, il pousse.' : 'Impossible de semer ici pour le moment.');

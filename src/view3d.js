@@ -1765,6 +1765,28 @@ function crackUpdate(nb) {
   }
   crackMesh.visible = true; crackMesh.material.opacity = Math.min(.8, nb * .9);
 }
+/* Prototype « débitumer » : dalles de bitume d'un vieux parking, posées sur le relief, retirées zone par zone quand le joueur les casse */
+let bitMeshes = [], bitKey = '', bitTx = null;
+function bitTexture() {
+  const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), r = rngMaker(77), im = x.createImageData(N, N);
+  for (let i = 0; i < N * N; i++) { const v = 58 + r() * 26; im.data[i * 4] = v; im.data[i * 4 + 1] = v; im.data[i * 4 + 2] = v + 3; im.data[i * 4 + 3] = 255; }
+  x.putImageData(im, 0, 0);
+  x.strokeStyle = 'rgba(236,232,218,.85)'; x.lineWidth = 5; for (let k = 0; k < 4; k++) { const xx = 32 + k * 64; x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx, N * .42); x.stroke(); }
+  x.strokeStyle = 'rgba(20,18,16,.75)'; x.lineWidth = 1.6;
+  for (let k = 0; k < 9; k++) { let px = r() * N, py = r() * N; x.beginPath(); x.moveTo(px, py); for (let j = 0; j < 7; j++) { px += (r() - .5) * 46; py += (r() - .5) * 46; x.lineTo(px, py); } x.stroke(); }
+  x.fillStyle = 'rgba(110,130,60,.55)'; for (let k = 0; k < 14; k++) { x.beginPath(); x.arc(r() * N, r() * N, 1 + r() * 2.2, 0, 6.3); x.fill(); }
+  const tx = new T.CanvasTexture(c); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.anisotropy = 4; return tx;
+}
+function bitUpdate(st) {
+  const Z = A.G && A.G.bitZones && st ? A.G.bitZones(st) : [], key = Z.map(z => z.st).join(',');
+  if (key === bitKey) return; bitKey = key; bitMeshes.forEach(m => { gTerr.remove(m); m.geometry.dispose(); m.material.dispose(); }); bitMeshes = [];
+  Z.forEach(z => {
+    if (z.st === 'ok') return; const [x0, z0, x1, z1] = z.r, w = x1 - x0, d = z1 - z0, g = new T.PlaneGeometry(w, d, Math.ceil(w * 2), Math.ceil(d * 2)); g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const X = p.getX(i) + (x0 + x1) / 2, Zz = p.getZ(i) + (z0 + z1) / 2; p.setX(i, X); p.setZ(i, Zz); p.setY(i, hAt(X, Zz) + .04); } g.computeVertexNormals();
+    if (!bitTx) bitTx = bitTexture(); const tx = bitTx.clone(); tx.needsUpdate = true; tx.repeat.set(w / 7, d / 7);
+    const m = new T.Mesh(g, new T.MeshLambertMaterial({ map: tx, transparent: z.st === 'travaux', opacity: z.st === 'travaux' ? .55 : 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.renderOrder = 2; m.receiveShadow = true; gTerr.add(m); bitMeshes.push(m);
+  });
+}
 function paintTerrain() {
   const p = tg.attributes.position, col = tg.attributes.color, S = curS; cA.setHex(S.gA); cB.setHex(S.gB);
   for (let i = 0; i < p.count; i++) {
@@ -2530,7 +2552,7 @@ let first = true, lastHour = -1, frostPrev = -1, sigAll = '';
 function sync() {
   if (!A || !V.on || !R) return;
   const S = A.S(), d = A.dims(); const ncols = d[0], nrows = d[1];
-  { const nb = S.yali ? Math.round((1 - A.G.succession(S)) * 10) / 10 : 0; if (nb !== succB || (nb > 0 && !crackMesh && tg)) { succB = nb; if (tg) paintTerrain(); crackUpdate(nb); } }
+  { const nb = S.yali ? Math.round((1 - A.G.succession(S)) * 10) / 10 : 0; if (nb !== succB || (nb > 0 && !crackMesh && tg)) { succB = nb; if (tg) paintTerrain(); crackUpdate(nb); } } if (tg) bitUpdate(S);
   { const ts = S.yali ? Math.round(A.G.succession(S) * 20) / 20 : 1; if (ts !== treeSucc) { treeSucc = ts; if (SC.grp) treesPlace(); } }
   if (!S.spots) { if (S.grid.some(c => c)) A.G.adoptLegacy(S); else S.spots = []; }
   const m = A.G.dateOf(S.day).m, sk = seasonKey(m);

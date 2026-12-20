@@ -255,7 +255,17 @@ const FCX = -64, FCZ = -60, FRR = 27, FGATE = () => [-HW - 5, HH + 9];
 function nearGate(x, z) { const g = FGATE(); return Math.hypot(x - g[0], z - g[1]) < 7; }
 function forestMask(x, z) { return 1 - smooth(FRR - 7, FRR + 5, Math.hypot(x - FCX, z - FCZ)); }
 function hAt(x, z) { const r = hRaw(x, z), fm = forestMask(x, z); if (fm <= 0) return r; return r * (1 - fm) + (.25 + Math.sin(x * .3) * Math.cos(z * .27) * .22) * fm; }
+/* plateformes : le sol est aplani sous chaque bâtiment (rayon plein r, raccord doux jusqu’à 1,8 r) ; hauteur = celle du terrain au centre */
+const PADS = []; let padKey = '';
+function setPads(list) {
+  const key = list.map(p => p.map(v => Math.round(v * 10)).join(',')).join(';'); if (key === padKey) return; padKey = key; PADS.length = 0;
+  list.forEach(p => PADS.push([p[0], p[1], p[2], hRaw0(p[0], p[1])])); shapeTerrain();
+}
 function hRaw(x, z) {
+  let h = hRaw0(x, z); for (let i = 0; i < PADS.length; i++) { const p = PADS[i], d = Math.hypot(x - p[0], z - p[1]); if (d < p[2] * 1.8) { const t = 1 - smooth(p[2], p[2] * 1.8, d); h = h * (1 - t) + p[3] * t; } }
+  return h;
+}
+function hRaw0(x, z) {
   const r = Math.hypot(x / (HW + 4.5), z / (HH + 4.5)), k = smooth(1.05, 2.2, r);
   const n = Math.sin(x * .19 + 1.3) * Math.cos(z * .16) * 1.4 + Math.sin((x + z) * .09) * 2 + Math.sin(x * .4) * Math.sin(z * .35) * .5;
   const d = Math.hypot(x, z), wl = .5 + .5 * Math.sin(Math.atan2(z, x) * 3 + 1.2) + .35 * Math.sin(Math.atan2(z, x) * 7), wall = smooth(24, 88, d) * (2.5 + 4.5 * wl) + smooth(40, 100, d) * Math.sin(x * .09 + 2) * Math.cos(z * .08) * 2.5;
@@ -647,7 +657,7 @@ function poulailler() {
 /* Bâtiments générés avec Tripo (GLB embarqués) : remplacent les anciens en mode peuples ; l'ancien reste affiché le temps du chargement */
 const GLB_MSEM = '/*__MAISON_SEMEURS_GLB__*/', GLB_SGAR = '/*__SERRE_GARDIENS_GLB__*/', GLB_ARBR = '/*__ARBRE_VEILLEURS_GLB__*/', GLB_HOBB = '/*__MAISON_MYCELIENS_GLB__*/', GLB_TAN = '/*__TANIERE_SAVOIR_GLB__*/', GLB_TAV = '/*__TAVERNE_GLB__*/', GLB_GNK = '/*__GINKGO_GLB__*/';
 /* largeurs d’emprise (unités du jeu) : les quatre habitations des peuples ont la même, l’arbre-refuge un peu plus ample ; les deux lieux communs sont plus grands */
-const BATD = { msem: [GLB_MSEM, 8], sgar: [GLB_SGAR, 8], hobb: [GLB_HOBB, 8], arbre: [GLB_ARBR, 10], tan: [GLB_TAN, 8], taverne: [GLB_TAV, 12], gnk: [GLB_GNK, 6.5] };
+const BATD = { msem: [GLB_MSEM, 8], sgar: [GLB_SGAR, 8], hobb: [GLB_HOBB, 8], arbre: [GLB_ARBR, 10], tan: [GLB_TAN, 8], taverne: [GLB_TAV, 12], gnk: [GLB_GNK, 8.4] };
 const batC = {};
 function batLoad(key, data, width, cb) {
   const c = batC[key] || (batC[key] = { st: 0, obj: null, wait: [] });
@@ -1411,6 +1421,7 @@ function smokeTick(dt) {
 }
 const SMK = [0.5, -0.2, 4.4];
 V.fx = kind => burst(kind, V.atelierXZ());
+V.hAt = (x, z) => hAt(x, z);
 V.refugeXZ = k => (deco.ref && deco.ref[k]) || null; V.houseXZ = () => deco.chim ? [deco.chim.x - 1.1, deco.chim.z + .9] : null; V.atelierXZ = () => { if (V.yaliMode) return [HW + 10, -HH - 3]; const w = workXZ(); return [w[0] + 3.2, w[1] + 1.6]; };
 const fmCache = {};
 function fmGeos(n) {
@@ -2302,18 +2313,20 @@ function syncDecor(S, sk) {
   if (sg === sigDec) return; sigDec = sg;
   while (gDecor.children.length) gDecor.remove(gDecor.children[0]); pickRoots.length = 0; pickRoots.push(gBeds, gDecor, terrain, gGG); rng = rngMaker(4242);
   const add = (o, x, z, ry, pick) => { o.position.set(x, hAt(x, z), z); if (ry) o.rotation.y = ry; if (pick) o.userData.pick = pick; gDecor.add(o); return o; };
-  const hp = ypos(0, -2.8, -2.4) || [-HW - 6, -HH + 1], hq = S.yali ? [-HW - 10, HH + 9] : hp; add(house(), hq[0], hq[1], .5, { t: 'deco', k: 'house' }); deco.chim = new T.Vector3(hq[0] - .3, hAt(hq[0], hq[1]) + 4.9, hq[1] - .8);
+  const hp = ypos(0, -2.8, -2.4) || [-HW - 6, -HH + 1], hq = S.yali ? [-HW - 10, HH + 9] : hp;
+  if (S.yali) { const wk = workXZ(), ax = V.atelierXZ(); setPads([[wk[0] - 1.2, wk[1] - 1.5, 7], [ax[0], ax[1], 6], [hq[0], hq[1], 6], [HW + 10, HH + 8, 7], [0, HH + 12, 6], [0, -HH - 18, 8.5], [hp[0] - 5.5, hp[1] + 5, 4.5]]); } else setPads([]);
+  add(house(), hq[0], hq[1], .5, { t: 'deco', k: 'house' }); deco.chim = new T.Vector3(hq[0] - .3, hAt(hq[0], hq[1]) + 4.9, hq[1] - .8);
   if ((S.wood || 0) >= 3) { const bw = dcMesh('buches', dcSolidMat); bw.scale.setScalar(.8 + Math.min(.9, (S.wood || 0) / 30)); const bg = new T.Group(); bg.add(bw); add(bg, hp[0] + 3.4, hp[1] + 1.6, .2); }
   /* espace de travail des jardiniers : serre et atelier collés, à l’écart de la maison */
-  { const wp = workXZ(), H = hab(), pad = mesh(new T.CylinderGeometry(1, 1.02, .1, 40), L(0xb9ad8f), 0, .05, 0); pad.scale.set((H[1] - H[0]) / 2, 1, (H[3] - H[2]) / 2); const pg = new T.Group(); pg.add(pad); add(pg, (H[0] + H[1]) / 2, (H[2] + H[3]) / 2, 0);
+  { const wp = workXZ(), H = hab(), pad = mesh(new T.CylinderGeometry(1, 1.02, .1, 40), L(S.yali ? 0xa89a6e : 0xb9ad8f), 0, .05, 0); pad.scale.set((H[1] - H[0]) / 2, 1, (H[3] - H[2]) / 2); const pg = new T.Group(); pg.add(pad); add(pg, (H[0] + H[1]) / 2, (H[2] + H[3]) / 2, 0);
     const sj = serreJ(); sj.scale.setScalar(1.22); if (S.yali) batLoad('sgar', BATD.sgar[0], BATD.sgar[1], w => { sj.children.slice().forEach(c => sj.remove(c)); sj.scale.setScalar(1); sj.add(w.clone()); }); add(sj, wp[0] - 1.2, wp[1] - 1.5, .6, { t: 'deco', k: 'serre' }); deco.serre = [wp[0] - 1.2, wp[1] - 1.5]; }
   const bp = ypos(4, 0, 1.4) || [-HW - 3, -HH + 3], lvl = S.tank / S.tankMax; add(barrel(lvl), bp[0], bp[1]);
   for (let k = 0; k < Math.max(0, S.cuves || 0) && k < 3; k++) add(barrel(lvl), bp[0] + 1.1 * (k + 1), bp[1] + .3 * (k % 2 ? -1 : 1));
   add(puits(S.yali ? A.G.puitsState(S) : 'ok'), hp[0] + 3.2, hp[1] + 5.2, 0, S.yali ? { t: 'deco', k: 'puits' } : undefined);
   if (S.yali) deco.gkSpot = [hp[0] - 5.5, hp[1] + 5];
   if (S.yali && S.ginkgo) { const gq = deco.gkSpot; deco.ginkgo = gq; const st = A.G.ginkgoStage(S), gw = A.G.ginkgoGrow(S), stock = A.G.ginkgoStock(S), gt = ginkgoTree(st, stock);
-    batLoad('gnk', BATD.gnk[0], BATD.gnk[1], m => { /* hauteur : 0,9 à 7 selon l’âge de l’arbre (45 jours pour l’adulte) */
-      const H = .9 + 6.1 * Math.pow(gw, .85), mm = m.clone(); mm.scale.multiplyScalar(H / (m.userData.h || 7)); gt.children.slice().forEach(c => gt.remove(c)); gt.add(mm);
+    batLoad('gnk', BATD.gnk[0], BATD.gnk[1], m => { /* hauteur : 2 à 9 selon l’âge de l’arbre (45 jours pour l’adulte) */
+      const H = 2 + 7 * Math.pow(gw, .85), mm = m.clone(); mm.scale.multiplyScalar(H / (m.userData.h || 9)); gt.children.slice().forEach(c => gt.remove(c)); gt.add(mm);
       const hit = new T.Mesh(new T.CylinderGeometry(Math.max(.8, H * .22), Math.max(.8, H * .22), H, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = H / 2; gt.add(hit);
       for (let i = 0; i < Math.min(6, stock); i++) { const a = i * 1.1; gt.add(mesh(geo.ico(.14, 0), L(0xe3b25a), Math.cos(a) * (H * .25 + .4), .18, Math.sin(a) * (H * .25 + .4))); } });
     add(gt, gq[0], gq[1], 0, { t: 'deco', k: 'ginkgo' }); }

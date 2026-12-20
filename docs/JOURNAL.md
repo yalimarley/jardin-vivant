@@ -4,6 +4,23 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-20 (Harmonie visuelle : relief, icônes, ginkgo) — Claude (Sonnet 5.5) — branche `harmonie-visuelle`
+
+**Fait**
+- Relief : le sol est aplani sous chaque bâtiment (plateformes `setPads`, raccord doux) pour les quatre habitations, la Tanière, la Table et le ginkgo. Mesure dans le jeu : écart de hauteur nul sous chaque emprise (serre : plateforme élargie à 7). Mode peuples seulement.
+- Icônes en trop sur tablette large : les trois gros boutons ronds (tout récolter, tout pailler…) sont retirés en mode peuples, où les peuples font ces gestes. Carnet reçoit l’icône livre (Herbier garde la feuille) ; les deux tuiles restent seulement sur écrans larges (> 1040 px).
+- Ginkgo : hauteur de 2 (semis) à 9 (adulte à 45 jours), en continu ; avant 0,9 à 7. Il est petit au début par construction, il grandit.
+- Aplat de sol des habitations : teinte plus chaude en mode peuples.
+- Vérifié sur 4 formats (tablette portrait 820×1180 et paysage 1180×820, téléphone 390×844, ordinateur 1440×900) : pas d’erreur de console.
+
+**À décider avec Yali** : lesquelles des icônes étaient « en trop » sur sa tablette (hypothèse : les trois ronds de droite) ; les accessoires non Tripo (puits, tonneau, panneau, abreuvoir) jurent avec les bâtiments : à régénérer avec Tripo pour finir l’harmonie ; le sol fissuré très clair.
+
+**Non vérifié** : tablette réelle, rendu de nuit et par saison (le ginkgo garde ses couleurs d’automne), position de la fumée de cheminée.
+
+**Push / publication / Supabase** : aucun, branche locale seulement.
+
+---
+
 ## 2026-12-19 (Ginkgo Tripo, semé par Zuri) — Claude (Sonnet 5.5) — branche `ginkgo-tripo`
 
 **Fait**

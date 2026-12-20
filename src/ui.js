@@ -538,9 +538,9 @@ function renderRes() {
   $('rail').innerHTML = RB('kitchen', ico('pot'), 'Garde-manger', kg >= .05 ? fmt(kg, kg < 10 ? 1 : 0) + ' kg' : '') + rb('menu', SV('M4 7h16M4 12h16M4 17h16'), 'Menu');
   const gd = G.guildeon(S);
   const tile = (act, icon, label) => '<button type="button" class="tile" data-act="' + act + '" title="' + label + '"><span class="ti">' + icon + '</span><small>' + label + '</small></button>';
-  const lt = $('lefttiles'); if (lt) lt.innerHTML = tile('journal', ico('leaf'), 'Carnet') + tile('herbier', ico('leaf'), 'Herbier');
+  const lt = $('lefttiles'); if (lt) lt.innerHTML = tile('journal', ico('book'), 'Carnet') + tile('herbier', ico('leaf'), 'Herbier');
   const bt = $('brtiles'); if (bt) bt.innerHTML = tile('shop', ico('basket'), isY() ? 'Comptoir' : 'Boutique') + tile('serre-open', ico('serre'), 'Serre') + tile('tool-faux', ico('leaf'), ui.tool === 'faux' ? 'Tondre ✓' : 'Tondre') + tile('tool-spade', ico('pelle'), 'Pelle') + (S.atelier ? tile('atelier', ico('pot'), 'Atelier') : '');
-  const gt = $('gtools'); if (gt) gt.innerHTML = '<button type="button" class="round" data-act="gt-harvest" title="Tout récolter" aria-label="Tout récolter">' + ico('basket') + '</button><button type="button" class="round" data-act="gt-mulch" title="Tout pailler" aria-label="Tout pailler">' + ico('leaf') + '</button><button type="button" class="round" data-act="gt-water" title="Tout arroser" aria-label="Tout arroser">' + ico('drop') + '</button>';
+  const gt = $('gtools'); if (gt) gt.innerHTML = S.yali ? '' : '<button type="button" class="round" data-act="gt-harvest" title="Tout récolter" aria-label="Tout récolter">' + ico('basket') + '</button><button type="button" class="round" data-act="gt-mulch" title="Tout pailler" aria-label="Tout pailler">' + ico('leaf') + '</button><button type="button" class="round" data-act="gt-water" title="Tout arroser" aria-label="Tout arroser">' + ico('drop') + '</button>';
 }
 
 /* ---------- jardin isométrique ---------- */

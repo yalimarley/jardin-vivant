@@ -4,6 +4,22 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-20 (Climat « méchant », ginkgos plus rares, prototype bitume) — Claude — branche `ameliorations-simulation`
+
+**Fait (nouvelles parties en mode peuples, `succV = 2` ; anciennes parties inchangées)**
+- **Climat** : `climate(s, day)` remplace `weather(day)` partout (moteur et interface). Réchauffement progressif `warmOf(s)` (0,35 au départ, 1 après environ trois ans de jeu) : sécheresses plus fréquentes et plus longues (dès avril et jusqu’en septembre quand ça chauffe), canicules, tempêtes, vents et orages plus fréquents.
+- **Intempéries qui emportent des plantes** : tempête (arbustes et arbres isolés, risque réduit par une haie haute, la guilde, un tuteur, la maturité), grêle (plantes basses), canicule et sécheresse (plantes basses non paillées, à sec, sans ombre). Dégâts des tempêtes ×3, résistance plafonnée à 0,6. Jamais de mort pendant une absence (`S.grace`) : la plante est seulement affaiblie, et le message de retour le dit.
+- **Ginkgos plus rares** : arbre à ginkgos ×0,5, quêtes du jour 2 ginkgos, autres quêtes réduites.
+- **Prototype « débitumer »** (commit à part, facile à retirer) : un vieux parking en deux zones au centre (`BITUME`, `s.bitume`) ; impossible d’y planter ; mission Guildéon « Débitumer le vieux parking » (une journée, comme le puits) ; les gravats donnent un tas de pierres et 4 dalles de chemin. Rendu 3D : dalles de bitume avec marquages (`bitUpdate` dans `view3d.js`).
+
+**Mesures (simulateur, 6 mois)** : 25 jours de canicule, 38 de sécheresse, 9 tempêtes ; 13 à 16 plantes perdues selon le profil (contre 1 à 2 avant) ; ginkgos entre 40 et 60, les achats deviennent des choix.
+
+**Non vérifié** : ressenti réel sur téléphone pendant plusieurs semaines ; état « travaux » du parking à l’écran.
+
+**Push/publication/Supabase** : branche poussée ; rien sur `main`, rien publié, Supabase non touché.
+
+---
+
 ## 2026-12-20 (Améliorations issues de la simulation) — Claude — branche `ameliorations-simulation`
 
 **Fait (nouvelles parties en mode peuples uniquement ; anciennes parties inchangées)**

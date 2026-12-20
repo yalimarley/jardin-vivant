@@ -4,6 +4,18 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-20 (Simulation de 6 mois de jeu) — Claude — branche `simulation-mois`
+
+**Fait**
+- `tools/sim_mois.js` : joueur robot qui joue une nouvelle partie en mode peuples pendant 180 jours au rythme réel (colis, nursery, plantation dans des guildes, tâches, quêtes, cuisine, achats de godets et de pochettes). Cinq profils : assidu, régulier (1 jour sur 2), week-end, vacances (3 semaines d’absence), décroché. Usage : `node tools/sim_mois.js weekend 180`.
+- Constats principaux (détail dans Notion, page « Simulation de 6 mois ») : terrain plein vers le jour 100 puis cartes qui s’accumulent (110 en main au jour 180) ; 1 à 2 plantes mortes en 6 mois quel que soit le profil, réserve d’eau toujours pleine ; succession écologique à 100 % dès le jour 28 ; ver de terre présent dès le jour 0 et 10 animaux en 2 semaines (le « retour du premier animal » n’est plus un moment fort) ; joie des peuples 92–100 % dès la 2e semaine ; plus de 400 ginkgos non dépensés ; le texte du booster annonce « Sept cartes » alors qu’il en contient 5.
+
+**Limites** : le robot ne joue ni les mini-jeux, ni la Tanière, ni les quêtes liées à l’interface (`serre0`, photo, affût…) ; le placement des guildes est simplifié.
+
+**Push / publication / Supabase** : branche `simulation-mois` poussée, rien sur `main`, rien de publié, Supabase non touché.
+
+---
+
 ## 2026-12-20 (Mise à jour des consignes pour Codex) — Claude (Sonnet 5.5) — branche `docs-codex`
 
 **Fait**

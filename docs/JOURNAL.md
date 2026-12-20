@@ -4,6 +4,21 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-20 (Peuple d'origine, talents et ginkgos) — Claude — branche `parcours-joueur`
+
+**Demande de Yali** : le héros est le Relieur des quatre peuples, mais le joueur choisit au départ son peuple d’origine, comme une classe, qui lui donne des spécificités ; les ginkgos ne viennent que de l’arbre et des colis reçus, les mini-jeux sont mis de côté.
+
+**Fait**
+- **Peuple d’origine** (`VOIES`, `voie`, `voieInfo`) : un don dès le départ et deux talents aux niveaux 5 et 10. Gardiens « Gardien des semences » (germination plus rapide, nursery +3, plante rare en plus par colis) ; Semeurs « Bâtisseur de guildes » (résistance aux intempéries, deux pots par paire de déchets, guildes plus vigoureuses) ; Mycéliens « Gardien du sol » (paillage deux fois plus nourrissant, compost renforcé, sécheresses et canicules moins meurtrières) ; Veilleurs « Œil du vivant » (faune plus rapide, dégâts des animaux sauvages divisés par deux, tempêtes moins meurtrières).
+- Écran de choix refait (« Choisis ton peuple d’origine », don et talents sur chaque carte) ; icône du peuple dans le bandeau ; section « Ta voie » dans la fiche ; fenêtre à chaque talent débloqué ; une fenêtre unique présente la voie aux parties déjà commencées (`S.voieSeen`).
+- **Ginkgos (mode peuples, parties existantes comprises)** : `gkGain` ne crédite que l’arbre (`'arbre'`) et les colis reçus (`'colis'`, 3 par colis + 4 dans le premier). Plus rien pour les mini-jeux, quiz, album, livre, leçons, fin de campagne, transmission, recyclage, champignons, série de 7 jours (remplacée par un sac de compost). Les récompenses deviennent de l’expérience. Mini-jeux retirés du menu et des tâches. Rendement de l’arbre remis à la normale (le ×0,5 rendait l’économie trop serrée). Veilleurs : un nichoir au départ au lieu de ginkgos.
+- Tests moteur ajoutés (voies, ginkgos, mini-jeux masqués) : tous passent.
+
+**Mesures** (`sim_parcours assidu 180 myceliens`) : solde de ginkgos entre 40 et 60 tout au long des 6 mois (599 de l’arbre, 85 des colis), 94 godets et 11 pochettes achetés ; campagne finie au jour 42.
+
+**Vérifié** : build, tests, téléphone 390×844 (écran de choix, bandeau, fenêtre de talent, fiche), aucune erreur de page.
+**Non publié** : en attente de l’accord de Yali. Aucun Supabase touché.
+
 ## 2026-12-20 (Parcours du joueur : campagne des quatre peuples) — Claude — branche `parcours-joueur`
 
 **Constat (simulateur `tools/sim_parcours.js`, une même partie sur 6 mois)** : le fil guidé s’arrêtait à 14 plantations (jour 4 pour un joueur assidu), puis une quarantaine de missions s’affichaient d’un coup ; les quatre peuples étaient présentés en 5 jours puis ne demandaient plus rien ; seuls les Semeurs étaient « rencontrés » ; dès le premier jour, 8 tâches s’affichaient (puits, bitume, déchets, mini-jeux…).

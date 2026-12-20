@@ -964,7 +964,7 @@ function zuriTick(dt, t) {
 }
 /* Course d’un peuple : le personnage du peuple va faire l’action lui-même. Renvoie la durée estimée (s) ou 0 s’il n’est pas disponible (l’ancien jardinier prend alors le relais). */
 V.errand = function (peuple, cells, kind) {
-  const S = A.S(), P = { semeurs: [gZ, deco.zuri], myceliens: [gI, deco.indira], veilleurs: [gYu, deco.yuna] }[peuple]; if (!P || !S || !S.yali || !P[1] || !P[0].g || P[0].st !== 2 || !deco.zone) return 0;
+  const S = A.S(), P = { gardiens: [gM, deco.mei], semeurs: [gZ, deco.zuri], myceliens: [gI, deco.indira], veilleurs: [gYu, deco.yuna] }[peuple]; if (!P || !S || !S.yali || !P[1] || !P[0].g || P[0].st !== 2 || !deco.zone) return 0;
   const o = P[0], home = P[1], e = o.er, sx = e ? e.x : home[0], sz = e ? e.z : home[1], WT = 2.4, q = [];
   let lx = sx, lz = sz, len = 0;
   cells.forEach(i => { const c = Array.isArray(i) ? i : cellXZ(i); if (!c) return; const dx = lx - c[0], dz = lz - c[1], d = Math.hypot(dx, dz) || 1, st = { x: c[0] + dx / d * .9, z: c[1] + dz / d * .9, fx: c[0], fz: c[1] }; len += Math.hypot(st.x - lx, st.z - lz); lx = st.x; lz = st.z; q.push(st); });
@@ -996,6 +996,31 @@ function yunaTick(dt, t) {
     gYu.t += dt; const w = Math.floor(gYu.t / 9) % 5 === 4; yunaPlay(w ? 'wave_goodbye_02' : 'idle');
   }
   gYu.mix.update(Math.min(dt, .1));
+}
+/* Mei, la sage des Gardiens du Noyau : personnage Tripo, même squelette et animations que les autres guides */
+const GLB_M = '/*__MEI_GLB__*/';
+const gM = { st: 0, g: null, mix: null, acts: null, cur: null, t: 0 };
+function meiLoad() {
+  if (gM.st || GLB_M.length < 100 || !T.GLTFLoader) return; gM.st = 1;
+  try { glbBuf(GLB_M).then(ab => {
+    new T.GLTFLoader().parse(ab, '', gl => { const g = new T.Group(), model = gl.scene; model.scale.setScalar(1.3);
+      const mt = new T.MeshLambertMaterial({ side: T.DoubleSide }); mt.skinning = true;
+      model.traverse(o => { if (o.isSkinnedMesh) { const old = o.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; o.material = mt; o.frustumCulled = false; o.castShadow = true; } });
+      g.add(model); const mix = new T.AnimationMixer(model), acts = {};
+      gl.animations.forEach(c => { c.tracks.forEach(tr => { if (/(Hips|Hip)\.position$/.test(tr.name)) { const v = tr.values; for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; } } }); acts[c.name] = mix.clipAction(c); });
+      gM.g = g; gM.mix = mix; gM.acts = acts; g.visible = false; gChars.add(g); gM.st = 2; }, () => { gM.st = 3; }); }).catch(() => { gM.st = 3; }); } catch (e) { gM.st = 3; }
+}
+function meiPlay(n) { const a = gM.acts && (gM.acts[n] || (n === 'plantes un arbre' && gM.acts.dig)); if (!a || gM.cur === n) return; const p = gM.cur && gM.acts[gM.cur]; a.reset().play(); if (p && p !== a) a.crossFadeFrom(p, .4, false); gM.cur = n; }
+function meiTick(dt, t) {
+  const S = A.S(); if (!S || !S.yali || !deco.mei) { if (gM.g) gM.g.visible = false; gM.er = null; return; }
+  meiLoad(); if (!gM.g) return; const g = gM.g; g.visible = true;
+  const er = errandStep(gM, deco.mei, dt, meiPlay), px = er ? er[0] : deco.mei[0], pz = er ? er[1] : deco.mei[1];
+  g.position.set(px, hAt(px, pz), pz);
+  if (!er) {
+    const gp = gardener ? gardener.position : null; if (gp) { const dx = gp.x - g.position.x, dz = gp.z - g.position.z; if (dx * dx + dz * dz < 900) g.rotation.y = Math.atan2(dx, dz); }
+    gM.t += dt; const ph = Math.floor(gM.t / 9) % 6; meiPlay(ph === 5 ? 'wave_goodbye_02' : ph === 2 ? 'wait' : 'idle');
+  }
+  gM.mix.update(Math.min(dt, .1));
 }
 function humanY(gltf) {
   const g = new T.Group(), model = gltf.scene, H = 1.3; /* hauteur du personnage dans le monde */
@@ -1040,6 +1065,7 @@ function portrait(who) {
   if (who === 'indira') return portraitIndira();
   if (who === 'zuri') return portraitZuri();
   if (who === 'yuna') return portraitYuna();
+  if (who === 'mei') return portraitMei();
   const W = 220, H = 250, sc = new T.Scene(); sc.add(new T.HemisphereLight(0xffffff, 0xb8c4a8, .8)); const dl = new T.DirectionalLight(0xffffff, .6); dl.position.set(1.5, 2.2, 3); sc.add(dl);
   let m, y0 = null; if (who === 'gardener' && gY.g && gY.st === 2 && A.S() && A.S().yali) { m = gY.g; y0 = { par: m.parent, p: m.position.clone(), r: m.rotation.y, v: m.visible, s: m.scale.clone() }; m.position.set(0, 0, 0); m.visible = true; y0.ic = m.userData.icon; y0.icv = y0.ic && y0.ic.visible; if (y0.ic) y0.ic.visible = false; m.updateMatrixWorld(true); }
   else if (who === 'gardener' && RIGS.ete) { m = humanR(outfitName(A.S().outfit), 'ete'); rigTick(m, 0, 0, 0); } else if (who === 'gardener') { m = humanG(outfitName(A.S().outfit)); const u = m.userData; u.armL.rotation.z = u.rzL || 0; u.armR.rotation.z = u.rzR || 0; } else { m = human(who === 'camille' ? 0 : 1); if (m.userData.rig) rigTick(m, 0, 0, 0); }
@@ -1081,6 +1107,18 @@ function portraitZuri() {
 function portraitYuna() {
   if (!gYu.g || gYu.st !== 2) return ''; const W = 220, H = 250, sc = new T.Scene(); sc.add(new T.HemisphereLight(0xffffff, 0xb8c4a8, .85)); const dl = new T.DirectionalLight(0xffffff, .6); dl.position.set(1.5, 2.2, 3); sc.add(dl);
   const m = gYu.g, o = { par: m.parent, p: m.position.clone(), r: m.rotation.y, v: m.visible }; m.position.set(0, 0, 0); m.rotation.y = .2; m.visible = true; sc.add(m); m.updateMatrixWorld(true);
+  const cam2 = new T.PerspectiveCamera(30, W / H, .1, 20); cam2.position.set(0, .82, 2.5); cam2.lookAt(0, .78, 0);
+  const rt = new T.WebGLRenderTarget(W * 2, H * 2); rt.texture.encoding = R.outputEncoding; const pr = R.getRenderTarget(), pc = R.getClearColor(new T.Color()), pa = R.getClearAlpha(), ps = R.shadowMap.enabled;
+  R.shadowMap.enabled = false; R.setRenderTarget(rt); R.setClearColor(0xe6efdc, 1); R.clear(); R.render(sc, cam2);
+  const buf = new Uint8Array(W * 2 * H * 2 * 4); R.readRenderTargetPixels(rt, 0, 0, W * 2, H * 2, buf); R.setRenderTarget(pr); R.setClearColor(pc, pa); R.shadowMap.enabled = ps; rt.dispose();
+  if (o.par) o.par.add(m); m.position.copy(o.p); m.rotation.y = o.r; m.visible = o.v; m.updateMatrixWorld(true);
+  const cv = document.createElement('canvas'); cv.width = W * 2; cv.height = H * 2; const cx = cv.getContext('2d'), id = cx.createImageData(W * 2, H * 2);
+  for (let y = 0; y < H * 2; y++) id.data.set(buf.subarray((H * 2 - 1 - y) * W * 2 * 4, (H * 2 - y) * W * 2 * 4), y * W * 2 * 4);
+  cx.putImageData(id, 0, 0); return cv.toDataURL('image/png');
+}
+function portraitMei() {
+  if (!gM.g || gM.st !== 2) return ''; const W = 220, H = 250, sc = new T.Scene(); sc.add(new T.HemisphereLight(0xffffff, 0xb8c4a8, .85)); const dl = new T.DirectionalLight(0xffffff, .6); dl.position.set(1.5, 2.2, 3); sc.add(dl);
+  const m = gM.g, o = { par: m.parent, p: m.position.clone(), r: m.rotation.y, v: m.visible }; m.position.set(0, 0, 0); m.rotation.y = .2; m.visible = true; sc.add(m); m.updateMatrixWorld(true);
   const cam2 = new T.PerspectiveCamera(30, W / H, .1, 20); cam2.position.set(0, .82, 2.5); cam2.lookAt(0, .78, 0);
   const rt = new T.WebGLRenderTarget(W * 2, H * 2); rt.texture.encoding = R.outputEncoding; const pr = R.getRenderTarget(), pc = R.getClearColor(new T.Color()), pa = R.getClearAlpha(), ps = R.shadowMap.enabled;
   R.shadowMap.enabled = false; R.setRenderTarget(rt); R.setClearColor(0xe6efdc, 1); R.clear(); R.render(sc, cam2);
@@ -1905,6 +1943,7 @@ function tap(cx, cy) {
   else if (pk.t === 'deco' && pk.k === 'indira') A.openIndira();
   else if (pk.t === 'deco' && pk.k === 'zuri') A.openZuri();
   else if (pk.t === 'deco' && pk.k === 'yuna') A.openYuna();
+  else if (pk.t === 'deco' && pk.k === 'mei') A.openMei && A.openMei();
   else if (pk.t === 'wild') A.scare(pk.i);
   else if (pk.t === 'deco') fire(svg.querySelector('[data-' + pk.k + ']'));
 }
@@ -2374,6 +2413,7 @@ function syncDecor(S, sk) {
     if (S.yali) { let ip = [hq[0] + 4.2, hq[1] - 3.4], bv = 1e9; for (let a = 0; a < 24; a++) { const x = hq[0] + Math.cos(a * .2618) * 5, z = hq[1] + Math.sin(a * .2618) * 5, hs = [hAt(x, z), hAt(x + 1.3, z), hAt(x - 1.3, z), hAt(x, z + 1.3), hAt(x, z - 1.3), hAt(x + 3, z + 3)], v = Math.max(...hs) - Math.min(...hs); if (v < bv && Math.abs(x) < HW + 14 && Math.abs(z) < HH + 14) { bv = v; ip = [x, z]; } } deco.indira = ip; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Indira'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, ip[0], ip[1], 0, { t: 'deco', k: 'indira' }); } else deco.indira = null;
     if (S.yali) { const ax = V.atelierXZ(); let zp = [ax[0] - 4.5, ax[1] + 3.2], zb = 1e9; for (let a = 0; a < 24; a++) { const x = ax[0] + Math.cos(a * .2618) * 5.5, z = ax[1] + Math.sin(a * .2618) * 5.5, hs = [hAt(x, z), hAt(x + 1.3, z), hAt(x - 1.3, z), hAt(x, z + 1.3), hAt(x, z - 1.3)], v = Math.max(...hs) - Math.min(...hs); if (v < zb && Math.abs(x) < HW + 16 && Math.abs(z) < HH + 16) { zb = v; zp = [x, z]; } } deco.zuri = zp; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Zuri'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, zp[0], zp[1], 0, { t: 'deco', k: 'zuri' }); } else deco.zuri = null;
     if (S.yali) { const dl = Math.hypot(vp[0], vp[1]) || 1, yp = [vp[0] - vp[0] / dl * 6.6, vp[1] - vp[1] / dl * 6.6]; deco.yuna = yp; deco.yunaH = 0; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Yuna'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, yp[0], yp[1], 0, { t: 'deco', k: 'yuna' }); } else deco.yuna = null;
+    if (S.yali && deco.serre) { const sv = deco.serre; let mp = [sv[0] + 3.6, sv[1] + 3.2], mb = 1e9; for (let a = 0; a < 24; a++) { const x = sv[0] + Math.cos(a * .2618) * 4.6, z = sv[1] + Math.sin(a * .2618) * 4.6, hs = [hAt(x, z), hAt(x + 1.3, z), hAt(x - 1.3, z), hAt(x, z + 1.3), hAt(x, z - 1.3)], v = Math.max(...hs) - Math.min(...hs) + (deco.zuri ? Math.max(0, 4 - Math.hypot(x - deco.zuri[0], z - deco.zuri[1])) : 0); if (v < mb && Math.abs(x) < HW + 16 && Math.abs(z) < HH + 16) { mb = v; mp = [x, z]; } } deco.mei = mp; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Mei'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, mp[0], mp[1], 0, { t: 'deco', k: 'mei' }); } else deco.mei = null;
     { const tp = [0, HH + 12]; deco.taniere = tp; const tg = new T.Group(), hit = new T.Mesh(new T.CylinderGeometry(3.6, 3.6, 11, 10), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 5.5; tg.add(hit);
       batLoad('tan', BATD.tan[0], BATD.tan[1], w => { tg.add(w.clone()); }); add(tg, tp[0], tp[1], 0, { t: 'deco', k: 'refuge', r: 'savoir' });
       const tlg = habLabel('La Tanière du Savoir', 'tan', 12.7); add(tlg, tp[0], tp[1], 0); }
@@ -2742,7 +2782,7 @@ function scArrive(obj, dt) {
 }
 let fieldBusy = false;
 V.spos = () => sheep.map(o => [o.m.position.x, o.m.position.z, o.m.userData.sk ? o.m.userData.sk.cur : null]);
-V.gk = () => deco.ginkgo || null; V.gkSpot = () => deco.gkSpot || null; V.indiraPos = () => deco.indira || null; V.zuriPos = () => deco.zuri || null; V.yunaPos = () => deco.yuna || null; V.dpos = () => dogM ? [dogM.position.x, dogM.position.z, dogM.visible] : null; V.fieldBusy = () => fieldBusy; V.wpos = () => wilds[0] && wilds[0].g.visible ? [wilds[0].g.position.x, wilds[0].g.position.z, wilds[0].st, +wilds[0].g.userData.v.toFixed(2), wilds[0].g.userData.sk && wilds[0].g.userData.sk.cur] : null; V.solarPos = () => solarO && solarO.visible ? [solarO.position.x, solarO.position.z] : null; V.dbg = () => gardener ? [!!gardener.userData.sc, gardener.userData.scyT, gardener.userData.scy && gardener.userData.scy.visible, gardener.visible, fieldBusy] : null; V.chimPos = () => deco.chim ? [deco.chim.x, deco.chim.z] : null; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.gy = () => [gY.st, gardener === gY.g, gY.g ? gY.g.userData.cur : null, gardener ? gardener.position.x : 0, gardener ? gardener.position.z : 0]; V.cam = cam;
+V.gk = () => deco.ginkgo || null; V.gkSpot = () => deco.gkSpot || null; V.indiraPos = () => deco.indira || null; V.zuriPos = () => deco.zuri || null; V.yunaPos = () => deco.yuna || null; V.meiPos = () => deco.mei || null; V.dpos = () => dogM ? [dogM.position.x, dogM.position.z, dogM.visible] : null; V.fieldBusy = () => fieldBusy; V.wpos = () => wilds[0] && wilds[0].g.visible ? [wilds[0].g.position.x, wilds[0].g.position.z, wilds[0].st, +wilds[0].g.userData.v.toFixed(2), wilds[0].g.userData.sk && wilds[0].g.userData.sk.cur] : null; V.solarPos = () => solarO && solarO.visible ? [solarO.position.x, solarO.position.z] : null; V.dbg = () => gardener ? [!!gardener.userData.sc, gardener.userData.scyT, gardener.userData.scy && gardener.userData.scy.visible, gardener.visible, fieldBusy] : null; V.chimPos = () => deco.chim ? [deco.chim.x, deco.chim.z] : null; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.gy = () => [gY.st, gardener === gY.g, gY.g ? gY.g.userData.cur : null, gardener ? gardener.position.x : 0, gardener ? gardener.position.z : 0]; V.cam = cam;
 V.hlSpot = id => { focusSp = id == null ? null : { id, t: performance.now(), keep: true }; };
 V.fieldRun = function (kind, ks, step, done) {
   if (fieldBusy || !gardener || !deco.zone) { ks.forEach(step); done && done(); return; }
@@ -2876,7 +2916,7 @@ function frame() {
   if (deco.chim) { }
   if (trans) { const k = Math.min(1, (now - trans.t0) / 1.5), e = k * k * (3 - 2 * k); curS = lerpSeason(trans.a, trans.b, e); setColors(curS); paintTerrain(); gradientSky(); if (k >= 1) { curS = trans.b; trans = null; } }
   mists.forEach(m => { m.position.x += dt * m.userData.sp; if (m.position.x > 40) m.position.x = -40; });
-  if (V.inForest) updForest(dt, t); const ag = A.agents; yaliSwap(A.S()); indiraTick(dt, t); zuriTick(dt, t); yunaTick(dt, t); moveChar(gardener, ag.g, dt, t, 'g'); { const ic = gardener.userData.icon; if (ic) { const gu = gardener.userData, busy = window.__gBusy && window.__gBusy(); ic.visible = gardener.visible && !busy && !(A.ui().mode) && !(A.ui().tool && A.ui().tool !== 'select');
+  if (V.inForest) updForest(dt, t); const ag = A.agents; yaliSwap(A.S()); indiraTick(dt, t); zuriTick(dt, t); yunaTick(dt, t); meiTick(dt, t); moveChar(gardener, ag.g, dt, t, 'g'); { const ic = gardener.userData.icon; if (ic) { const gu = gardener.userData, busy = window.__gBusy && window.__gBusy(); ic.visible = gardener.visible && !busy && !(A.ui().mode) && !(A.ui().tool && A.ui().tool !== 'select');
     ic.position.set(0, (gardener.userData.ball ? 2.8 : 3.0) + Math.sin(t * 2.6) * .12, 0); const ws = gardener.getWorldScale(new T.Vector3()).x || 1; { const wp = gardener.getWorldPosition(new T.Vector3()); wp.y += 3; const dc = wp.distanceTo(camera.position), sz = Math.min(2.3, dc * .12); ic.scale.set(sz / ws, sz / ws, 1); if (dc < 2.5) ic.visible = false; } } } moveChar(dogM, ag.d, dt, t, 'd'); updSheep(dt, t); [['f0', 'f0'], ['f1', 'f2']].forEach(([k, ak]) => { const q = ag[ak] || ag[k]; if (q) moveChar(fam[k], q, dt, t, 'f'); });
   for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; if (f.life <= 0) { gAmb.remove(f.m); fx.splice(i, 1); continue; } f.v.y -= 9 * (f.g == null ? 1 : f.g) * dt; f.m.position.addScaledVector(f.v, dt); if (f.s) { f.m.rotation.x += f.s * dt; f.m.rotation.z += f.s * .7 * dt; } if (f.life < .25) f.m.scale.multiplyScalar(Math.max(.2, 1 - dt * 5)); }
   fauna(t); critters(t, dt); slugTick(t); wildTick(t, dt); henTick(t, dt); smokeTick(dt);

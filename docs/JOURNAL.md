@@ -4,6 +4,27 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-20 (Parcours du joueur : campagne des quatre peuples) — Claude — branche `parcours-joueur`
+
+**Constat (simulateur `tools/sim_parcours.js`, une même partie sur 6 mois)** : le fil guidé s’arrêtait à 14 plantations (jour 4 pour un joueur assidu), puis une quarantaine de missions s’affichaient d’un coup ; les quatre peuples étaient présentés en 5 jours puis ne demandaient plus rien ; seuls les Semeurs étaient « rencontrés » ; dès le premier jour, 8 tâches s’affichaient (puits, bitume, déchets, mini-jeux…).
+
+**Fait (nouvelles parties uniquement, `s.arcV = 1` ; parties existantes inchangées)**
+- **Campagne en 5 chapitres** (`ARCS`) : I Gardiens « Le colis des Gardiens », II Semeurs « Rendre la terre aux plantes » (déchets, pots, bitume, puits), III Mycéliens « Nourrir le sol » (paillage, compost, cueillette, vie du sol), IV Veilleurs « Le vivant revient » (refuge, premier animal, photo, album), V « La Communauté du Noyau » (Conseil, diversité, repas, premier colis). Un chapitre ne commence que si le précédent est fini et après un délai minimal (0, 3, 9, 17, 26 jours) ; Guildéon annonce l’arrivée du peuple suivant.
+- **Scène d’arrivée** de chaque peuple avec son guide (Elior, Zuri, Indira, Yuna) ; remplace les présentations automatiques.
+- **Leçon** en fin de chapitre (`LESSONS`, une question à trois réponses, avec l’explication) : bonne réponse = 2 membres et 5 ginkgos, sinon 1 membre.
+- **Le Conseil** (`s.conseil`, `conseilSet`, `conseilWork`) : les membres reçoivent un chantier quotidien (arrosage, paillage, semis, nettoyage, veille) qu’ils font même pendant une absence ; deux fois plus efficaces dans la spécialité de leur peuple, ce qui rend ce peuple plus heureux (`conseilJoy`).
+- **Mécaniques présentées au fil des chapitres** : déchets, bitume et puits au chapitre II ; tonte, trognes, mini-jeux et cueillette au III ; affût, piège, ronde… au IV ; transmission au V.
+- **Missions limitées** : la mission du chapitre et 2 missions annexes (3 après la campagne) des peuples déjà rencontrés, qui tournent chaque semaine.
+- **Après la campagne** : chaque semaine, chaque peuple formule une demande de saison avec un savoir (`REQ`, `reqList`) ; réussie, elle rend ce peuple plus heureux, manquée, elle le déçoit un peu.
+
+**Mesures** : campagne finie en 43 jours (assidu), 64 (vacances), 97 (week-end), 150 (décroche) ; aucun blocage ; 4 missions non faites au bout de 6 mois.
+
+**Non vérifié** : ressenti réel sur plusieurs semaines ; équilibre des ginkgos pour un joueur qui fait tous les mini-jeux (plus de 1 000 au bout de 6 mois, déjà le cas sur `main`).
+
+**Push/publication/Supabase** : branche poussée ; rien sur `main`, rien publié, Supabase non touché.
+
+---
+
 ## 2026-12-20 (Climat « méchant », ginkgos plus rares, prototype bitume) — Claude — branche `ameliorations-simulation`
 
 **Fait (nouvelles parties en mode peuples, `succV = 2` ; anciennes parties inchangées)**

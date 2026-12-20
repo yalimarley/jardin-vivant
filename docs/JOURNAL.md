@@ -4,6 +4,16 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-20 (Prototype : le Relieur se déplace librement) — Claude — branche `heros-libre`
+
+**Choix de Yali** : modèle mixte, un héros qu'on incarne (le Relieur) et des peuples qu'on dirige (le Conseil).
+**Fait (mode peuples seulement)** :
+- Toucher le sol (ou un décor sans action) hors des parcelles : le Relieur y marche, un cercle doré marque l'arrivée, la caméra le suit (`heroGo`, `heroGround`, `heroTick`). Les parcelles gardent leurs actions habituelles.
+- Toucher un guide (Mei, Zuri, Indira, Yuna) : le Relieur marche jusqu'à lui, le guide salue, puis sa fiche s'ouvre (`talkTo`).
+- Une tâche de la file reprend la main : la marche libre s'arrête dès qu'une tâche est lancée (`A.tqN`). Pas de joystick.
+**Vérifié** : tests du moteur, téléphone 390×844 (marche vers un point, caméra qui suit, marche jusqu'à Zuri puis fiche), aucune erreur. Le navigateur de test tourne à 4-5 images/s : les durées de marche réelles n'ont pas été mesurées sur un vrai téléphone.
+**Non publié.**
+
 ## 2026-12-20 (Les 16 habitants : noms définitifs et répliques) — Claude — branche `mei-gardienne`
 
 **Fait** : noms définitifs de Yali pour les quatre peuples (`TRADS[k].m`) et `HABITANTS` (peuple, rôle, une réplique chacun, à valeur pédagogique). Yali est le héros : prénom proposé et prénom par défaut à l'écran de choix (au lieu de « Voyageur ») ; sa devise apparaît dans la fiche. Les Gardiens ont donc 3 habitants hors héros (Mei, Kofi, Anaya). Les répliques s'affichent dans les habitations des peuples, la présentation de chaque peuple, les fiches des guides ; le rôle apparaît dans le Conseil.

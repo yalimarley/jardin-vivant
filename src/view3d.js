@@ -1917,10 +1917,10 @@ function tap(cx, cy) {
     if (dd < 34 || ray.intersectObject(gardener, true).length) { A.openGardener(); return; }
   }
   const hit = ray.intersectObjects(pickRoots, true)[0]; if (!hit) return;
-  let o = hit.object; while (o && o.userData.pick === undefined && o.parent) o = o.parent; if (!o || o.userData.pick === undefined) return;
+  let o = hit.object; while (o && o.userData.pick === undefined && o.parent) o = o.parent; if (!o || o.userData.pick === undefined) { heroGround(); return; }
   const pk = o.userData.pick, svg = A.svg();
   if (A.ui().tool === 'spade') { A.spadeTap(hit.point.x, hit.point.z, -cam.az, [HW, HH]); return; }
-  if (pk.t === 'ground') { if (A.furnTap(hit.point.x, hit.point.z, [HW, HH])) return; }
+  if (pk.t === 'ground') { if (A.furnTap(hit.point.x, hit.point.z, [HW, HH])) return; if (heroGround(hit.point)) return; }
   if (pk.t === 'ground') return;
   { const q0 = pk.t === 'spot' ? pk.id : pk.t === 'cell' ? (A.G.spotOf(A.S(), pk.i) || {}).id : null; if (q0 !== null && q0 !== undefined) focusSp = { id: q0, t: performance.now() }; }
   { const ui0 = A.ui(), S0 = A.S(), plain = (!ui0.tool || ui0.tool === 'select') && !ui0.mode, sp0 = pk.t === 'spot' ? (S0.spots || []).find(q => q.id === pk.id) : pk.t === 'cell' ? A.G.spotOf(S0, pk.i) : null, c0 = pk.t === 'cell' ? S0.grid[pk.i] : null;
@@ -1940,10 +1940,10 @@ function tap(cx, cy) {
   else if (pk.t === 'deco' && pk.k === 'puits') A.openPuits();
   else if (pk.t === 'deco' && pk.k === 'dechet') A.takeLitter(pk.i);
   else if (pk.t === 'deco' && pk.k === 'ginkgo') A.openGinkgo();
-  else if (pk.t === 'deco' && pk.k === 'indira') A.openIndira();
-  else if (pk.t === 'deco' && pk.k === 'zuri') A.openZuri();
-  else if (pk.t === 'deco' && pk.k === 'yuna') A.openYuna();
-  else if (pk.t === 'deco' && pk.k === 'mei') A.openMei && A.openMei();
+  else if (pk.t === 'deco' && pk.k === 'indira') talkTo('indira', () => A.openIndira());
+  else if (pk.t === 'deco' && pk.k === 'zuri') talkTo('zuri', () => A.openZuri());
+  else if (pk.t === 'deco' && pk.k === 'yuna') talkTo('yuna', () => A.openYuna());
+  else if (pk.t === 'deco' && pk.k === 'mei') talkTo('mei', () => A.openMei && A.openMei());
   else if (pk.t === 'wild') A.scare(pk.i);
   else if (pk.t === 'deco') fire(svg.querySelector('[data-' + pk.k + ']'));
 }
@@ -2781,6 +2781,34 @@ function scArrive(obj, dt) {
   sc.i++; sc.act = null; sc.face = null; const n = sc.wps[sc.i]; if (!n) { scFinish(obj); return; } sc.tx = n.x; sc.tz = n.z; if (u.rt) u.rt = null;
 }
 let fieldBusy = false;
+/* Héros libre (mode peuples) : toucher le sol fait marcher le Relieur, la caméra le suit ; toucher un guide l'y emmène pour lui parler. */
+let walkMark = null;
+function heroBusy() { const u = gardener && gardener.userData; return !gardener || !gardener.visible || !!(u.sc && !u.sc.free) || fieldBusy || !!(A.tqN && A.tqN() > 0); }
+function heroGo(x, z, near, cb) {
+  if (heroBusy()) return false;
+  const gp = gardener.position, dx = x - gp.x, dz = z - gp.z, d = Math.hypot(dx, dz) || 1, st = near ? Math.max(0, d - near) : d, tx = gp.x + dx / d * st, tz = gp.z + dz / d * st;
+  gardener.userData.sc = { free: true, follow: true, lim: 1e9, wps: [{ x: tx, z: tz, face: near ? [x, z] : null, cb: () => { if (cb) cb(); } }, { x: tx, z: tz, face: near ? [x, z] : null, hold: 1e9 }], i: 0, tx, tz, act: null, mow: false, spd: d > 14 ? 2.4 : 1.6 };
+  if (!walkMark) { walkMark = new T.Mesh(new T.RingGeometry(.35, .5, 28), new T.MeshBasicMaterial({ color: 0xffe39a, transparent: true, depthWrite: false })); walkMark.rotation.x = -Math.PI / 2; scene.add(walkMark); }
+  walkMark.position.set(tx, hAt(tx, tz) + .08, tz); walkMark.userData.t = 0; walkMark.visible = true; return true;
+}
+function heroTick(dt) {
+  const u = gardener && gardener.userData, sc = u && u.sc;
+  if (sc && sc.free && A.tqN && A.tqN() > 0) { scFinish(gardener); return; }
+  if (sc && sc.follow) { const gp = gardener.position, k = Math.min(1, dt * 2.2); cam.tx += (gp.x - cam.tx) * k; cam.tz += (gp.z - cam.tz) * k; if (sc.i > 0) sc.follow = false; }
+  if (walkMark && walkMark.visible) { walkMark.userData.t += dt; const a = Math.max(0, 1 - walkMark.userData.t / 1.4); walkMark.material.opacity = a; walkMark.scale.setScalar(1 + walkMark.userData.t * .6); if (a <= 0) walkMark.visible = false; }
+}
+const GUIDE = { mei: () => [gM, deco.mei, 45], zuri: () => [gZ, deco.zuri, 36], indira: () => [gI, deco.indira, 36], yuna: () => [gYu, deco.yuna, 36] };
+/* toucher le sol (ou un décor sans action) : le Relieur y marche */
+function heroGround(pt) {
+  const u0 = A.ui(); if (!A.S().yali || V.inForest || (u0.tool && u0.tool !== 'select') || u0.mode) return false;
+  if (!pt) { const th = ray.intersectObject(terrain, false)[0]; if (!th) return false; pt = th.point; }
+  return heroGo(pt.x, pt.z, 0);
+}
+function talkTo(k, open) {
+  const G0 = GUIDE[k] && GUIDE[k](); if (!G0 || !G0[1] || !A.S().yali || G0[0].er) { open(); return; }
+  if (!heroGo(G0[1][0], G0[1][1], 1.7, () => { G0[0].t = G0[2]; setTimeout(open, 350); })) open();
+}
+V.heroGo = (x, z) => heroGo(x, z, 0); V.talkTo = talkTo; V.heroState = () => { const u = gardener && gardener.userData; return u && u.sc ? { free: !!u.sc.free, i: u.sc.i, tx: u.sc.tx, tz: u.sc.tz } : null; };
 V.spos = () => sheep.map(o => [o.m.position.x, o.m.position.z, o.m.userData.sk ? o.m.userData.sk.cur : null]);
 V.gk = () => deco.ginkgo || null; V.gkSpot = () => deco.gkSpot || null; V.indiraPos = () => deco.indira || null; V.zuriPos = () => deco.zuri || null; V.yunaPos = () => deco.yuna || null; V.meiPos = () => deco.mei || null; V.dpos = () => dogM ? [dogM.position.x, dogM.position.z, dogM.visible] : null; V.fieldBusy = () => fieldBusy; V.wpos = () => wilds[0] && wilds[0].g.visible ? [wilds[0].g.position.x, wilds[0].g.position.z, wilds[0].st, +wilds[0].g.userData.v.toFixed(2), wilds[0].g.userData.sk && wilds[0].g.userData.sk.cur] : null; V.solarPos = () => solarO && solarO.visible ? [solarO.position.x, solarO.position.z] : null; V.dbg = () => gardener ? [!!gardener.userData.sc, gardener.userData.scyT, gardener.userData.scy && gardener.userData.scy.visible, gardener.visible, fieldBusy] : null; V.chimPos = () => deco.chim ? [deco.chim.x, deco.chim.z] : null; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.gy = () => [gY.st, gardener === gY.g, gY.g ? gY.g.userData.cur : null, gardener ? gardener.position.x : 0, gardener ? gardener.position.z : 0]; V.cam = cam;
 V.hlSpot = id => { focusSp = id == null ? null : { id, t: performance.now(), keep: true }; };
@@ -2916,7 +2944,7 @@ function frame() {
   if (deco.chim) { }
   if (trans) { const k = Math.min(1, (now - trans.t0) / 1.5), e = k * k * (3 - 2 * k); curS = lerpSeason(trans.a, trans.b, e); setColors(curS); paintTerrain(); gradientSky(); if (k >= 1) { curS = trans.b; trans = null; } }
   mists.forEach(m => { m.position.x += dt * m.userData.sp; if (m.position.x > 40) m.position.x = -40; });
-  if (V.inForest) updForest(dt, t); const ag = A.agents; yaliSwap(A.S()); indiraTick(dt, t); zuriTick(dt, t); yunaTick(dt, t); meiTick(dt, t); moveChar(gardener, ag.g, dt, t, 'g'); { const ic = gardener.userData.icon; if (ic) { const gu = gardener.userData, busy = window.__gBusy && window.__gBusy(); ic.visible = gardener.visible && !busy && !(A.ui().mode) && !(A.ui().tool && A.ui().tool !== 'select');
+  if (V.inForest) updForest(dt, t); const ag = A.agents; yaliSwap(A.S()); indiraTick(dt, t); zuriTick(dt, t); yunaTick(dt, t); meiTick(dt, t); heroTick(dt); moveChar(gardener, ag.g, dt, t, 'g'); { const ic = gardener.userData.icon; if (ic) { const gu = gardener.userData, busy = window.__gBusy && window.__gBusy(); ic.visible = gardener.visible && !busy && !(A.ui().mode) && !(A.ui().tool && A.ui().tool !== 'select');
     ic.position.set(0, (gardener.userData.ball ? 2.8 : 3.0) + Math.sin(t * 2.6) * .12, 0); const ws = gardener.getWorldScale(new T.Vector3()).x || 1; { const wp = gardener.getWorldPosition(new T.Vector3()); wp.y += 3; const dc = wp.distanceTo(camera.position), sz = Math.min(2.3, dc * .12); ic.scale.set(sz / ws, sz / ws, 1); if (dc < 2.5) ic.visible = false; } } } moveChar(dogM, ag.d, dt, t, 'd'); updSheep(dt, t); [['f0', 'f0'], ['f1', 'f2']].forEach(([k, ak]) => { const q = ag[ak] || ag[k]; if (q) moveChar(fam[k], q, dt, t, 'f'); });
   for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; if (f.life <= 0) { gAmb.remove(f.m); fx.splice(i, 1); continue; } f.v.y -= 9 * (f.g == null ? 1 : f.g) * dt; f.m.position.addScaledVector(f.v, dt); if (f.s) { f.m.rotation.x += f.s * dt; f.m.rotation.z += f.s * .7 * dt; } if (f.life < .25) f.m.scale.multiplyScalar(Math.max(.2, 1 - dt * 5)); }
   fauna(t); critters(t, dt); slugTick(t); wildTick(t, dt); henTick(t, dt); smokeTick(dt);

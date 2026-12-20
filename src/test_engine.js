@@ -2,7 +2,7 @@ const fs = require('fs');
 const E = require('./engine.js');
 const P = JSON.parse(fs.readFileSync('./plants2.json', 'utf8'));
 const G = E.make(P);
-const NG0 = G.newGame; G.newGame = () => { const q = NG0(); q.ggAll = true; q.nurs = false; return q; };
+const NGR = G.newGame, NG0 = () => { const q = NGR(); q.arcV = 0; return q; }; G.newGame = () => { const q = NG0(); q.ggAll = true; q.nurs = false; return q; };
 let fails = 0;
 const ok = (c, m) => { if (!c) { fails++; console.log('ECHEC:', m); } else console.log('ok  :', m); };
 
@@ -452,6 +452,26 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
   ok(sb.bitume[0] === 1 && (sb.mats.pierres || 0) === p0 + 1, 'bitume : zone libérée, gravats en tas de pierres');
   ok(G.addSpot(sb, 'single', null, 2, 1).ok, 'bitume : on peut planter une fois débitumé');
   const so = G.newGame(); delete so.bitume; ok(G.addSpot(so, 'single', null, 2, 1).ok && !G.buildTasks(so).all.some(t => t.id === 'bitume'), 'bitume : anciennes parties inchangées');
+}
+
+{ // campagne des quatre peuples (nouvelles parties)
+  const c = NGR(); G.chooseCommunity(c, 'Test', 'gardiens'); c.born = c.day;
+  ok(c.arcV === 1 && G.quests(c).filter(q => !q.daily).map(q => q.id).join() === 'plant1', 'campagne : une seule mission au départ (le colis)');
+  ok(c.arcNew === 'gardiens' && G.arcInfo(c).chap === 1, 'campagne : chapitre I avec les Gardiens');
+  ok(!G.buildTasks(c).all.some(t => /^(dechets|bitume|puits)/.test(t.id)), 'campagne : déchets, bitume et puits attendent le chapitre II');
+  G.ARCS[0].ids.slice(0, -1).forEach(id => { c.gq.claimed[id] = c.day + 1; });
+  ok(G.quests(c).some(q => q.id === 'lec_gardiens'), 'campagne : la leçon conclut le chapitre');
+  const r = G.lessonAnswer(c, 'gardiens', G.LESSONS.gardiens.ok); ok(r.ok && r.good && c.conseil.length === 2, 'leçon : bonne réponse, deux membres au Conseil');
+  ok(!G.lessonAnswer(c, 'gardiens', 0).ok, 'leçon : on ne répond qu’une fois');
+  c.gq.claimed.lec_gardiens = c.day + 1; G.quests(c); ok(G.arcInfo(c).chap === 1 && G.arcInfo(c).wait && G.arcInfo(c).wait.k === 'semeurs', 'campagne : les Semeurs se font attendre quelques jours');
+  c.born -= 5; G.quests(c); ok(G.arcInfo(c).chap === 2 && c.met.semeurs, 'campagne : chapitre II, les Semeurs arrivent');
+  ok(G.buildTasks(c).all.some(t => t.id === 'dechets'), 'campagne : les déchets apparaissent au chapitre II');
+  ok(G.conseilSet(c, 0, 'nettoyage') && G.conseilSet(c, 1, 'semis'), 'Conseil : chantiers confiés');
+  const l0 = (c.litterTaken || []).length; G.nextDay(c); ok((c.litterTaken || []).length > l0, 'Conseil : le nettoyage avance tout seul');
+  ok(G.conseilJoy(c, 'gardiens') === 8, 'Conseil : un membre dans sa spécialité rend son peuple plus heureux');
+  const o = NG0(); ok(!o.arcV && !G.quests(o).some(q => /^lec_/.test(q.id)), 'campagne : parties existantes inchangées');
+  const e = NGR(); G.chooseCommunity(e, 'T', 'semeurs'); e.born = e.day; G.ARCS.forEach(a => a.ids.forEach(id => { e.gq.claimed[id] = e.day + 1; })); e.born -= 40; for (let k = 0; k < 6; k++) G.quests(e);
+  const rq = G.quests(e).filter(q => q.req); ok(e.arcDone && rq.length === 4, 'après la campagne : une demande par peuple chaque semaine');
 }
 
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');

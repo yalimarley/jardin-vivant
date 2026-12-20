@@ -15,7 +15,7 @@ function gSetActive(i) { try { localStorage.setItem(MKEY, JSON.stringify({ activ
 function gRaw(i) { try { const t = localStorage.getItem(slotKey(i)); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
 let VIS = null;
 let S = load() || G.newGame(), ui = { sel: -1, mode: null, confirmDel: false, tool: 'select', delPending: -1 };
-S.w = G.weather(S.day); syncDims();
+S.w = G.climate(S, S.day); syncDims();
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const fmt = (n, d) => Number(n).toFixed(d == null ? 1 : d).replace('.', ',');
@@ -46,7 +46,7 @@ function catchUp() {
   const before = S.grid.filter(c => c && !c.treille).length;
   S.grace = true; try { for (let k = 1; k <= n; k++) G.nextDay(S, false); } finally { S.grace = false; }
   const left = S.grid.filter(c => c && !c.treille), lost = before - left.length, weak = left.filter(c => c.health < 60).length;
-  if (away >= 2) setTimeout(() => { try { modal('Bon retour au jardin', '<p class="note-p">Tu n’es pas venu depuis <b>' + away + ' jours</b>. Pas d’inquiétude : ton jardin t’a attendu, rien n’est perdu et tes plantes ont continué à pousser.</p>' + briefHtml()); } catch (e) {} }, 900);
+  if (away >= 2) setTimeout(() => { try { modal('Bon retour au jardin', '<p class="note-p">Tu n’es pas venu depuis <b>' + away + ' jours</b>. ' + (S.succV === 2 && weak ? 'Ton jardin t’a attendu et tes plantes ont continué à pousser, mais les intempéries sont passées : <b>' + weak + ' plante' + (weak > 1 ? 's sont affaiblies' : ' est affaiblie') + '</b>. Arrose, paille et soigne-les vite : la prochaine tempête ou sécheresse pourrait les emporter.' : 'Pas d’inquiétude : ton jardin t’a attendu, rien n’est perdu et tes plantes ont continué à pousser.') + '</p>' + briefHtml()); } catch (e) {} }, 900);
   else if (S.briefDay !== S.day) { S.briefDay = S.day; setTimeout(() => { try { const h = briefHtml(); if (h && !$('layer').innerHTML) modal('Bonjour au jardin', h); } catch (e) {} }, 900); }
   return true;
 }
@@ -2298,7 +2298,7 @@ function openGardens(msg) {
   modal('Mes jardins', '<p class="note-p">Tu peux avoir jusqu’à <b>' + MAXG + ' jardins</b> dans ton compte. Chacun garde sa progression, sa météo et ses plantes. Ton jardin actuel est sauvegardé avant de changer.</p>' + (msg ? '<p class="note-p" role="status">' + msg + '</p>' : '') + rows);
 }
 function gardenEnter(ns, i, fresh) {
-  save(); gSetActive(i); S = ns; if (!fresh) S = withFamily(S); S.w = G.weather(S.day); syncDims(); catchUp();
+  save(); gSetActive(i); S = ns; if (!fresh) S = withFamily(S); S.w = G.climate(S, S.day); syncDims(); catchUp();
   ui = { sel: -1, mode: null, confirmDel: false, tool: 'select', delPending: -1 }; save(); $('layer').innerHTML = ''; render();
 }
 function openAccount(msg) {
@@ -2843,7 +2843,7 @@ document.addEventListener('click', e => {
       } catch (e) { const t = /Invalid login/i.test(e.message) ? 'E-mail ou mot de passe incorrect (ou e-mail pas encore confirmé).' : /already registered/i.test(e.message) ? 'Cette adresse a déjà un compte : choisis « Se connecter ».' : /fetch|network|Failed/i.test(e.message) ? 'Connexion impossible pour le moment. Ta partie reste sauvegardée sur cet appareil.' : e.message; const m2 = $('acc-msg'); if (m2) m2.textContent = t; } })();
       break; }
     case 'cloud-push': (async () => { const ok = await cloudPush(); openAccount(ok ? 'Partie sauvegardée en ligne (jour ' + (S.day || 0) + ').' : 'Sauvegarde en ligne impossible pour le moment. Ta partie reste sur cet appareil.'); })(); break;
-    case 'cloud-pull': (async () => { try { const r = await cloudPull(); if (!r) { openAccount('Aucune partie en ligne pour l’instant.'); return; } S = withFamily(cloudApply(r.data)); S.w = G.weather(S.day); syncDims(); ui = { sel: -1, mode: null, confirmDel: false, tool: 'select', delPending: -1 }; save(); closeModal(); toast('Partie en ligne reprise (jour ' + (S.day || 0) + ').'); } catch (e) { openAccount('Impossible de reprendre la partie : ' + esc(e.message)); } })(); break;
+    case 'cloud-pull': (async () => { try { const r = await cloudPull(); if (!r) { openAccount('Aucune partie en ligne pour l’instant.'); return; } S = withFamily(cloudApply(r.data)); S.w = G.climate(S, S.day); syncDims(); ui = { sel: -1, mode: null, confirmDel: false, tool: 'select', delPending: -1 }; save(); closeModal(); toast('Partie en ligne reprise (jour ' + (S.day || 0) + ').'); } catch (e) { openAccount('Impossible de reprendre la partie : ' + esc(e.message)); } })(); break;
     case 'cloud-out': cloudSignOut().then(() => openAccount('Tu es déconnecté. Ta partie reste sur cet appareil.')); break;
     case 'amenager': openAmenager(); break;
     case 'expand': if (G.expand(S)) { save(); toast('Terrain agrandi : ' + COLS + ' × ' + ROWS + ' parcelles.'); render(); openAmenager(); } break;

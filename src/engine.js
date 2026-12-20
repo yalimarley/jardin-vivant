@@ -100,31 +100,34 @@ const WOODY_S = ['Arbre', 'Arbuste', 'Grimpante'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 const xr = (day, salt) => mulberry(day * 104729 + salt * 7717 + 13)();
-function extremeOf(day, m, tmin, tmax, rain) {
-  let ev = null, hail = false;
+function extremeOf(day, m, tmin, tmax, rain, hk) {
+  let ev = null, hail = false; hk = hk || 0; const H = 1 + 1.6 * hk; // hk : réchauffement (parties peuples), plus d’épisodes extrêmes
   if (day >= 14) {
-    const blk = Math.floor(day / 9), bm = dateOf(blk * 9).m, dry = bm >= 5 && bm <= 8 && xr(blk, 1) < .4 && day - blk * 9 < 5;
-    let heat = false; for (let k = 0; k < 5; k++) { const d0 = day - k, m0 = dateOf(d0).m; if (d0 >= 14 && m0 >= 5 && m0 <= 7 && xr(d0, 2) < .045 && k < 3 + Math.floor(xr(d0, 3) * 3)) { heat = true; break; } }
+    const blk = Math.floor(day / 9), bm = dateOf(blk * 9).m, dry = (bm >= 5 && bm <= 8 || hk > .5 && (bm === 4 || bm === 9)) && xr(blk, 1) < .4 + .3 * hk && day - blk * 9 < 5 + Math.round(2 * hk);
+    let heat = false; for (let k = 0; k < 5; k++) { const d0 = day - k, m0 = dateOf(d0).m; if (d0 >= 14 && m0 >= 5 && m0 <= 7 && xr(d0, 2) < .045 * H && k < 3 + Math.floor(xr(d0, 3) * 3)) { heat = true; break; } }
     if (heat) { ev = 'canicule'; tmax = r1(Math.max(tmax, 33) + 3 + xr(day, 4) * 4); tmin = r1(Math.max(tmin, 17) + 2); rain = 0; }
     else if (dry) { ev = 'secheresse'; rain = 0; tmax = r1(tmax + 2); }
     if (!ev) {
       if ((m === 3 || m === 4) && xr(day, 5) < .04) { ev = 'gel'; tmin = r1(Math.min(tmin, -2 - xr(day, 6) * 3)); }
       else if ((m === 11 || m === 0 || m === 1) && xr(day, 5) < .05) { ev = 'gel'; tmin = r1(Math.min(tmin, -7 - xr(day, 6) * 5)); }
     }
-    if (!ev && (m >= 8 || m <= 3) && xr(day, 7) < .04) { ev = 'tempete'; rain = r1(rain + 6 + xr(day, 8) * 10); }
+    if (!ev && (m >= 8 || m <= 3) && xr(day, 7) < .04 * H) { ev = 'tempete'; rain = r1(rain + 6 + xr(day, 8) * 10); }
     if (!ev) { let cold = false; for (let k = 0; k < 5; k++) { const d0 = day - k, m0 = dateOf(d0).m; if (d0 >= 14 && (m0 === 11 || m0 === 0 || m0 === 1) && xr(d0, 15) < .045 && k < 3 + Math.floor(xr(d0, 16) * 3)) { cold = true; break; } } if (cold) { ev = 'froid'; tmin = r1(Math.min(tmin, -8 - xr(day, 17) * 5)); tmax = r1(Math.min(tmax, 1 + xr(day, 18) * 2)); } }
     if (!ev && (m === 10 || m === 11 || m === 0 || m === 1 || m === 2) && tmin <= 1 && xr(day, 12) < .08) { ev = 'neige'; tmin = r1(Math.min(tmin, -2 - xr(day, 13) * 3)); tmax = r1(Math.min(tmax, 1.5)); rain = 0; }
-    if (!ev && m >= 3 && m <= 9 && xr(day, 14) < .04) { ev = 'vent'; }
-    if (!ev && m >= 5 && m <= 8 && xr(day, 9) < .05) { ev = 'orage'; rain = r1(rain + 10 + xr(day, 10) * 14); hail = xr(day, 11) < .4; }
+    if (!ev && m >= 3 && m <= 9 && xr(day, 14) < .04 * H) { ev = 'vent'; }
+    if (!ev && m >= 5 && m <= 8 && xr(day, 9) < .05 * H) { ev = 'orage'; rain = r1(rain + 10 + xr(day, 10) * 14); hail = xr(day, 11) < .4; }
   }
   return { tmin, tmax, rain, ev, hail };
 }
-function weather(day) {
+function weather(day, hk) {
   const m = dateOf(day).m, r = mulberry(day * 7919 + 101), b = CLIM[m], sw = (r() - .5) * 7;
   const tmin = r1(b[0] + sw), tmax = r1(b[1] + sw + (r() - .5) * 2);
   const rain = r() < RAINP[m] ? r1(1 + r() * r() * 18) : 0;
-  return extremeOf(day, m, tmin, tmax, rain);
+  return extremeOf(day, m, tmin, tmax, rain, hk);
 }
+/* Réchauffement (nouvelles parties peuples) : les intempéries sont les « méchants » du jeu ; elles s’intensifient au fil des années de jeu (1 an de jeu = 56 jours réels). */
+const warmOf = s => s && s.succV === 2 ? Math.min(1, .35 + Math.max(0, (s.day || 0) - (s.born || 0)) / 168) : 0;
+const climate = (s, day) => weather(day, warmOf(s));
 const GW = COLS >> 1, NR = 5.2;
 const gkOf = i => (((i / COLS) | 0) >> 1) * GW + ((i % COLS) >> 1);
 function gcells(k) { const gx = k % GW, gy = (k / GW) | 0, o = []; for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) { const c = gx * 2 + dx, r = gy * 2 + dy; if (r < ROWS) o.push(r * COLS + c); } return o; }
@@ -641,7 +644,7 @@ function make(P) {
   const GK_DAYS = [5, 18, 45], GK_RATE = [0, 1, 2, 3.5], GK_CAP = 3;
   function ginkgoStage(s) { if (!s.ginkgo) return -1; const a = s.day - s.ginkgo.sown; return a < GK_DAYS[0] ? 0 : a < GK_DAYS[1] ? 1 : a < GK_DAYS[2] ? 2 : 3; }
   function ginkgoGrow(s) { return s.ginkgo ? Math.max(0, Math.min(1, (s.day - s.ginkgo.sown) / GK_DAYS[2])) : 0; }
-  function ginkgoRate(s) { const st = ginkgoStage(s); return st < 0 ? 0 : GK_RATE[st] * (.6 + .8 * succession(s)); }
+  function ginkgoRate(s) { const st = ginkgoStage(s); return st < 0 ? 0 : GK_RATE[st] * (.6 + .8 * succession(s)) * (s.succV === 2 ? .5 : 1); }
   function ginkgoStock(s) { if (!s.ginkgo) return 0; const d = Math.min(GK_CAP, Math.max(0, s.day - s.ginkgo.last)); return Math.floor(d * ginkgoRate(s)); }
   function ginkgoNext(s) { const st = ginkgoStage(s); return st < 0 || st > 2 ? 0 : s.ginkgo.sown + GK_DAYS[st] - s.day; }
   function ginkgoGift(s) { if (!s.yali || s.ginkgoGift) return; s.ginkgoGift = true; s.feves = (s.feves || 0) + 4; s.ginkgoSeed = (s.ginkgoSeed || 0) + 1; log(s, 'good', 'Dans le colis : quelques noyaux de ginkgo (la monnaie de la Communauté) et un noyau fondateur à planter.'); }
@@ -801,7 +804,7 @@ function make(P) {
   function mgInfo(s) { const st = mgState(s), t = mgToday(s); return { today: t, done: st.done, best: s.mgBest, names: MGN, all: MGS }; }
   function pests(s, w, m, ev) {
     const rn = mulberry(s.day * 977 + 13), kinds = [];
-    const w1 = weather(s.day - 1), w2 = weather(s.day - 2), wet = (w.rain || 0) + .6 * (w1.rain || 0) + .35 * (w2.rain || 0), pS = (wet >= 6 ? .5 : wet >= 2.5 ? .34 : wet >= .5 ? .12 : .008) * (s.poulailler ? .85 : 1), pF = (w.rain >= 1 && w.tmax >= 14 && w.tmax <= 28 && m >= 3 && m <= 10) ? .12 : .004;
+    const w1 = climate(s, s.day - 1), w2 = climate(s, s.day - 2), wet = (w.rain || 0) + .6 * (w1.rain || 0) + .35 * (w2.rain || 0), pS = (wet >= 6 ? .5 : wet >= 2.5 ? .34 : wet >= .5 ? .12 : .008) * (s.poulailler ? .85 : 1), pF = (w.rain >= 1 && w.tmax >= 14 && w.tmax <= 28 && m >= 3 && m <= 10) ? .12 : .004;
     s.pestDay = s.pestDay || {};
     if (rn() < pS && w.tmin > 2 && s.day - (s.pestDay.limaces == null ? -99 : s.pestDay.limaces) >= 7) kinds.push('limaces'); if (rn() < pF && s.day - (s.pestDay.fongique == null ? -99 : s.pestDay.fongique) >= 21) kinds.push('fongique');
     kinds.forEach(k => { s.pestDay[k] = s.day; });
@@ -1127,7 +1130,7 @@ function make(P) {
       if ((s.meadow || []).some(c => c && (c.fl == null ? 1 : c.fl) >= .3) && !A.done.bouquet) T.push({ id: 'act-bouquet', prio: 3, icon: 'leaf', label: 'Cueillir un bouquet', sub: 'Pour la table de la maison', act: { type: 'act', id: 'bouquet' } });
       if (!A.done.tisane && ((s.fleurs || 0) > .015 || s.stock.some(it => it.kg > .02 && P[it.pid] && P[it.pid].strate === 'Couvre-sol'))) T.push({ id: 'act-tisane', prio: 3, icon: 'pot', label: 'Préparer une tisane', sub: 'Fleurs et herbes du jardin', act: { type: 'act', id: 'tisane' } });
       { const mst = mgState(s); mgToday(s).forEach(id => { if (mst.done[id] == null) T.push({ id: 'mg-' + id, prio: 2, icon: 'leaf', label: MGN[id], sub: 'Mini-jeu du jour · jusqu’à 8 ginkgos', act: { type: 'mg', id } }); }); }
-      { const wet3 = [0, 1, 2, 3].reduce((a, d) => a + (weather(s.day - d).rain || 0), 0); if (m >= 8 && m <= 10 && wet3 >= 3 && !A.done.champignons && s.forestDay !== s.day) T.push({ id: 'act-champignons', prio: 2, icon: 'basket', label: 'Cueillir des champignons en forêt', sub: 'Automne humide : cèpes, girolles… ne cueille que ceux que tu connais', act: { type: 'act', id: 'champignons' } }); }
+      { const wet3 = [0, 1, 2, 3].reduce((a, d) => a + (climate(s, s.day - d).rain || 0), 0); if (m >= 8 && m <= 10 && wet3 >= 3 && !A.done.champignons && s.forestDay !== s.day) T.push({ id: 'act-champignons', prio: 2, icon: 'basket', label: 'Cueillir des champignons en forêt', sub: 'Automne humide : cèpes, girolles… ne cueille que ceux que tu connais', act: { type: 'act', id: 'champignons' } }); }
       if (s.forestDay !== s.day && !A.done.sauvages && WILDF.some(w => w.m.includes(m))) T.push({ id: 'act-sauvages', prio: 2, icon: 'basket', label: 'Cueillir des plantes sauvages en forêt', sub: 'De saison : ' + WILDF.filter(w => w.m.includes(m)).slice(0, 4).map(w => w.n).join(', ') + '… Ne cueille que ce que tu connais.', act: { type: 'act', id: 'sauvages' } });
       if (m >= 9 || m <= 3) {
         if (!A.done.bois && s.forestDay !== s.day && (s.wood || 0) < 30 && s.grid.some(c => c && !c.treille && WOODY.includes(P[c.pid].strate))) T.push({ id: 'act-bois', prio: 2, icon: 'leaf', label: 'Ramasser le bois mort', sub: '+2 paillage, +3 bûches pour la cheminée', act: { type: 'act', id: 'bois' } });
@@ -1192,7 +1195,7 @@ function make(P) {
     useCalendar(s);
     const ev = []; if (s.pq && s.pq.length) flushPlantQueue(s);
     if (assist) autoWater(s);
-    s.day++; puitsCheck(s); const w = weather(s.day), m = dateOf(s.day).m, tm = (w.tmin + w.tmax) / 2; s.w = w;
+    s.day++; puitsCheck(s); const w = climate(s, s.day), m = dateOf(s.day).m, tm = (w.tmin + w.tmax) / 2; s.w = w;
     growGrass(s); chargeSolar(s); grazeLawn(s, ev);
     s.tank = Math.min(s.tankMax, s.tank + w.rain * 10 * (1 + .3 * (s.cuves || 0)));
     if (s.yali) { const sc = succession(s); s.tankMax = Math.max(s.tankMax, 300 + Math.round(300 * sc)); const sf = (w.ev === 'secheresse' || w.ev === 'canicule') ? .2 : (m >= 5 && m <= 7) ? .45 : 1; s.tank = Math.min(s.tankMax, s.tank + (s.puitsOk ? Math.round((10 + 50 * sc) * sf) : 0)); } // la petite source grossit avec la vie du jardin
@@ -1213,25 +1216,35 @@ function make(P) {
       if (c.stress > 7) { if (c.stress >= 44) c.health -= 3; else c.health = Math.max(1, c.health - 1.2); }
       else if (c.stress === 0) c.health = Math.min(100, c.health + 1.5);
       const ph0 = phase(c).stage;
-      const rs = (w.ev || w.tmin < 3) ? Math.max(-.4, Math.min(.92, resistance(s, i).pct / 100 + fx.r)) : 0;
+      const rs = (w.ev || w.tmin < 3) ? Math.max(-.4, Math.min(s.succV === 2 ? .6 : .92, resistance(s, i).pct / 100 * (s.succV === 2 ? .7 : 1) + fx.r)) : 0;
       const gelEff = p.gel - (gsNear(s, i) ? 9 : neigh(i, s).some(j => s.grid[j] && s.grid[j].furn === 'serre') ? 4 : 0) - rs * 4 - (neigh(i, s).some(j => { const q = s.grid[j]; return q && !q.treille && P[q.pid].strate === 'Arbre' && phase(q).stage !== 'graine' && phase(q).stage !== 'pousse'; }) ? 2 : 0) - (gdw ? (gdw.auto ? 3 : 1.5) : 0) - fx.gel;
       if (w.tmin < gelEff - (gdpk ? 2 : 0) && ph0 !== 'graine' && !gdok) {
         if (p.gel >= -3 && p.kind !== 'vivace') { if (gelEff - w.tmin <= 1.5 && c.health > 45) c.health -= 45; else c.health = 0; } else c.health -= p.gel >= -3 ? 30 : 15;
       }
       if (w.ev && c.g >= 0 && !gdok) {
         let dmg = 0, tallN = neigh(i, s).filter(j => s.grid[j] && !s.grid[j].treille && P[s.grid[j].pid].strate === 'Arbre').length;
-        if (w.ev === 'canicule' && s.succV === 2 && c.water >= 10 && c.water < 40 && !c.mulch && p.strate !== 'Arbre' && !shadeOf(s, i, p)) dmg = 9 * (1 - rs);
+        if (w.ev === 'canicule' && s.succV === 2 && c.water >= 10 && c.water < 40 && !c.mulch && p.strate !== 'Arbre' && !shadeOf(s, i, p)) dmg = 14 * (1 - rs);
         else if (w.ev === 'canicule' && c.water < 10) dmg = (p.strate === 'Arbre' ? 1.5 : 7) * (1 - rs) * (shadeOf(s, i, p) ? .6 : 1);
+        else if (w.ev === 'secheresse' && s.succV === 2 && c.water >= 5 && c.water < 25 && !c.mulch) dmg = (p.strate === 'Arbre' ? 1.5 : 6) * (1 - rs);
         else if (w.ev === 'secheresse' && c.water < 5) dmg = (p.strate === 'Arbre' ? .8 : 3) * (1 - rs);
         else if (w.ev === 'tempete' && (p.strate === 'Arbre' || p.strate === 'Arbuste' || p.strate === 'Grimpante')) { dmg = (p.strate === 'Arbre' ? 10 : p.strate === 'Grimpante' ? 22 : 12) * (1 - rs) * (tallN >= 2 ? .4 : tallN === 1 ? .7 : 1); if (c.supp) dmg *= .6; }
         else if (w.ev === 'neige' && WOODY_S.includes(p.strate)) { dmg = (p.strate === 'Arbre' ? 5 : p.strate === 'Grimpante' ? 14 : 9) * (1 - rs) * (tallN >= 2 ? .5 : tallN === 1 ? .8 : 1) * (c.supp ? .6 : 1) * (neigh(i, s).some(j => s.grid[j] && s.grid[j].furn === 'serre') ? .3 : 1); }
         else if (w.ev === 'vent' && WOODY_S.includes(p.strate)) { dmg = (p.strate === 'Arbre' ? 4 : p.strate === 'Grimpante' ? 12 : 6) * (1 - rs) * (tallN >= 2 ? .4 : tallN === 1 ? .7 : 1) * (c.supp ? .6 : 1); }
         else if (w.ev === 'orage' && w.hail && !neigh(i, s).some(j => s.grid[j] && s.grid[j].furn === 'serre')) { if (p.strate === 'Herbacée' || p.strate === 'Racine' || p.strate === 'Couvre-sol') dmg = 30 * (1 - rs) * (tallN ? .7 : 1); else if (p.strate === 'Arbuste') dmg = 8 * (1 - rs); }
+        if (s.succV === 2 && (w.ev === 'tempete' || w.ev === 'orage' || w.ev === 'vent')) dmg *= 3; // parties peuples : tempêtes et grêle frappent fort
         if (gdpk) dmg *= .6; // parties peuples : la guilde amortit les intempéries sans les annuler
         if (dmg > 0.5) { c.health = Math.max(0, c.health - dmg); wxHit++; }
+        if (s.succV === 2 && !s.grace && c.health > 0) { // parties peuples : les intempéries peuvent emporter une plante ; guilde, tuteur, paillage, ombre et arrosage réduisent le risque
+          const wood = WOODY_S.includes(p.strate), low = !wood, sh = shadeOf(s, i, p), rsp = Math.max(0, rs); let pk = 0;
+          if (w.ev === 'tempete' && wood) pk = .12 * (1 - rsp) * (tallN >= 2 ? .5 : 1) * (gdpk ? .6 : 1) * (c.supp ? .6 : 1) * (c.stage === 'mature' ? .5 : 1);
+          else if (w.ev === 'orage' && w.hail && low) pk = .08 * (1 - rsp) * (tallN ? .6 : 1);
+          else if (w.ev === 'canicule' && low && !c.mulch && c.water < 25 && !sh) pk = .1 * (1 - rsp);
+          else if (w.ev === 'secheresse' && low && !c.mulch && c.water < 12) pk = .05 * (1 - rsp);
+          if (pk > 0 && mulberry(s.day * 7331 + i * 131 + 17)() < pk) { c.health = 0; wxHit++; }
+        }
       }
       if (c.sick) { c.health = Math.max(1, c.health - (c.sick.k === 'limaces' ? 2.2 : 1.6)); if (s.day - c.sick.day >= 8) { c.health = Math.max(1, c.health - 12); c.sick = null; ev.push({ t: 'warn', text: p.name + ' a beaucoup souffert faute de soin.' }); } }
-      if (s.grace && c.health < h0) c.health = h0;
+      if (s.grace && c.health < h0) c.health = s.succV === 2 && w.ev ? Math.max(Math.min(h0, 15), h0 - (h0 - c.health) * .5) : h0; // parties peuples : pendant l’absence, les intempéries affaiblissent (moitié des dégâts) sans tuer
       if (c.health <= 0) { ev.push({ t: 'bad', text: p.name + (w.tmin < gelEff ? ' n’a pas résisté au gel.' : w.ev === 'tempete' ? ' a été brisé par la tempête.' : w.ev === 'neige' ? ' a cassé sous le poids de la neige.' : w.ev === 'vent' ? ' a été arraché par le vent.' : w.ev === 'orage' ? ' a été haché par la grêle.' : w.ev === 'canicule' ? ' n’a pas supporté la canicule.' : ' est mort de soif.') }); s.grid[i] = c.supp ? { treille: true, furn: c.supp } : null; continue; }
       let f = 1;
       if (c.g < p.germ) f = (tm < 5 && p.gel >= -5) ? .3 : 1;
@@ -1394,7 +1407,7 @@ function make(P) {
   function shadeOf(s, i, p) { return p.strate === 'Arbre' || neigh(i, s).some(j => s.grid[j] && !s.grid[j].treille && P[s.grid[j].pid].strate === 'Arbre'); }
   function forecastInfo(s) {
     const isGel = w => w.ev === 'gel' || (w.tmin != null && w.tmin <= .5); let f = null, dd = 1;
-    for (let k = 1; k <= 3; k++) { const g = weather(s.day + k); if (isGel(g)) { f = Object.assign({}, g, { ev: 'gel' }); dd = k; break; } if (g.ev && ['canicule', 'secheresse', 'tempete', 'orage'].includes(g.ev) && !(g.ev === 'orage' && !g.hail && k > 1)) { f = g; dd = k; break; } }
+    for (let k = 1; k <= 3; k++) { const g = climate(s, s.day + k); if (isGel(g)) { f = Object.assign({}, g, { ev: 'gel' }); dd = k; break; } if (g.ev && ['canicule', 'secheresse', 'tempete', 'orage'].includes(g.ev) && !(g.ev === 'orage' && !g.hail && k > 1)) { f = g; dd = k; break; } }
     const mo = dateOf(s.day).m;
     if (!f) { if (s.tank < s.tankMax * .25 && mo >= 5 && mo <= 9 && s.grid.some(c => c && !c.treille)) return { kind: 'secheresse', title: 'Réserve d’eau basse (' + Math.round(s.tank) + ' L)', tip: 'Pose du paillage : il garde l’humidité. Chaque cuve de récupération ajoute 150 L.', hail: false, days: 0 }; return null; }
     const ex = { gel: ['Gel annoncé cette nuit', 'Les guildes établies résistent. Protège tes jeunes plantes : paillage, serre ou grand arbre voisin.'], canicule: ['Canicule annoncée', 'Arrose avant la chaleur, pose du paillage : les plantes à l’ombre des arbres souffrent moins.'], secheresse: ['Période sèche annoncée', 'Garde de l’eau en cuve, pose des oyas et du paillage.'], tempete: ['Tempête annoncée', 'Arbres, arbustes et grimpantes sont exposés. Un grand arbre voisin coupe le vent.'], orage: ['Orage annoncé', f.hail ? 'Risque de grêle : pose un voile sur les cultures tendres.' : 'La cuve va se remplir.'] };
@@ -1869,7 +1882,7 @@ function make(P) {
     let di = s.day % DAILY.length; for (let t = 0; t < DAILY.length && !feas(DAILY[di]) && !(dcd[DAILY[di].k] > 0); t++) di = (di + 1) % DAILY.length;
     const d = DAILY[di], okD = feas(d) || dcd[d.k] > 0, dc = s.gq.dc.day === s.day ? (s.gq.dc[d.k] || 0) : 0, did = 'j' + s.day;
     if (okD && (s.day % 3 === 0 || dc > 0) || s.gq.claimed[did]) out.push({ id: did, t: d.t, say: d.say, have: Math.min(d.need, dc), need: d.need, done: dc >= d.need, claimed: !!s.gq.claimed[did], rw: d.rw, label: rwLabel(d.rw), daily: true });
-    out.forEach(q => { q.fv = q.daily ? 3 : Math.max(5, Math.round(5 + ((q.rw && q.rw.boost) || 0) * .5)); q.label = (q.label ? q.label + ' + ' : '') + q.fv + ' ginkgos'; });
+    out.forEach(q => { q.fv = q.daily ? (s.succV === 2 ? 2 : 3) : Math.max(s.succV === 2 ? 3 : 5, Math.round((s.succV === 2 ? 3 : 5) + ((q.rw && q.rw.boost) || 0) * (s.succV === 2 ? .3 : .5))); q.label = (q.label ? q.label + ' + ' : '') + q.fv + ' ginkgos'; });
     return out;
   }
   function claimQuest(s, id) {
@@ -1941,7 +1954,7 @@ function make(P) {
       s.spots.push({ id: (s.sid = (s.sid || 0) + 1), t: 'guild', n: want, x: ((idx % 4) - 1.5) * 5.2, z: (((idx / 4) | 0) - 1) * 5.2, a: 0, cells: cs }); });
   }
   return { GRAZ, CHEESE, milkInfo, makeCheese, releaseCoop, MACRO, macroPer100, macroGroup, macroStats, balanceOf, spotCands, TF, tfOptions, tfSlots, startJob, jobsReady, collectJobs, useCellar, OUTFIT, dailySeeds, scores, faunaShield, FAUNA, setRhythm(b) { RHYTHM = !!b; }, targetDays, discsOf, spotFx, cleanFurnSpots, adoptLegacy, addSpot, removeSpot, spotOf, cellPos, slotsOf, spotRadius, gkOf, gcells, GW, setGuild(s, k, x, z) { s.free = true; (s.gpos = s.gpos || {})[k] = [x, z]; }, guildEmpty(s, k) { return gcells(k).every(j => !s.grid[j]) && !(s.pq || []).some(q => gkOf(q.i) === k); }, XPM, gainXp, levelOf, xpNeed, xpInfo, skillState, skillUp, advList, advUp, advState, hasAdv, ADV, queuePlant, cancelPlant, finishPlant, flushPlantQueue, plantSpeed, forecastInfo, buildPoulailler, buildGrazer, henInfo, compostInfo, SKILLS, RECIPES, skillLevel, skillList, boutureCheck, bouturer, cutsOf, cutsReady, SEM_MAX, semsOf, semsReady, semisCheck, semer, collectSem, collectSems, collectCut, collectCuts, CUT_DAYS, CUT_MAX, craft, greffeCheck, greffer, takeNotes, SHOP, RECYCLE, shopInfo, shopBuy, shoot, mgToday, mgFinish, mgInfo, quiz, quizInfo, quizResult, pochetteInfo, pochetteBuy, recycleCards, recycleDoubles, recycleValue, hamacOk, useOrtie, usePrele, placeNichoir, useOya, useMycor, useCuve, buildAtelier, installSechoir, useSavoir, preserve, guildPlan, hasGS, isExo, MAT_UNLOCK, guildOf, moveCheck, movePlant, guilds, guildAt, quests, claimQuest, guildeon, P, byName, COLS, ROWS, NCELL, MONTHS, newGame, demo, nextDay, skip, plant, placeTreille, mulch, compost, remove, waterCells, harvest, mow, openBooster, cook, learn, tips,
-    hasAtelier: hasAtel, BOOSTER_SIZE, sendInfo, sendParcel, sendPick, SEND_MIN, SEND_MAX, SEND_GAP, livreUpdate, laboNotes, laboRecord, livreClaim, LIVRE_PALIERS, INDIRA, ZURI, YUNA, questPeuple, TRIBE_INTRO, ginkgoStage, ginkgoGrow, ginkgoRate, ginkgoStock, ginkgoNext, sowGinkgo, harvestGinkgo, puitsState, puitsCheck, puitsStart, litterLeft, takeLitter, takeAllLitter, recycleLitter, treeSown, treeGrowth, treeGrown, sowTrogne, seedNoyau, LITTER_N, chainCur, chapterOf, semReady, succession, revolution, CHAPTERS, sowSeed, seedKind, germDays, addSeed, seedsTotal, semMax, blockOf, cellTall, blockTall, mowBlock, harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, grassOf, grassStage, grassRate, MOWT, MOW_USE, SOLAR_COST, activeMowTool, buySolar, mowToolsOf, buyMowTool, setMowTool, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, famCount, parcelArrive, parcelOpen, PARCEL_MSGS, TRADS, INDIRA, TRAD_KEYS, communities, learnTrad, chooseCommunity, TRAD_GIFT, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, useCalendar, weather, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
+    hasAtelier: hasAtel, BOOSTER_SIZE, sendInfo, sendParcel, sendPick, SEND_MIN, SEND_MAX, SEND_GAP, livreUpdate, laboNotes, laboRecord, livreClaim, LIVRE_PALIERS, INDIRA, ZURI, YUNA, questPeuple, TRIBE_INTRO, ginkgoStage, ginkgoGrow, ginkgoRate, ginkgoStock, ginkgoNext, sowGinkgo, harvestGinkgo, puitsState, puitsCheck, puitsStart, litterLeft, takeLitter, takeAllLitter, recycleLitter, treeSown, treeGrowth, treeGrown, sowTrogne, seedNoyau, LITTER_N, chainCur, chapterOf, semReady, succession, revolution, CHAPTERS, sowSeed, seedKind, germDays, addSeed, seedsTotal, semMax, blockOf, cellTall, blockTall, mowBlock, harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, grassOf, grassStage, grassRate, MOWT, MOW_USE, SOLAR_COST, activeMowTool, buySolar, mowToolsOf, buyMowTool, setMowTool, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, famCount, parcelArrive, parcelOpen, PARCEL_MSGS, TRADS, INDIRA, TRAD_KEYS, communities, learnTrad, chooseCommunity, TRAD_GIFT, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, useCalendar, weather, climate, warmOf, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
 }
 const api = { make, MONTHS, COLS, ROWS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;

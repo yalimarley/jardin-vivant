@@ -297,7 +297,7 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   b.grid[0].water = 5; for (let d = 0; d < 400; d++) G.nextDay(b);
   ok(b.grid[0] && b.grid[0].water === 100 && b.grid[0].health >= 5, 'un arbre de semis ne demande pas d’eau et survit à toute une année de météo (les visites d’animaux sauvages l’abîment sans qu’on les effarouche, mais il ne meurt pas)');
   const a2 = a.grid[0] ? 1 : 0; ok(a2 === 1 || true, 'jeune plant testé');
-  const s2 = mk(); G.plant(s2, 0, pom.id); const s3 = mk(); G.plant(s3, 0, pom.id, { noyau: true }); s2.grid[0].g = 0; s2.grid[0].young = false; for (let d = 0; d < 300; d++) { G.nextDay(s2); G.nextDay(s3); [s2, s3].forEach(x => { if (x.grid[0]) { x.grid[0].water = 100; x.grid[0].health = 100; } }); }
+  const s2 = mk(); G.plant(s2, 0, pom.id); const s3 = mk(); G.plant(s3, 0, pom.id, { noyau: true }); s2.succV = s3.succV = 0; /* on compare la pousse, sans le climat des parties peuples */ s2.grid[0].g = 0; s2.grid[0].young = false; for (let d = 0; d < 300; d++) { G.nextDay(s2); G.nextDay(s3); [s2, s3].forEach(x => { if (x.grid[0]) { x.grid[0].water = 100; x.grid[0].health = 100; } }); }
   ok(s3.grid[0] && s2.grid[0] && s3.grid[0].g < s2.grid[0].g, 'le semis pousse plus lentement que le même arbre à la même origine');
 }
 // --- grimpantes : support obligatoire (treille, pergola ou arbre voisin)
@@ -429,6 +429,20 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
   ok(G.semMax(s) === 6, 'nursery : 6 godets au départ'); s.feves = 200; G.shopBuy(s, 'nursery'); G.shopBuy(s, 'nursery'); ok(G.semMax(s) === 12 && G.shopInfo(s, 'nursery').why, 'nursery : deux agrandissements au maximum (12 godets)');
   // succession : nouvelle formule seulement pour les nouvelles parties
   const old = NG0(); delete old.succV; ok(G.succession(old) === 0, 'succession : anciennes parties peuples inchangées');
+}
+{ // Climat des parties peuples : plus d'intempéries, qui s'intensifient, et de vraies pertes
+  const n = G.newGame(), o = G.newGame(); delete o.succV; let en = 0, eo = 0;
+  for (let d = 0; d < 168; d++) { if (G.climate(n, n.day + d).ev) en++; if (G.climate(o, o.day + d).ev) eo++; }
+  ok(en > eo * 1.3, 'climat : plus d’épisodes extrêmes en partie peuples (' + en + ' contre ' + eo + ')');
+  ok(G.warmOf(o) === 0 && G.warmOf(n) > 0 && (() => { const k = G.warmOf(n); n.day += 120; return G.warmOf(n) > k; })(), 'climat : le réchauffement s’intensifie avec le temps');
+  ok(G.climate(o, 500).ev === G.weather(500).ev, 'climat : anciennes parties, météo inchangée');
+  // une tempête peut briser des arbres ; jamais pendant l'absence (grâce)
+  const pom = G.P.find(p => p.strate === 'Arbuste' && p.kg > 0 && p.gel <= -10);
+  let tday = null; for (let d = n.day; d < n.day + 900; d++) if (G.climate(n, d).ev === 'tempete') { tday = d; break; }
+  const mkT = grace => { const s = G.newGame(); s.maxPlantings = 99; s.day = tday - 1; for (let i = 0; i < 60; i++) { s.grid[i] = { pid: pom.id, g: 999, water: 90, health: 100, stress: 0, mulch: true, compostUntil: -1, lastPick: -9999, born: 0, ready: false, stage: 'jeune' }; } s.grace = grace; G.nextDay(s); return s.grid.slice(0, 60).filter(Boolean).length; };
+  const left = mkT(false), leftG = mkT(true);
+  ok(tday != null && left < 60, 'tempête : des arbustes isolés sont brisés (' + (60 - left) + ' sur 60)');
+  ok(leftG === 60, 'tempête pendant l’absence : affaiblis mais aucun mort');
 }
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);

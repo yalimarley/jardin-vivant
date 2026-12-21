@@ -4,6 +4,19 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-21 (Semis plus rapides, Maison des Mycéliens, serre, feuilles mortes) — Claude — branche `gestes-relieur`
+
+**Demandes de Yali** : la levée des semis est trop lente (« lève dans 1 jour, 8 jours ») ; la Maison des Mycéliens est superposée à l'ancienne maison ; un sol en trop gêne autour de la serre des Gardiens ; ramasser des feuilles mortes sous les arbres de la vallée pour les Mycéliens (paillage), dans une mission ; plus largement, Yali fait des gestes qui permettent aux peuples de travailler.
+**Fait** :
+- Semis (mode peuples) : la levée en godet se compte en minutes réelles (1 à 3 min ; les 3 premiers semis en 1 min) au lieu de jours réels. Les godets en cours dans les parties existantes lèvent en une minute (`fixSave`).
+- Maison des Mycéliens : l'ancienne maison ne s'ajoute plus par-dessus la nouvelle quand le modèle est déjà chargé (rappel immédiat de `batLoad`).
+- Serre des Gardiens : plus de dalle ronde de l'ancien jeu en mode peuples ; on voit le sol du modèle de la serre.
+- Feuilles mortes : toucher un grand arbre de la vallée → le Relieur y marche, ramasse une brassée (geste de cueillette) ; un arbre se regarnit en 8 minutes. À la Maison des Mycéliens, bouton « Donner ta brassée de feuilles » en haut de la fiche : 2 paillage par brassée (`leafTake`, `leafGive`, `s.feuilles`, `s.leafT`).
+- Mission `feuilles1` au début du chapitre III (Mycéliens) : apporter 3 brassées ; demande de saison des Mycéliens (automne-hiver) : 4 brassées. Parties existantes : `feuilles1` comptée faite si `paille1` l'est déjà.
+**Vérifié** : build, tests du moteur (3 nouveaux), téléphone 390×844 : marche jusqu'à l'arbre (40 s en test lent), brassée comptée, don aux Mycéliens (+2 paillage), aucune erreur ; captures avant/après de la Maison et de la serre.
+**Reste à faire (proposé à Yali)** : les autres gestes du Relieur (faucher, observer et rendre compte aux Veilleurs, ramasser des graines, aller chercher ce qu'il faut pour planter).
+**Non publié.**
+
 ## 2026-12-20 (Amaru et Elias rejoignent Ren) — Claude — branche `ren-semeur`
 
 **Fait** : Amaru (Mycéliens n°2, près d'Indira) et Elias (Veilleurs n°2, près de Yuna), fichiers fournis par Yali, riggés et animés avec Tripo comme Ren (8 animations), `src/chars/hab_amaru.glb` et `hab_elias.glb`.

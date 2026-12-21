@@ -605,8 +605,10 @@ function house() {
   if (Y) { /* refuge provisoire des Mycéliens : la maison existante, semi-enterrée sous un talus */
     const gr = L(0x6f9d4f), dome = (rx, ry, rz, x, y, z) => { const m = mesh(new T.SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), gr, x, y, z); m.scale.set(rx, ry, rz); return m; };
     h.add(dome(4.6, 2.3, 3.4, 0, -1.2, -1.5), dome(2.2, 1.7, 2.2, -3.4, -1.1, .2), dome(2.2, 1.7, 2.2, 3.4, -1.1, .2));
-    batLoad('hobb', BATD.hobb[0], BATD.hobb[1], w => { h.children.slice().forEach(c => h.remove(c)); h.add(w.clone()); });
-    try { const m = dcMesh('maison', dcHouseMat); m.position.y = -1.05; h.add(m); return h; } catch (e) { }
+    let done = false; /* la nouvelle maison remplace l’ancienne, même quand elle est déjà chargée (rappel immédiat) */
+    try { const m = dcMesh('maison', dcHouseMat); m.position.y = -1.05; h.add(m); } catch (e) { }
+    batLoad('hobb', BATD.hobb[0], BATD.hobb[1], w => { if (done) return; done = true; h.children.slice().forEach(c => h.remove(c)); h.add(w.clone()); });
+    return h;
   }
   try { const m = dcMesh('maison', dcHouseMat); h.add(m); return h; } catch (e) { }
   h.add(mesh(geo.box(4.2, 2.4, 3.4), mat.wall, 0, 1.2, 0));
@@ -1732,7 +1734,7 @@ function buildFarTrees() {
     if (forestMask(x, z) > .003 || nearGate(x, z)) continue;
     const A2 = triGeo(nm, 'hi'), g = new T.Group(), sz = 6.5 + hr() * 3.5, con = nm === 'sapin' || nm === 'cypres'; g.position.set(x, hAt(x, z) - .05, z); g.rotation.y = hr() * 6.28; g.scale.setScalar(sz);
     if (A2.trunk) g.add(new T.Mesh(A2.trunk, new T.MeshLambertMaterial({ vertexColors: true })));
-    const lf = new T.Mesh(A2.leaf, new T.MeshLambertMaterial({ vertexColors: true })); g.add(lf); gTerr.add(g); SC.hero.push({ g, lf, con, v: Math.floor(hr() * 4) });
+    const lf = new T.Mesh(A2.leaf, new T.MeshLambertMaterial({ vertexColors: true })); g.add(lf); g.userData.pick = { t: 'deco', k: 'leaf', i }; gTerr.add(g); SC.hero.push({ g, lf, con, v: Math.floor(hr() * 4), i, x, z, sz });
   }
   heroSeason();
 }
@@ -1983,6 +1985,7 @@ function tap(cx, cy) {
   else if (pk.t === 'deco' && pk.k === 'yuna') talkTo('yuna', () => A.openYuna());
   else if (pk.t === 'deco' && pk.k === 'mei') talkTo('mei', () => A.openMei && A.openMei());
   else if (pk.t === 'deco' && pk.k === 'hab') talkHab(pk.h);
+  else if (pk.t === 'deco' && pk.k === 'leaf') { if (A.S().yali) leafGo(pk.i); else heroGround(); }
   else if (pk.t === 'wild') A.scare(pk.i);
   else if (pk.t === 'deco') fire(svg.querySelector('[data-' + pk.k + ']'));
 }
@@ -2418,7 +2421,7 @@ function syncDecor(S, sk) {
   add(house(), hq[0], hq[1], .5, { t: 'deco', k: 'house' }); deco.chim = new T.Vector3(hq[0] - .3, hAt(hq[0], hq[1]) + 4.9, hq[1] - .8);
   if ((S.wood || 0) >= 3) { const bw = dcMesh('buches', dcSolidMat); bw.scale.setScalar(.8 + Math.min(.9, (S.wood || 0) / 30)); const bg = new T.Group(); bg.add(bw); add(bg, hp[0] + 3.4, hp[1] + 1.6, .2); }
   /* espace de travail des jardiniers : serre et atelier collés, à l’écart de la maison */
-  { const wp = workXZ(), H = hab(), pad = mesh(new T.CylinderGeometry(1, 1.02, .1, 40), L(S.yali ? 0xa89a6e : 0xb9ad8f), 0, .05, 0); pad.scale.set((H[1] - H[0]) / 2, 1, (H[3] - H[2]) / 2); const pg = new T.Group(); pg.add(pad); add(pg, (H[0] + H[1]) / 2, (H[2] + H[3]) / 2, 0);
+  { const wp = workXZ(), H = hab(), pad = mesh(new T.CylinderGeometry(1, 1.02, .1, 40), L(S.yali ? 0xa89a6e : 0xb9ad8f), 0, .05, 0); pad.scale.set((H[1] - H[0]) / 2, 1, (H[3] - H[2]) / 2); if (!S.yali) { const pg = new T.Group(); pg.add(pad); add(pg, (H[0] + H[1]) / 2, (H[2] + H[3]) / 2, 0); } /* mode peuples : pas de dalle, le sol reste uniforme autour de la serre */
     const sj = serreJ(); sj.scale.setScalar(1.22); if (S.yali) batLoad('sgar', BATD.sgar[0], BATD.sgar[1], w => { sj.children.slice().forEach(c => sj.remove(c)); sj.scale.setScalar(1); sj.add(w.clone()); }); add(sj, wp[0] - 1.2, wp[1] - 1.5, .6, { t: 'deco', k: 'serre' }); deco.serre = [wp[0] - 1.2, wp[1] - 1.5]; }
   const bp = ypos(4, 0, 1.4) || [-HW - 3, -HH + 3], lvl = S.tank / S.tankMax; add(barrel(lvl), bp[0], bp[1]);
   for (let k = 0; k < Math.max(0, S.cuves || 0) && k < 3; k++) add(barrel(lvl), bp[0] + 1.1 * (k + 1), bp[1] + .3 * (k % 2 ? -1 : 1));
@@ -2857,6 +2860,17 @@ function talkHab(k) {
   if (!p || !A.S().yali || !heroGo(p[0], p[1], 1.7, () => { if (o) o.greet = 3; setTimeout(open, 350); })) { if (o) o.greet = 3; open(); }
 }
 V.talkHab = talkHab;
+/* feuilles mortes : le Relieur marche jusqu'au grand arbre, ramasse une brassée (geste de cueillette), puis le jeu la compte */
+function leafGo(i) {
+  const tr = (SC.hero || []).find(o => o.i === i); if (!tr || !A.leafTake) return;
+  if (A.leafReady && !A.leafReady(i)) { A.leafTake(i); return; }
+  const gp = gardener && gardener.position; if (!gp) return;
+  const near = Math.max(1.6, tr.sz * .32), dx = tr.x - gp.x, dz = tr.z - gp.z, d = Math.hypot(dx, dz) || 1, tx = gp.x + dx / d * Math.max(0, d - near), tz = gp.z + dz / d * Math.max(0, d - near);
+  if (!heroGo(tr.x, tr.z, near, null)) { A.toast && A.toast('Le Relieur est occupé : réessaie dans un instant.'); return; }
+  const sc = gardener.userData.sc; sc.spd = d > 14 ? 2.8 : 1.6;
+  sc.wps = [{ x: tx, z: tz, face: [tr.x, tr.z], act: 'harvest', hold: 2.4, cb: () => A.leafTake(i) }, { x: tx, z: tz, face: [tr.x, tr.z], hold: 1e9 }]; sc.i = 0;
+}
+V.leafGo = leafGo; V.leafTrees = () => (SC.hero || []).map(o => [o.i, +o.x.toFixed(1), +o.z.toFixed(1)]);
 V.heroGo = (x, z) => heroGo(x, z, 0); V.talkTo = talkTo; V.heroState = () => { const u = gardener && gardener.userData; return u && u.sc ? { free: !!u.sc.free, i: u.sc.i, tx: u.sc.tx, tz: u.sc.tz } : null; };
 V.spos = () => sheep.map(o => [o.m.position.x, o.m.position.z, o.m.userData.sk ? o.m.userData.sk.cur : null]);
 V.gk = () => deco.ginkgo || null; V.gkSpot = () => deco.gkSpot || null; V.indiraPos = () => deco.indira || null; V.zuriPos = () => deco.zuri || null; V.yunaPos = () => deco.yuna || null; V.meiPos = () => deco.mei || null; V.dpos = () => dogM ? [dogM.position.x, dogM.position.z, dogM.visible] : null; V.fieldBusy = () => fieldBusy; V.wpos = () => wilds[0] && wilds[0].g.visible ? [wilds[0].g.position.x, wilds[0].g.position.z, wilds[0].st, +wilds[0].g.userData.v.toFixed(2), wilds[0].g.userData.sk && wilds[0].g.userData.sk.cur] : null; V.solarPos = () => solarO && solarO.visible ? [solarO.position.x, solarO.position.z] : null; V.dbg = () => gardener ? [!!gardener.userData.sc, gardener.userData.scyT, gardener.userData.scy && gardener.userData.scy.visible, gardener.visible, fieldBusy] : null; V.chimPos = () => deco.chim ? [deco.chim.x, deco.chim.z] : null; V.gpos = () => gardener ? [gardener.position.x, gardener.position.z] : null; V.gy = () => [gY.st, gardener === gY.g, gY.g ? gY.g.userData.cur : null, gardener ? gardener.position.x : 0, gardener ? gardener.position.z : 0]; V.cam = cam;

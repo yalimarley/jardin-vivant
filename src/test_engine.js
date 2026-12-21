@@ -486,6 +486,8 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
   const g = NGR(); G.chooseCommunity(g, 'X', 'gardiens'); const id = G.mgToday(g)[0], f0 = g.feves; G.mgFinish(g, id, 3);
   ok(g.feves === f0, 'ginkgos : les mini-jeux ne rapportent rien en mode peuples');
   ok(!G.buildTasks(g).tasks.some(t => /^mg-/.test(t.id)), 'ginkgos : pas de tâche mini-jeu en mode peuples');
+  { const y = NG0(); y.yali = true; const pa = y.mats.paillage || 0; ok(G.leafTake(y, 3) === 1 && y.feuilles === 1 && !G.leafReady(y, 3) && G.leafTake(y, 3) === 0 && G.leafTake(y, 4) === 1, 'feuilles : une brassée par grand arbre, puis l’arbre se regarnit'); ok(G.leafGive(y) === 4 && y.feuilles === 0 && y.mats.paillage === pa + 4 && y.gq.cnt.feuillesD === 2, 'feuilles : les Mycéliens en font du paillage (2 par brassée)');
+    const z = NG0(); z.yali = true; z.sems = [{ pid: 1, n: 1, day: z.day, ready: z.day + 2, rt: 0 }]; G.fixSave(z); ok(z.sems[0].rt > Date.now() && z.sems[0].rt <= Date.now() + 60000, 'semis : en mode peuples, les godets en cours lèvent en une minute'); }
   const o = NG0(); o.yali = false; const f1 = o.feves || 0; G.mgFinish(o, G.mgToday(o)[0], 3); ok((o.feves || 0) > f1, 'ginkgos : les anciennes parties hors peuples gardent les mini-jeux');
 }
 

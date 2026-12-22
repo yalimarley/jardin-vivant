@@ -123,8 +123,22 @@ async function gardenPush() {
   try { await cloudFetch('/rest/v1/jv_gardens?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: { user_id: CLOUD.sess.uid, pseudo: S.pub.pseudo, is_public: !!S.pub.on, bio: sc.bio, rec: sc.rec, esth: sc.esth, game_day: S.day || 0, plants: pl, snapshot: snap } }); S.pub.last = Date.now(); return true; }
   catch (e) { S.pub.err = e.message || 'erreur'; return false; }
 }
-function cloudDirty() { if (!CLOUD.sess) return; clearTimeout(CLOUD.timer); CLOUD.timer = setTimeout(cloudPush, 20000); }
+function cloudDirty() { cloudChip(); if (!CLOUD.sess || CLOUD.timer) return; CLOUD.timer = setTimeout(async () => { CLOUD.timer = null; const ok = await cloudPush(); if (!ok && CLOUD.sess) { CLOUD.status = 'err'; cloudChip(); CLOUD.timer = setTimeout(() => { CLOUD.timer = null; cloudDirty(); }, 30000); } else cloudChip(); }, 20000); }
+/* témoin de sauvegarde : toujours visible, touche pour ouvrir le compte */
+function cloudChip() {
+  let el = document.getElementById('cloudchip');
+  if (!el) { el = document.createElement('button'); el.id = 'cloudchip'; el.type = 'button'; el.setAttribute('data-act', 'compte'); document.body.appendChild(el); }
+  const t = CLOUD.last ? new Date(CLOUD.last).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+  let txt, cl;
+  if (!CLOUD.sess) { txt = '⚠ Non sauvegardé en ligne'; cl = 'warn'; }
+  else if (CLOUD.status === 'err') { txt = '⚠ Échec de sauvegarde · nouvel essai'; cl = 'warn'; }
+  else if (CLOUD.last) { txt = '☁ Sauvegardé à ' + t; cl = 'ok'; }
+  else { txt = '☁ Connecté'; cl = 'ok'; }
+  if (el.textContent !== txt) el.textContent = txt; el.className = cl;
+}
 window.addEventListener('pagehide', () => { try { flushTasks(); save(); } catch (e) {} if (CLOUD.sess && CLOUD.timer) cloudPush(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && CLOUD.sess && !VIS) { try { flushTasks(); save(); } catch (e) {} clearTimeout(CLOUD.timer); CLOUD.timer = null; cloudPush().then(cloudChip); } });
+setInterval(cloudChip, 30000); setTimeout(cloudChip, 1500);
 
 /* ---------- icônes ---------- */
 const IC = {
@@ -2341,7 +2355,7 @@ async function accountAfterLogin() {
 }
 function openMenu() {
   const b = (act, icn, l) => '<button type="button" class="btn" data-act="' + act + '">' + (icn ? ico(icn) : '') + l + '</button>';
-  modal('Menu', '<div class="menu" style="gap:10px">' + b('herbier', 'leaf', 'Herbier') + b('journal', 'book', 'Carnet') + b('album', 'leaf', 'Album de la faune') + (isY() ? '' : b('mglist', 'leaf', 'Mini-jeux')) + (LIVE ? '' : b('time', 'clock', 'Temps')) + b('famille', 'leaf', isY() ? 'Peuples' : 'Famille') + b('compte', 'leaf', CLOUD.sess ? 'Mon compte' : 'Compte en ligne') + '</div><h3 style="margin:16px 0 6px">État du jardin</h3><div class="gauges" style="flex-wrap:wrap">' + $('gauges').innerHTML + '</div><div class="sep" style="height:1px;background:var(--line);margin:16px 0"></div><div class="menu" style="gap:10px">' + b('tuto-restart', '', 'Revoir le tutoriel') + b('gardens', '', 'Mes jardins') + '</div>');
+  modal('Menu', '<div class="menu" style="gap:10px">' + b('herbier', 'leaf', 'Herbier') + b('journal', 'book', 'Carnet') + b('album', 'leaf', 'Album de la faune') + (isY() ? '' : b('mglist', 'leaf', 'Mini-jeux')) + (LIVE ? '' : b('time', 'clock', 'Temps')) + b('famille', 'leaf', isY() ? 'Peuples' : 'Famille') + b('compte', 'leaf', CLOUD.sess ? 'Mon compte' : 'Compte en ligne') + '</div><h3 style="margin:16px 0 6px">État du jardin</h3><div class="gauges" style="flex-wrap:wrap">' + $('gauges').innerHTML + '</div><div class="sep" style="height:1px;background:var(--line);margin:16px 0"></div><div class="menu" style="gap:10px">' + b('tuto-restart', '', 'Revoir le tutoriel') + b('g-reset', '', 'Nouvelle partie') + '</div>');
 }
 function applyHud() {
   const tl = document.querySelector('.tools'); if (tl) { tl.classList.toggle('shut', !ui.toolsOpen); tl.classList.toggle('act', !!ui.tool && ui.tool !== 'select'); }
@@ -2983,7 +2997,7 @@ document.addEventListener('click', e => {
     case 'g-new': { const i = +a.dataset.i; if (gRaw(i) || i === gActive()) { openGardens('Cet emplacement est déjà utilisé.'); break; } gardenEnter(G.newGame(), i, true); toast('Nouveau jardin ' + (i + 1) + '.'); gardenerMaybeCreate(); break; }
     case 'g-del': { const i = +a.dataset.i; modal('Supprimer le jardin ' + (i + 1) + ' ?', '<p class="note-p">Ce jardin sera effacé de cet appareil et de ton compte à la prochaine sauvegarde. <b>C’est définitif.</b></p><div class="menu" style="gap:10px"><button type="button" class="btn warn" data-act="g-del-ok" data-i="' + i + '">Oui, supprimer</button><button type="button" class="btn primary" data-act="gardens">Non, garder</button></div>'); break; }
     case 'g-del-ok': { const i = +a.dataset.i; if (i !== gActive()) { try { localStorage.removeItem(slotKey(i)); } catch (e) {} cloudDirty(); } openGardens('Jardin ' + (i + 1) + ' supprimé.'); break; }
-    case 'g-reset': modal('Recommencer ce jardin ?', '<p class="note-p">Le jardin en cours sera remplacé par un jardin vide. <b>C’est définitif.</b></p><div class="menu" style="gap:10px"><button type="button" class="btn warn" data-act="newgame">Oui, recommencer</button><button type="button" class="btn primary" data-act="gardens">Non, annuler</button></div>'); break;
+    case 'g-reset': modal('Commencer une nouvelle partie ?', '<p class="note-p">Ta partie actuelle sera remplacée par une partie toute neuve, ici et dans ton compte en ligne. <b>C’est définitif.</b></p><div class="menu" style="gap:10px"><button type="button" class="btn warn" data-act="newgame">Oui, recommencer</button><button type="button" class="btn primary" data-act="gardens">Non, annuler</button></div>'); break;
     case 'newgame': S = G.newGame(); catchUp(); ui = { sel: -1, mode: null, confirmDel: false, tool: 'select', delPending: -1 }; $('layer').innerHTML = ''; render(); toast('Nouvelle partie.'); introMaybe(); gardenerMaybeCreate(); break;
   }
 });

@@ -515,3 +515,10 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Action « Mettre au frigo » dans la liste des graines, section « Le frigo (stratification) » avec explication, puis « Semer (prête) ». Nouvelle demande de saison des Gardiens : « Mets 2 graines au frigo ».
 - Les parties existantes ne sont pas migrées : `s.frigo` se crée à la demande. Les graines déjà possédées passent simplement par le frigo.
 - Tests moteur ajoutés. Attention : la page construite pèse ~48 Mio (limite de publication connue : 32 Mio).
+
+## v229 — Une seule partie et sauvegarde visible (branche une-partie-sauvegarde)
+- Le menu n'offre plus « Mes jardins » (3 emplacements) mais « Nouvelle partie » (confirmation, remplace la partie ici et dans le compte). Le code des emplacements reste pour ne rien perdre des anciennes sauvegardes.
+- Sauvegarde cloud : le minuteur de 20 s n'est plus repoussé à chaque action (il pouvait ne jamais partir), nouvel essai après 30 s en cas d'échec, envoi aussi quand l'onglet passe en arrière-plan.
+- Témoin permanent en bas à gauche : « ☁ Sauvegardé à HH:MM », « ⚠ Non sauvegardé en ligne » (touche = ouvrir le compte), « ⚠ Échec de sauvegarde ».
+- Connexion obligatoire non imposée : l'adresse games.jflab.earth doit d'abord être autorisée dans Supabase (Redirect URLs).
+- Test avec faux serveur : envoi à 20 s, échec simulé détecté, reprise automatique.

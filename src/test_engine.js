@@ -374,6 +374,25 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   ok(!G.semReady(y, c), 'germination : pas prêt tout de suite'); c.rt = Date.now() - 1; ok(G.semReady(y, c), 'germination : prêt après la minute');
   const o = G.newGame(); o.nurs = true; o.yali = false; G.addSeed(o, 1, 5); const o2 = G.sowSeed(o, +Object.keys(o.seeds)[0]); ok(!o2.ok || !o.sems[o.sems.length - 1].rt, 'germination : anciennes parties inchangées');
 }
+{ // Frigo de stratification et durées de levée
+  const y = NG0(); const P = G.PLANTS || null;
+  const all = Object.keys(G.P || {}).length;
+  const tree = G.P ? Object.values(G.P).find(p => p.strate === 'Arbre' && G.needsStrat(p)) : null, herb = G.P ? Object.values(G.P).find(p => p.strate === 'Herbacée' && p.kind !== 'annuelle' && !G.needsStrat(p)) : null;
+  ok(tree && herb, 'frigo : on trouve un arbre à stratifier et une herbacée');
+  ok(!G.needsStrat(herb), 'frigo : une herbacée n’en a pas besoin');
+  G.addSeed(y, tree.id, 4); G.addSeed(y, herb.id, 4);
+  y.gq.cnt.sem = 0; ok(G.sowSeed(y, tree.id).ok, 'frigo : les 3 premiers semis sont libres (tutoriel)');
+  y.gq.cnt.sem = 3; y.mats.godet = 6; y.sems = [];
+  const r0 = G.sowSeed(y, tree.id); ok(!r0.ok && /frigo/.test(r0.msg), 'frigo : un noyau d’arbre refuse le semis direct');
+  const rf = G.fridgePut(y, tree.id); ok(rf.ok && y.frigo.length === 1 && rf.mins === 1, 'frigo : première mise au frigo = 1 minute');
+  ok(!G.sowSeed(y, tree.id).ok, 'frigo : pas de semis tant que le froid n’a pas agi');
+  ok(!G.fridgePut(y, herb.id).ok, 'frigo : une herbacée est refusée');
+  y.frigo[0].rt = Date.now() - 1; ok(G.fridgeReady(y, y.frigo[0]) && G.fridgeReadyCount(y) === 1, 'frigo : prêt après le froid');
+  const g0 = y.mats.godet, rs = G.sowSeed(y, tree.id); ok(rs.ok && y.frigo.length === 0 && y.mats.godet === g0 - 1 && G.semsOf(y).length === 1, 'frigo : on sème la graine sortie du frigo');
+  const c = G.semsOf(y)[0]; ok(c.rt - Date.now() > 60000 * 5 && c.rt - Date.now() <= 60000 * 8.1, 'levée d’un arbre : environ 8 minutes');
+  y.gq.cnt.frigo = 1; y.mats.nursery = 0; for (let k = 0; k < 6; k++) { G.addSeed(y, tree.id, 1); G.fridgePut(y, tree.id); } ok(y.frigo.length === G.fridgeMax(y) && G.fridgeMax(y) === 4, 'frigo : 4 places au départ');
+  const rh = G.sowSeed(y, herb.id); ok(rh.ok, 'herbacée : se sème directement'); const ch = G.semsOf(y)[G.semsOf(y).length - 1]; ok(ch.rt - Date.now() <= 60000 * 2.1 && ch.rt - Date.now() > 60000 * 1, 'levée d’une herbacée : environ 2 minutes');
+}
 { // Choix de communauté
   for (const k of G.TRAD_KEYS) { const s = NG0(), g0 = JSON.stringify([s.mats.compost, s.mats.paillage, s.mats.godet, s.feves]); const r = G.chooseCommunity(s, '  Ama<b>  ', k); ok(r.ok && s.trad[k] === 1 && s.met[k] === 1 && G.TRAD_KEYS.filter(x => x !== k).every(x => !s.trad[x]), 'choix ' + k + ' : seule cette tradition est connue'); ok(JSON.stringify([s.mats.compost, s.mats.paillage, s.mats.godet, s.mats.nichoir]) !== JSON.stringify([JSON.parse(g0)[0], JSON.parse(g0)[1], JSON.parse(g0)[2], undefined]), 'choix ' + k + ' : cadeau de départ reçu'); ok(s.gardener.first === 'Amab', 'choix ' + k + ' : prénom nettoyé'); }
   const s2 = NG0(); G.chooseCommunity(s2, '', 'semeurs'); ok(s2.gardener.first === 'Yali', 'choix : prénom par défaut (Yali)'); ok(!G.chooseCommunity(s2, 'X', 'veilleurs').ok && s2.trad.veilleurs === 0, 'choix : on ne choisit qu’une fois');

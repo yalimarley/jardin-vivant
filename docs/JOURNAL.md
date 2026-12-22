@@ -508,3 +508,10 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Chaque mission est rattachée à un peuple (Gardiens : colis, ginkgo, serre, semis ; Semeurs : guildes, plantations, boutures ; Mycéliens : paillage, sol, champignons, conserves ; Veilleurs : faune, photos, album, affût).
 - La première fois qu'une mission d'un peuple apparaît (parties Yali, hors tutoriel et sans fenêtre ouverte), une fiche explique le peuple : rôle, spécificité, membres, refuge, conseil (mycélium et mycorhizes pour les Mycéliens, etc.). Une pastille du peuple s'affiche sur chaque mission dans Guildéon et rouvre la fiche.
 - (fusion avec Zuri) Indira et Zuri sont embarquées en gzip+base64 et décompressées au chargement (page 35 → 31 Mo, sous la limite de publication de 32 Mio).
+
+## v228 — Le frigo de la nursery (stratification) et durées de levée (branche frigo-stratification)
+- Levée en minutes réelles : herbacées 2 min, arbustes et grimpantes 4 min, arbres et noyaux 8 min ; les 3 premiers semis restent à 1 min ; la compétence des Gardiens retire un quart du temps.
+- Frigo de la nursery : les graines et noyaux d'arbres et d'arbustes rustiques (`needsStrat`) doivent passer au froid avant d'être semés (6 min arbustes, 10 min arbres et noyaux ; la toute première mise au frigo dure 1 min). 4 places, +2 par agrandissement de la nursery. Les 3 premiers semis restent libres (tutoriel).
+- Action « Mettre au frigo » dans la liste des graines, section « Le frigo (stratification) » avec explication, puis « Semer (prête) ». Nouvelle demande de saison des Gardiens : « Mets 2 graines au frigo ».
+- Les parties existantes ne sont pas migrées : `s.frigo` se crée à la demande. Les graines déjà possédées passent simplement par le frigo.
+- Tests moteur ajoutés. Attention : la page construite pèse ~48 Mio (limite de publication connue : 32 Mio).

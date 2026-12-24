@@ -13,7 +13,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Toucher Yali : un anneau bleu sous lui (sélection) et une aide ; toucher ensuite un endroit ou un objet : Yali y marche puis fait l'action (bâtiment → sa fiche, déchet → ramassage, arbre de la vallée → feuilles, puits, ginkgo, source, parcelle, animal…). Toucher Yali deux fois : sa fiche. Toucher le sol sans avoir choisi Yali ne le fait plus marcher (une aide l'explique la première fois). Un ordre du joueur passe avant les tâches du jardinier (`sc.order`).
 **Vérifié** : build, tests du moteur, téléphone 390×844 : sélection de Yali, marche vers un point, marche jusqu'à la Maison des Mycéliens puis fiche ouverte, aucune erreur ; captures du village.
 **Non vérifié** : la vue d'ensemble par défaut reste centrée sur le jardin (il faut faire glisser vers la gauche pour voir le village). Les petits objets (puits) sont difficiles à toucher précisément.
-**Non publié.**
+**Publié sur `main` (games.jflab.earth) avec l’accord de Yali.**
 
 ## 2026-12-21 (Semis plus rapides, Maison des Mycéliens, serre, feuilles mortes) — Claude — branche `gestes-relieur`
 
@@ -26,7 +26,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Mission `feuilles1` au début du chapitre III (Mycéliens) : apporter 3 brassées ; demande de saison des Mycéliens (automne-hiver) : 4 brassées. Parties existantes : `feuilles1` comptée faite si `paille1` l'est déjà.
 **Vérifié** : build, tests du moteur (3 nouveaux), téléphone 390×844 : marche jusqu'à l'arbre (40 s en test lent), brassée comptée, don aux Mycéliens (+2 paillage), aucune erreur ; captures avant/après de la Maison et de la serre.
 **Reste à faire (proposé à Yali)** : les autres gestes du Relieur (faucher, observer et rendre compte aux Veilleurs, ramasser des graines, aller chercher ce qu'il faut pour planter).
-**Non publié.**
+**Publié sur `main` (games.jflab.earth) avec l’accord de Yali.**
 
 ## 2026-12-20 (Amaru et Elias rejoignent Ren) — Claude — branche `ren-semeur`
 
@@ -35,7 +35,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Placement : les habitants s'écartent des maisons des peuples (Elias était caché dans l'arbre des Veilleurs), du Relieur et des autres habitants.
 - `V3D.habSt(k)` pour les tests (état de chargement et d'animation).
 **Vérifié** : build, tests du moteur, téléphone 390×844 : les trois se promènent (positions qui changent en 40 s), marche jusqu'à Amaru puis Elias, fiches avec portrait, aucune erreur.
-**Non publié.**
+**Publié sur `main` (games.jflab.earth) avec l’accord de Yali.**
 
 ## 2026-12-20 (Ren, le jeune semeur aventurier, dans le monde) — Claude — branche `ren-semeur`
 
@@ -45,7 +45,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Les prochains habitants : un GLB et une ligne dans `HAB3D`.
 **Vérifié** : build, tests du moteur, téléphone 390×844 (Ren placé près de la grange, marche jusqu'à lui, fiche avec portrait), aucune erreur.
 **Non vérifié** : la promenade de Ren n'a pas été vue en test (navigateur à 4-5 images/s, 15 s d'observation).
-**Non publié.**
+**Publié sur `main` (games.jflab.earth) avec l’accord de Yali.**
 
 ## 2026-12-20 (Prototype : le Relieur se déplace librement) — Claude — branche `heros-libre`
 
@@ -55,7 +55,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Toucher un guide (Mei, Zuri, Indira, Yuna) : le Relieur marche jusqu'à lui, le guide salue, puis sa fiche s'ouvre (`talkTo`).
 - Une tâche de la file reprend la main : la marche libre s'arrête dès qu'une tâche est lancée (`A.tqN`). Pas de joystick.
 **Vérifié** : tests du moteur, téléphone 390×844 (marche vers un point, caméra qui suit, marche jusqu'à Zuri puis fiche), aucune erreur. Le navigateur de test tourne à 4-5 images/s : les durées de marche réelles n'ont pas été mesurées sur un vrai téléphone.
-**Non publié.**
+**Publié sur `main` (games.jflab.earth) avec l’accord de Yali.**
 
 ## 2026-12-20 (Les 16 habitants : noms définitifs et répliques) — Claude — branche `mei-gardienne`
 

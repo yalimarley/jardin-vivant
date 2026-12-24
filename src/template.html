@@ -631,7 +631,7 @@ body:not(.v3d-on) [data-act="view3d"]{opacity:.7}
 .rb small{background:linear-gradient(var(--fm-gold),var(--fm-gold2));color:#4a2c0a;font-family:var(--fm-font);font-weight:800;font-size:11px;border-radius:9px;box-shadow:0 2px 0 #a8700f;padding:2px 8px;margin-top:3px}
 .rb .bdg{background:#d8402f;color:#fff;border:2px solid var(--fm-rim);font-family:var(--fm-font)}
 .camfab,.tools{background:linear-gradient(var(--fm-cream),var(--fm-cream2));border:3px solid var(--fm-rim);color:var(--fm-ink);box-shadow:0 3px 0 var(--fm-edge),0 7px 12px rgba(40,30,10,.3)}
-.camfab{border-radius:50%}.tools{border-radius:20px}.tb{color:var(--fm-ink)}.tb:hover{background:rgba(255,255,255,.55)}.tb.on{background:linear-gradient(#8fd45a,#3f9a4a);color:#fff;box-shadow:0 2px 0 #2a6a30}
+.camfab{border-radius:50%}.vilfab{transform:translateY(-60px)}.vilfab[hidden]{display:none}.vilfab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}.tools{border-radius:20px}.tb{color:var(--fm-ink)}.tb:hover{background:rgba(255,255,255,.55)}.tb.on{background:linear-gradient(#8fd45a,#3f9a4a);color:#fff;box-shadow:0 2px 0 #2a6a30}
 .tools .sep{background:var(--fm-edge);opacity:.5}
 .gsay{background:var(--fm-rim);color:var(--fm-ink);border:0;border-radius:18px 18px 4px 18px;font-weight:800;box-shadow:0 4px 10px rgba(40,30,10,.3)}
 .endday{background:linear-gradient(#8fd45a,#3f9a4a)!important;color:#fff!important;border:3px solid #e6f8cf!important;box-shadow:0 3px 0 #2a6a30,0 7px 12px rgba(40,30,10,.3)!important;font-family:var(--fm-font);font-weight:800}
@@ -874,7 +874,7 @@ html body .guil .gsay{right:0!important;top:auto!important;bottom:70px!important
         <button type="button" class="tb" data-act="rot-r" title="Tourner à droite" aria-label="Tourner à droite"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.5-5.4M19 4v4h-4"/></svg></button>
         <button type="button" class="tb" data-act="view-reset" title="Recentrer la vue" aria-label="Recentrer la vue"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v9h12v-9"/></svg></button>
         <button type="button" class="tb on" data-act="view3d" aria-pressed="true" title="Passer en vue 2D" aria-label="Basculer entre vue 3D et vue 2D"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg></button>
-      </div><button type="button" class="camfab" data-act="cam" title="Appareil photo" aria-label="Appareil photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg></button><svg id="garden" viewBox="0 56 760 460" role="group" aria-label="Jardin vu en perspective"></svg></div>
+      </div><button type="button" class="camfab vilfab" id="vilfab" data-act="village" hidden title="Aller au village" aria-label="Aller au village"></button><button type="button" class="camfab" data-act="cam" title="Appareil photo" aria-label="Appareil photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg></button><svg id="garden" viewBox="0 56 760 460" role="group" aria-label="Jardin vu en perspective"></svg></div>
       <div class="foot" id="foot"></div>
     </section>
     <aside class="side">

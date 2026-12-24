@@ -583,6 +583,7 @@ function renderRes() {
   const gd = G.guildeon(S);
   const tile = (act, icon, label) => '<button type="button" class="tile" data-act="' + act + '" title="' + label + '"><span class="ti">' + icon + '</span><small>' + label + '</small></button>';
   const lt = $('lefttiles'); if (lt) lt.innerHTML = tile('journal', ico('book'), 'Carnet') + tile('herbier', ico('leaf'), 'Herbier');
+  { const vf = $('vilfab'); if (vf) { const on = !!(isY() && window.V3D && V3D.on && V3D.goVillage && !V3D.inForest), atV = on && V3D.atVillage(); vf.hidden = !on; const t = atV ? 'Revenir au jardin' : 'Aller au village'; if (vf.dataset.s !== t) { vf.dataset.s = t; vf.title = t; vf.setAttribute('aria-label', t); vf.innerHTML = atV ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9M12 12c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2.5-5-6-5 0 3 2.5 5 6 5z"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l5-4 5 4v9H3zM11 9l5-4 5 4v11h-8M6.5 20v-4h3v4"/></svg>'; } } }
   const bt = $('brtiles'); if (bt) bt.innerHTML = tile('shop', ico('basket'), isY() ? 'Comptoir' : 'Boutique') + tile('serre-open', ico('serre'), 'Serre') + tile('tool-faux', ico('leaf'), ui.tool === 'faux' ? 'Tondre ✓' : 'Tondre') + tile('tool-spade', ico('pelle'), 'Pelle') + (S.atelier ? tile('atelier', ico('pot'), 'Atelier') : '');
   const gt = $('gtools'); if (gt) gt.innerHTML = S.yali ? '' : '<button type="button" class="round" data-act="gt-harvest" title="Tout récolter" aria-label="Tout récolter">' + ico('basket') + '</button><button type="button" class="round" data-act="gt-mulch" title="Tout pailler" aria-label="Tout pailler">' + ico('leaf') + '</button><button type="button" class="round" data-act="gt-water" title="Tout arroser" aria-label="Tout arroser">' + ico('drop') + '</button>';
 }
@@ -2900,6 +2901,7 @@ document.addEventListener('click', e => {
     case 'knone': document.querySelectorAll('#kit input').forEach(x => { x.checked = false; }); kitchenPreview(); break;
     case 'cookall': { const pids = [...document.querySelectorAll('#kit input')].map(pidOf); const r = G.cook(S, pids); if (!r.ok) { toast(r.msg); break; } save(); cookAnim(r, pids); render(); break; }
     case 'herbier': openHerbier(); break;
+    case 'village': if (window.V3D && V3D.goVillage) { const vf = $('vilfab'); V3D.goVillage(!(vf && vf.dataset.s === 'Revenir au jardin')); render(); } break;
     case 'famille': openFamily(); break;
     case 'compte': openAccount(); break;
     case 'seedmode': if (ui.mode && ui.mode.type === 'plant') { ui.mode.noyau = a.dataset.v === '1'; render(); } break;

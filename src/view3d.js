@@ -259,10 +259,10 @@ function hAt(x, z) { const r = hRaw(x, z), fm = forestMask(x, z); if (fm <= 0) r
 const PADS = []; let padKey = '';
 function setPads(list) {
   const key = list.map(p => p.map(v => Math.round(v * 10)).join(',')).join(';'); if (key === padKey) return; padKey = key; PADS.length = 0;
-  list.forEach(p => PADS.push([p[0], p[1], p[2], hRaw0(p[0], p[1])])); shapeTerrain();
+  list.forEach(p => PADS.push([p[0], p[1], p[2], hRaw0(p[0], p[1]), p[3]])); shapeTerrain();
 }
 function hRaw(x, z) {
-  let h = hRaw0(x, z); for (let i = 0; i < PADS.length; i++) { const p = PADS[i], d = Math.hypot(x - p[0], z - p[1]); if (d < p[2] * 1.8) { const t = 1 - smooth(p[2], p[2] * 1.8, d); h = h * (1 - t) + p[3] * t; } }
+  let h = hRaw0(x, z); for (let i = 0; i < PADS.length; i++) { const p = PADS[i], d = Math.hypot(x - p[0], z - p[1]); if (d < p[2] * 1.8) { let t = 1 - smooth(p[2], p[2] * 1.8, d); if (p[4] !== undefined) t *= 1 - smooth(p[4] - 6, p[4], x); /* p[4] : limite à ne pas franchir (le jardin ne doit jamais être remonté ni enterré) */ h = h * (1 - t) + p[3] * t; } }
   return h;
 }
 function hRaw0(x, z) {
@@ -2431,7 +2431,7 @@ function syncDecor(S, sk) {
   while (gDecor.children.length) gDecor.remove(gDecor.children[0]); pickRoots.length = 0; pickRoots.push(gBeds, gDecor, terrain, gGG); rng = rngMaker(4242);
   const add = (o, x, z, ry, pick) => { o.position.set(x, hAt(x, z), z); if (ry) o.rotation.y = ry; if (pick) o.userData.pick = pick; gDecor.add(o); return o; };
   const hp = ypos(0, -2.8, -2.4) || [-HW - 6, -HH + 1], hq = S.yali ? vpos('myceliens') : hp;
-  if (S.yali) { const wk = workXZ(), ax = V.atelierXZ(); const vc = villageC(); setPads([[vc[0], vc[1], VR + 8]]); } else setPads([]);
+  if (S.yali) { const wk = workXZ(), ax = V.atelierXZ(); const vc = villageC(); setPads([[vc[0], vc[1], VR + 8, -HW - 1.5]]); } else setPads([]);
   add(house(), hq[0], hq[1], S.yali ? vface(hq) : .5, { t: 'deco', k: 'house' }); deco.chim = new T.Vector3(hq[0] - .3, hAt(hq[0], hq[1]) + 4.9, hq[1] - .8);
   if ((S.wood || 0) >= 3) { const bw = dcMesh('buches', dcSolidMat); bw.scale.setScalar(.8 + Math.min(.9, (S.wood || 0) / 30)); const bg = new T.Group(); bg.add(bw); add(bg, hp[0] + 3.4, hp[1] + 1.6, .2); }
   /* espace de travail des jardiniers : serre et atelier collés, à l’écart de la maison */

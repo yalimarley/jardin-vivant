@@ -533,3 +533,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Témoin permanent en bas à gauche : « ☁ Sauvegardé à HH:MM », « ⚠ Non sauvegardé en ligne » (touche = ouvrir le compte), « ⚠ Échec de sauvegarde ».
 - Connexion obligatoire non imposée : l'adresse games.jflab.earth doit d'abord être autorisée dans Supabase (Redirect URLs).
 - Test avec faux serveur : envoi à 20 s, échec simulé détecté, reprise automatique.
+
+## v230 — Plantes enterrées par la place du village (branche fix-plantes-enterrees)
+- Bug : l'aplanissement du terrain de la place du village (rayon 21, influence jusqu'à 38 unités) remontait le sol jusque dans la moitié gauche du jardin (1,27 m de hauteur à x = -15) alors que les plantes, feuilles mortes et pierres gardaient leur hauteur d'origine : tout était sous terre.
+- Correctif : le « pad » du village ne s'applique plus au-delà du bord gauche du jardin (limite `-HW - 1.5`, fondu de 6 unités). Mesure : hauteur du sol à la plante 0,00 (avant : 1,27).

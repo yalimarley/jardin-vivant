@@ -4,6 +4,17 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-24 (Le village des peuples, Yali qui agit) — Claude — branche `village`
+
+**Demandes de Yali** : regrouper toutes les habitations et tous les bâtiments en un petit village ; donner une utilité au déplacement de Yali : toucher Yali, puis un objet, et il fait l'action.
+**Fait (mode peuples seulement, `src/view3d.js`)** :
+- Village à gauche du jardin (`villageC`, `vpos`, `VSLOT`) : la Grange des Semeurs, la Serre des Gardiens, la Maison des Mycéliens, la Table d'Abondance, la Tanière du Savoir et l'Arbre des Veilleurs, en cercle (rayon 13) autour d'une place, tournés vers elle. Sol aplani sur tout le village.
+- Sur la place : le ginkgo fondateur au centre, le puits et le poteau des colis à côté. Les guides se tiennent entre leur maison et la place (`vguide`) ; les habitants se promènent autour sans entrer dans les maisons. Les déchets qui tombaient dans le village sont décalés de l'autre côté. La caméra peut aller jusqu'au village.
+- Toucher Yali : un anneau bleu sous lui (sélection) et une aide ; toucher ensuite un endroit ou un objet : Yali y marche puis fait l'action (bâtiment → sa fiche, déchet → ramassage, arbre de la vallée → feuilles, puits, ginkgo, source, parcelle, animal…). Toucher Yali deux fois : sa fiche. Toucher le sol sans avoir choisi Yali ne le fait plus marcher (une aide l'explique la première fois). Un ordre du joueur passe avant les tâches du jardinier (`sc.order`).
+**Vérifié** : build, tests du moteur, téléphone 390×844 : sélection de Yali, marche vers un point, marche jusqu'à la Maison des Mycéliens puis fiche ouverte, aucune erreur ; captures du village.
+**Non vérifié** : la vue d'ensemble par défaut reste centrée sur le jardin (il faut faire glisser vers la gauche pour voir le village). Les petits objets (puits) sont difficiles à toucher précisément.
+**Non publié.**
+
 ## 2026-12-21 (Semis plus rapides, Maison des Mycéliens, serre, feuilles mortes) — Claude — branche `gestes-relieur`
 
 **Demandes de Yali** : la levée des semis est trop lente (« lève dans 1 jour, 8 jours ») ; la Maison des Mycéliens est superposée à l'ancienne maison ; un sol en trop gêne autour de la serre des Gardiens ; ramasser des feuilles mortes sous les arbres de la vallée pour les Mycéliens (paillage), dans une mission ; plus largement, Yali fait des gestes qui permettent aux peuples de travailler.

@@ -1500,7 +1500,7 @@ function smokeTick(dt) {
 const SMK = [0.5, -0.2, 4.4];
 V.fx = kind => burst(kind, V.atelierXZ());
 V.hAt = (x, z) => hAt(x, z);
-V.refugeXZ = k => (deco.ref && deco.ref[k]) || null; V.houseXZ = () => deco.chim ? [deco.chim.x - 1.1, deco.chim.z + .9] : null; V.atelierXZ = () => { if (V.yaliMode) return [HW + 10, -HH - 3]; const w = workXZ(); return [w[0] + 3.2, w[1] + 1.6]; };
+V.refugeXZ = k => (deco.ref && deco.ref[k]) || null; V.houseXZ = () => deco.chim ? [deco.chim.x - 1.1, deco.chim.z + .9] : null; V.atelierXZ = () => { if (V.yaliMode) return vpos('semeurs'); const w = workXZ(); return [w[0] + 3.2, w[1] + 1.6]; };
 const fmCache = {};
 function fmGeos(n) {
   if (fmCache[n]) return fmCache[n];
@@ -1944,7 +1944,7 @@ function brushAt(cx, cy) {
   ggBrush.keys.add(o.userData.gk); ggBrush.objs.push(o); o.traverse(m => { if (m.isMesh && m.material && m.material.emissive) { m.userData.em0 = m.material.emissive.getHex(); m.material.emissive.setHex(0x6a5a10); } });
 }
 function ggBrushClear() { if (ggBrush) ggBrush.objs.forEach(o => o.traverse(m => { if (m.isMesh && m.material && m.material.emissive && m.userData.em0 !== undefined) m.material.emissive.setHex(m.userData.em0); })); ggBrush = null; }
-function pan(dx, dy) { const k = cam.dist * .0017, rx = Math.cos(cam.az), rz = -Math.sin(cam.az), fx = -Math.sin(cam.az), fz = -Math.cos(cam.az); cam.tx += -dx * k * rx + dy * k * fx; cam.tz += -dx * k * rz + dy * k * fz; if (V.inForest) { cam.tx = Math.max(FCX - 18, Math.min(FCX + 18, cam.tx)); cam.tz = Math.max(FCZ - 18, Math.min(FCZ + 18, cam.tz)); return; } const lim = Math.max(HW, HH) + 10; cam.tx = Math.max(-lim, Math.min(fieldX0() + FPW * 3 + 6, cam.tx)); cam.tz = Math.max(-lim, Math.min(lim, cam.tz)); }
+function pan(dx, dy) { const k = cam.dist * .0017, rx = Math.cos(cam.az), rz = -Math.sin(cam.az), fx = -Math.sin(cam.az), fz = -Math.cos(cam.az); cam.tx += -dx * k * rx + dy * k * fx; cam.tz += -dx * k * rz + dy * k * fz; if (V.inForest) { cam.tx = Math.max(FCX - 18, Math.min(FCX + 18, cam.tx)); cam.tz = Math.max(FCZ - 18, Math.min(FCZ + 18, cam.tz)); return; } const lim = Math.max(HW, HH) + 10; cam.tx = Math.max(V.yaliMode ? -HW - 38 : -lim, Math.min(fieldX0() + FPW * 3 + 6, cam.tx)); cam.tz = Math.max(-lim, Math.min(lim, cam.tz)); }
 function placeCamera() { const sp = Math.sin(cam.pol), x = cam.tx + cam.dist * sp * Math.sin(cam.az), y = cam.ty + cam.dist * Math.cos(cam.pol), z = cam.tz + cam.dist * sp * Math.cos(cam.az); camera.position.set(x, Math.max(1.2, y, hAt(x, z) + 1.6), z); camera.lookAt(cam.tx, cam.ty, cam.tz); }
 
 /* ---------- toucher : on retrouve l'élément 2D correspondant et on clique dessus ---------- */
@@ -1954,14 +1954,21 @@ function tap(cx, cy) {
   const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
   if (gardener && gardener.visible && A.openGardener && (!A.ui().tool || A.ui().tool === 'select') && !A.ui().mode) {
     const gp = gardener.position, sp = V.screenXZ(gp.x, gp.z), dd = Math.hypot(cx - sp[0], cy - (sp[1] - 26));
-    if (dd < 34 || ray.intersectObject(gardener, true).length) { A.openGardener(); return; }
+    if (dd < 34 || ray.intersectObject(gardener, true).length) {
+      if (A.S().yali && !V.inForest) { if (!heroSel) { heroSelect(true); A.toast && A.toast('Yali est prêt : touche un endroit ou un objet, il y va et s’en occupe. Touche Yali encore pour voir sa fiche.'); return; } heroSelect(false); }
+      A.openGardener(); return; }
   }
   const hit = ray.intersectObjects(pickRoots, true)[0]; if (!hit) return;
-  let o = hit.object; while (o && o.userData.pick === undefined && o.parent) o = o.parent; if (!o || o.userData.pick === undefined) { heroGround(); return; }
+  let o = hit.object; while (o && o.userData.pick === undefined && o.parent) o = o.parent; if (!o || o.userData.pick === undefined) { if (heroSel) { heroSelect(false); heroGround(hit.point, true); } else selHint(); return; }
   const pk = o.userData.pick, svg = A.svg();
   if (A.ui().tool === 'spade') { A.spadeTap(hit.point.x, hit.point.z, -cam.az, [HW, HH]); return; }
-  if (pk.t === 'ground') { if (A.furnTap(hit.point.x, hit.point.z, [HW, HH])) return; if (heroGround(hit.point)) return; }
-  if (pk.t === 'ground') return;
+  if (heroSel && A.S().yali && !V.inForest && (!A.ui().tool || A.ui().tool === 'select') && !A.ui().mode) { heroSelect(false); heroAct(pk, o, hit); return; }
+  if (pk.t === 'ground') { if (A.furnTap(hit.point.x, hit.point.z, [HW, HH])) return; selHint(); return; }
+  tapAct(pk, hit);
+}
+/* l'action normale de l'objet touché (directement, ou quand Yali est arrivé) */
+function tapAct(pk, hit) {
+  const svg = A.svg();
   { const q0 = pk.t === 'spot' ? pk.id : pk.t === 'cell' ? (A.G.spotOf(A.S(), pk.i) || {}).id : null; if (q0 !== null && q0 !== undefined) focusSp = { id: q0, t: performance.now() }; }
   { const ui0 = A.ui(), S0 = A.S(), plain = (!ui0.tool || ui0.tool === 'select') && !ui0.mode, sp0 = pk.t === 'spot' ? (S0.spots || []).find(q => q.id === pk.id) : pk.t === 'cell' ? A.G.spotOf(S0, pk.i) : null, c0 = pk.t === 'cell' ? S0.grid[pk.i] : null;
     if (plain && sp0 && !(c0 && c0.treille)) { A.openSpot(sp0.id); return; } }
@@ -2406,6 +2413,13 @@ function syncGGrass(S) {
   rg.forEach(([bx, by], n) => { const q = bcenter(bx, by); if (inH(q[0], q[1], GS * .5)) return; if (S.yali && ((n * 37) % 100) / 100 >= stg / 10 * .95) return; put(q[0], q[1], GS + .6, GS + .6, 300 + n, null); });
 }
 let sigDec = '';
+/* mode peuples : les habitations des quatre peuples, la Tanière et la Table forment un village autour d'une place, à gauche du jardin */
+const VSLOT = { semeurs: -30, gardiens: 30, myceliens: 90, table: 150, savoir: -150, veilleurs: -90 }, VR = 13;
+function villageC() { return [-HW - 19, 3]; }
+function vpos(k) { const c = villageC(), a = VSLOT[k] * Math.PI / 180; return [c[0] + Math.cos(a) * VR, c[1] + Math.sin(a) * VR]; }
+function vface(q) { const c = villageC(); return Math.atan2(c[0] - q[0], c[1] - q[1]); }
+function vguide(q, d) { const c = villageC(), dx = c[0] - q[0], dz = c[1] - q[1], l = Math.hypot(dx, dz) || 1; return [q[0] + dx / l * d, q[1] + dz / l * d]; }
+V.villageC = villageC;
 function habHP() { return ypos(0, -2.8, -2.4) || [-HW - 6, -HH + 1]; }
 function workXZ() { const h = habHP(); return [h[0] + 2.2, h[1] + 11.5]; }
 function hab() { const h = habHP(); return [h[0] - 9, h[0] + 9, h[1] - 6.5, h[1] + 19.5]; }
@@ -2416,30 +2430,30 @@ function syncDecor(S, sk) {
   if (sg === sigDec) return; sigDec = sg;
   while (gDecor.children.length) gDecor.remove(gDecor.children[0]); pickRoots.length = 0; pickRoots.push(gBeds, gDecor, terrain, gGG); rng = rngMaker(4242);
   const add = (o, x, z, ry, pick) => { o.position.set(x, hAt(x, z), z); if (ry) o.rotation.y = ry; if (pick) o.userData.pick = pick; gDecor.add(o); return o; };
-  const hp = ypos(0, -2.8, -2.4) || [-HW - 6, -HH + 1], hq = S.yali ? [-HW - 10, HH + 9] : hp;
-  if (S.yali) { const wk = workXZ(), ax = V.atelierXZ(); setPads([[wk[0] - 1.2, wk[1] - 1.5, 7], [ax[0], ax[1], 6], [hq[0], hq[1], 6], [HW + 10, HH + 8, 7], [0, HH + 12, 6], [0, -HH - 18, 8.5], [hp[0] - 5.5, hp[1] + 5, 4.5]]); } else setPads([]);
-  add(house(), hq[0], hq[1], .5, { t: 'deco', k: 'house' }); deco.chim = new T.Vector3(hq[0] - .3, hAt(hq[0], hq[1]) + 4.9, hq[1] - .8);
+  const hp = ypos(0, -2.8, -2.4) || [-HW - 6, -HH + 1], hq = S.yali ? vpos('myceliens') : hp;
+  if (S.yali) { const wk = workXZ(), ax = V.atelierXZ(); const vc = villageC(); setPads([[vc[0], vc[1], VR + 8]]); } else setPads([]);
+  add(house(), hq[0], hq[1], S.yali ? vface(hq) : .5, { t: 'deco', k: 'house' }); deco.chim = new T.Vector3(hq[0] - .3, hAt(hq[0], hq[1]) + 4.9, hq[1] - .8);
   if ((S.wood || 0) >= 3) { const bw = dcMesh('buches', dcSolidMat); bw.scale.setScalar(.8 + Math.min(.9, (S.wood || 0) / 30)); const bg = new T.Group(); bg.add(bw); add(bg, hp[0] + 3.4, hp[1] + 1.6, .2); }
   /* espace de travail des jardiniers : serre et atelier collés, à l’écart de la maison */
   { const wp = workXZ(), H = hab(), pad = mesh(new T.CylinderGeometry(1, 1.02, .1, 40), L(S.yali ? 0xa89a6e : 0xb9ad8f), 0, .05, 0); pad.scale.set((H[1] - H[0]) / 2, 1, (H[3] - H[2]) / 2); if (!S.yali) { const pg = new T.Group(); pg.add(pad); add(pg, (H[0] + H[1]) / 2, (H[2] + H[3]) / 2, 0); } /* mode peuples : pas de dalle, le sol reste uniforme autour de la serre */
-    const sj = serreJ(); sj.scale.setScalar(1.22); if (S.yali) batLoad('sgar', BATD.sgar[0], BATD.sgar[1], w => { sj.children.slice().forEach(c => sj.remove(c)); sj.scale.setScalar(1); sj.add(w.clone()); }); add(sj, wp[0] - 1.2, wp[1] - 1.5, .6, { t: 'deco', k: 'serre' }); deco.serre = [wp[0] - 1.2, wp[1] - 1.5]; }
+    const sj = serreJ(); sj.scale.setScalar(1.22); if (S.yali) batLoad('sgar', BATD.sgar[0], BATD.sgar[1], w => { sj.children.slice().forEach(c => sj.remove(c)); sj.scale.setScalar(1); sj.add(w.clone()); }); const sv = S.yali ? vpos('gardiens') : [wp[0] - 1.2, wp[1] - 1.5]; add(sj, sv[0], sv[1], S.yali ? vface(sv) : .6, { t: 'deco', k: 'serre' }); deco.serre = sv; }
   const bp = ypos(4, 0, 1.4) || [-HW - 3, -HH + 3], lvl = S.tank / S.tankMax; add(barrel(lvl), bp[0], bp[1]);
   for (let k = 0; k < Math.max(0, S.cuves || 0) && k < 3; k++) add(barrel(lvl), bp[0] + 1.1 * (k + 1), bp[1] + .3 * (k % 2 ? -1 : 1));
-  add(puits(S.yali ? A.G.puitsState(S) : 'ok'), hp[0] + 3.2, hp[1] + 5.2, 0, S.yali ? { t: 'deco', k: 'puits' } : undefined);
-  if (S.yali) deco.gkSpot = [hp[0] - 5.5, hp[1] + 5];
+  { const vc = villageC(), pq = S.yali ? [vc[0] + 3.6, vc[1] + 2.6] : [hp[0] + 3.2, hp[1] + 5.2]; deco.puits = pq; } add(puits(S.yali ? A.G.puitsState(S) : 'ok'), deco.puits[0], deco.puits[1], 0, S.yali ? { t: 'deco', k: 'puits' } : undefined);
+  if (S.yali) { const vc = villageC(); deco.gkSpot = [vc[0], vc[1]]; } /* le ginkgo fondateur au centre de la place du village */
   if (S.yali && S.ginkgo) { const gq = deco.gkSpot; deco.ginkgo = gq; const st = A.G.ginkgoStage(S), gw = A.G.ginkgoGrow(S), stock = A.G.ginkgoStock(S), gt = ginkgoTree(st, stock);
     batLoad('gnk', BATD.gnk[0], BATD.gnk[1], m => { /* hauteur : 2 à 9 selon l’âge de l’arbre (45 jours pour l’adulte) */
       const H = 2 + 7 * Math.pow(gw, .85), mm = m.clone(); mm.scale.multiplyScalar(H / (m.userData.h || 9)); gt.children.slice().forEach(c => gt.remove(c)); gt.add(mm);
       const hit = new T.Mesh(new T.CylinderGeometry(Math.max(.8, H * .22), Math.max(.8, H * .22), H, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = H / 2; gt.add(hit);
       for (let i = 0; i < Math.min(6, stock); i++) { const a = i * 1.1; gt.add(mesh(geo.ico(.14, 0), L(0xe3b25a), Math.cos(a) * (H * .25 + .4), .18, Math.sin(a) * (H * .25 + .4))); } });
     add(gt, gq[0], gq[1], 0, { t: 'deco', k: 'ginkgo' }); }
-  if (S.yali) { const lr = rngMaker(555), tk = S.litterTaken || []; for (let i = 0; i < A.G.LITTER_N; i++) { const x = (lr() - .5) * (HW * 2 + 18), z = (lr() - .5) * (HH * 2 + 20) + 2; if (tk.includes(i)) continue; const lp = litterPiece(i); lp.scale.setScalar(2.2); add(lp, x, z, 0, { t: 'deco', k: 'dechet', i }); } }
+  if (S.yali) { const lr = rngMaker(555), tk = S.litterTaken || []; for (let i = 0; i < A.G.LITTER_N; i++) { let x = (lr() - .5) * (HW * 2 + 18), z = (lr() - .5) * (HH * 2 + 20) + 2; { const vc = villageC(); if (Math.hypot(x - vc[0], z - vc[1]) < VR + 6) x = -x; } if (tk.includes(i)) continue; const lp = litterPiece(i); lp.scale.setScalar(2.2); add(lp, x, z, 0, { t: 'deco', k: 'dechet', i }); } }
   const cp = ypos(3, -1.6, -1.6) || [-HW - 5, -HH + 5]; add(composter(Math.min(1, (S.waste || 0) / 6)), cp[0], cp[1], .5, { t: 'deco', k: 'compost' });
   if (S.poulailler && !S.grid.some(c => c && c.furn === 'poulailler')) add(poulailler(), HW + 3.4, -HH * .2, -Math.PI / 2 + .2, { t: 'deco', k: 'poulailler' });
-  V.yaliMode = !!S.yali; if (S.atelier || S.yali) { const w = V.atelierXZ(); add(atelier(!!S.yali), w[0], w[1], .6, S.atelier && !S.yali ? { t: 'deco', k: 'atelier' } : { t: 'deco', k: 'refuge', r: 'semeurs' }); }
+  V.yaliMode = !!S.yali; if (S.atelier || S.yali) { const w = V.atelierXZ(); add(atelier(!!S.yali), w[0], w[1], S.yali ? vface(w) : .6, S.atelier && !S.yali ? { t: 'deco', k: 'atelier' } : { t: 'deco', k: 'refuge', r: 'semeurs' }); }
   deco.ref = null; deco.perch = null;
   if (S.yali) {
-    { const pp = [hp[0] - 4.6, hp[1] + 1.4]; deco.perch = pp; const pg = new T.Group(), wd = L(0x7a5a3a);
+    { const vc = villageC(), pp = [vc[0] - 3.4, vc[1] + 3.6]; deco.perch = pp; const pg = new T.Group(), wd = L(0x7a5a3a);
       pg.add(mesh(geo.cyl(.1, .12, 2.2, 8), wd, 0, 1.1, 0), mesh(geo.box(1.3, .1, .1), wd, 0, 2.15, 0), mesh(geo.box(.1, .1, .5), wd, 0, 2.15, 0));
       add(pg, pp[0], pp[1], 0, { t: 'deco', k: 'parcel' });
       if (S.parcel) { const cr = new T.Group(); cr.add(mesh(geo.box(1.1, .7, .8), L(0xc9a46c), 0, .35, 0), mesh(geo.box(1.14, .08, .84), L(0x8a6a48), 0, .72, 0), mesh(geo.box(.14, .72, .86), L(0xb9503a), 0, .36, 0)); add(cr, pp[0] + 1.5, pp[1] + .9, .4, { t: 'deco', k: 'parcel' }); } }
@@ -2450,24 +2464,24 @@ function syncDecor(S, sk) {
       if (sc > .3) for (let k = 0; k < Math.round(sc * 7); k++) { const a = k * 2.1, r2 = rad + .5 + (k % 3) * .25; sg.add(mesh(geo.cone(.05, .5 + (k % 2) * .25, 4), L(0x5f9e3d), Math.cos(a) * r2, .25, Math.sin(a) * r2)); }
       add(sg, sx, sz, 0, { t: 'deco', k: 'source' }); deco.source = [sx, sz];
       const lb = refugeLabel('La source'); lb.position.set(0, 2.6, 0); const lg = new T.Group(); lg.add(lb); add(lg, sx, sz, 0); }
-    const w = workXZ(), vp = [HW + 10, HH + 8];
-    const trf = treeRefuge(); if (S.yali) batLoad('arbre', BATD.arbre[0], BATD.arbre[1], w => { trf.children.slice().forEach(c => trf.remove(c)); trf.add(w.clone()); }); add(trf, vp[0], vp[1], 0, { t: 'deco', k: 'refuge', r: 'veilleurs' });
-    if (S.yali) { let ip = [hq[0] + 4.2, hq[1] - 3.4], bv = 1e9; for (let a = 0; a < 24; a++) { const x = hq[0] + Math.cos(a * .2618) * 5, z = hq[1] + Math.sin(a * .2618) * 5, hs = [hAt(x, z), hAt(x + 1.3, z), hAt(x - 1.3, z), hAt(x, z + 1.3), hAt(x, z - 1.3), hAt(x + 3, z + 3)], v = Math.max(...hs) - Math.min(...hs); if (v < bv && Math.abs(x) < HW + 14 && Math.abs(z) < HH + 14) { bv = v; ip = [x, z]; } } deco.indira = ip; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Indira'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, ip[0], ip[1], 0, { t: 'deco', k: 'indira' }); } else deco.indira = null;
-    if (S.yali) { const ax = V.atelierXZ(); let zp = [ax[0] - 4.5, ax[1] + 3.2], zb = 1e9; for (let a = 0; a < 24; a++) { const x = ax[0] + Math.cos(a * .2618) * 5.5, z = ax[1] + Math.sin(a * .2618) * 5.5, hs = [hAt(x, z), hAt(x + 1.3, z), hAt(x - 1.3, z), hAt(x, z + 1.3), hAt(x, z - 1.3)], v = Math.max(...hs) - Math.min(...hs); if (v < zb && Math.abs(x) < HW + 16 && Math.abs(z) < HH + 16) { zb = v; zp = [x, z]; } } deco.zuri = zp; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Zuri'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, zp[0], zp[1], 0, { t: 'deco', k: 'zuri' }); } else deco.zuri = null;
-    if (S.yali) { const dl = Math.hypot(vp[0], vp[1]) || 1, yp = [vp[0] - vp[0] / dl * 6.6, vp[1] - vp[1] / dl * 6.6]; deco.yuna = yp; deco.yunaH = 0; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Yuna'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, yp[0], yp[1], 0, { t: 'deco', k: 'yuna' }); } else deco.yuna = null;
-    if (S.yali && deco.serre) { const sv = deco.serre; let mp = [sv[0] + 3.6, sv[1] + 3.2], mb = 1e9; for (let a = 0; a < 24; a++) { const x = sv[0] + Math.cos(a * .2618) * 4.6, z = sv[1] + Math.sin(a * .2618) * 4.6, hs = [hAt(x, z), hAt(x + 1.3, z), hAt(x - 1.3, z), hAt(x, z + 1.3), hAt(x, z - 1.3)], v = Math.max(...hs) - Math.min(...hs) + (deco.zuri ? Math.max(0, 4 - Math.hypot(x - deco.zuri[0], z - deco.zuri[1])) : 0); if (v < mb && Math.abs(x) < HW + 16 && Math.abs(z) < HH + 16) { mb = v; mp = [x, z]; } } deco.mei = mp; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Mei'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, mp[0], mp[1], 0, { t: 'deco', k: 'mei' }); } else deco.mei = null;
+    const w = workXZ(), vp = S.yali ? vpos('veilleurs') : [HW + 10, HH + 8];
+    const trf = treeRefuge(); if (S.yali) batLoad('arbre', BATD.arbre[0], BATD.arbre[1], w => { trf.children.slice().forEach(c => trf.remove(c)); trf.add(w.clone()); }); add(trf, vp[0], vp[1], S.yali ? vface(vp) : 0, { t: 'deco', k: 'refuge', r: 'veilleurs' });
+    if (S.yali) { const ip = vguide(hq, 6); deco.indira = ip; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Indira'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, ip[0], ip[1], 0, { t: 'deco', k: 'indira' }); } else deco.indira = null;
+    if (S.yali) { const ax = V.atelierXZ(); const zp = vguide(ax, 6.5); deco.zuri = zp; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Zuri'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, zp[0], zp[1], 0, { t: 'deco', k: 'zuri' }); } else deco.zuri = null;
+    if (S.yali) { const yp = vguide(vp, 7.5); deco.yuna = yp; deco.yunaH = 0; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Yuna'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, yp[0], yp[1], 0, { t: 'deco', k: 'yuna' }); } else deco.yuna = null;
+    if (S.yali && deco.serre) { const sv = deco.serre; const mp = vguide(sv, 6); deco.mei = mp; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Mei'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, mp[0], mp[1], 0, { t: 'deco', k: 'mei' }); } else deco.mei = null;
     for (const k in HAB3D) { const H = HAB3D[k], c = S.yali && H.near && H.near(); deco['h_' + k] = null; if (!c) continue; const taken = [deco.zuri, deco.mei, deco.indira, deco.yuna, gardener && [gardener.position.x, gardener.position.z]].concat(Object.keys(HAB3D).map(q => deco['h_' + q])).filter(Boolean); let hp = [c[0] + H.r, c[1]], hb = 1e9;
-      for (let a = 0; a < 24; a++) { const x = c[0] + Math.cos(a * .2618) * H.r, z = c[1] + Math.sin(a * .2618) * H.r, hs = [hAt(x, z), hAt(x + 1.3, z), hAt(x - 1.3, z), hAt(x, z + 1.3), hAt(x, z - 1.3)], v = Math.max(...hs) - Math.min(...hs) + taken.reduce((q, t0) => q + Math.max(0, 6 - Math.hypot(x - t0[0], z - t0[1])), 0) + [[hq[0], hq[1]], vp, V.atelierXZ()].reduce((q, b0) => q + 3 * Math.max(0, 8 - Math.hypot(x - b0[0], z - b0[1])), 0); if (v < hb && Math.abs(x) < HW + 16 && Math.abs(z) < HH + 16) { hb = v; hp = [x, z]; } }
+      for (let a = 0; a < 24; a++) { const x = c[0] + Math.cos(a * .2618) * H.r, z = c[1] + Math.sin(a * .2618) * H.r, hs = [hAt(x, z), hAt(x + 1.3, z), hAt(x - 1.3, z), hAt(x, z + 1.3), hAt(x, z - 1.3)], v = Math.max(...hs) - Math.min(...hs) + taken.reduce((q, t0) => q + Math.max(0, 6 - Math.hypot(x - t0[0], z - t0[1])), 0) + [[hq[0], hq[1]], vp, V.atelierXZ(), deco.serre || vp, vpos('savoir'), vpos('table')].reduce((q, b0) => q + 3 * Math.max(0, 8 - Math.hypot(x - b0[0], z - b0[1])), 0); if (v < hb && Math.abs(x) < HW + 16 && Math.abs(z) < HH + 16) { hb = v; hp = [x, z]; } }
       deco['h_' + k] = hp; const o = gH[k] = gH[k] || { st: 0, g: null, mix: null, acts: null, cur: null, t: 0, wp: null, greet: 0 }; o.p = [hp[0], hp[1]]; o.wp = null;
       const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); add(hg, hp[0], hp[1], 0, { t: 'deco', k: 'hab', h: k }); o.hit = hg;
       const lb = refugeLabel(H.n), lg = new T.Group(); lg.add(lb); add(lg, hp[0], hp[1], 0); lb.position.set(0, 0, 0); o.lab = lg; }
-    { const tp = [0, HH + 12]; deco.taniere = tp; const tg = new T.Group(), hit = new T.Mesh(new T.CylinderGeometry(3.6, 3.6, 11, 10), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 5.5; tg.add(hit);
-      batLoad('tan', BATD.tan[0], BATD.tan[1], w => { tg.add(w.clone()); }); add(tg, tp[0], tp[1], 0, { t: 'deco', k: 'refuge', r: 'savoir' });
+    { const tp = vpos('savoir'); deco.taniere = tp; const tg = new T.Group(), hit = new T.Mesh(new T.CylinderGeometry(3.6, 3.6, 11, 10), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 5.5; tg.add(hit);
+      batLoad('tan', BATD.tan[0], BATD.tan[1], w => { tg.add(w.clone()); }); add(tg, tp[0], tp[1], vface(tp), { t: 'deco', k: 'refuge', r: 'savoir' });
       const tlg = habLabel('La Tanière du Savoir', 'tan', 12.7); add(tlg, tp[0], tp[1], 0); }
-    { const vp2 = [0, -HH - 18]; deco.taverne = vp2; const vg = new T.Group(), hit = new T.Mesh(new T.CylinderGeometry(5.5, 5.5, 7, 10), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 3.5; vg.add(hit);
-      batLoad('taverne', BATD.taverne[0], BATD.taverne[1], w => { vg.add(w.clone()); }); add(vg, vp2[0], vp2[1], 0, { t: 'deco', k: 'refuge', r: 'table' });
+    { const vp2 = vpos('table'); deco.taverne = vp2; const vg = new T.Group(), hit = new T.Mesh(new T.CylinderGeometry(5.5, 5.5, 7, 10), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 3.5; vg.add(hit);
+      batLoad('taverne', BATD.taverne[0], BATD.taverne[1], w => { vg.add(w.clone()); }); add(vg, vp2[0], vp2[1], vface(vp2), { t: 'deco', k: 'refuge', r: 'table' });
       const vlg = habLabel('La Table d’Abondance', 'taverne', 7.6); add(vlg, vp2[0], vp2[1], 0); }
-    deco.ref = { gardiens: [w[0] - 1.2, w[1] - 1.5], semeurs: V.atelierXZ(), myceliens: [hq[0], hq[1]], veilleurs: vp };
+    deco.ref = { gardiens: deco.serre || [w[0] - 1.2, w[1] - 1.5], semeurs: V.atelierXZ(), myceliens: [hq[0], hq[1]], veilleurs: vp };
     [['gardiens', 'La Serre des Gardiens', 'sgar', 5.6], ['semeurs', 'La Grange des Semeurs', 'msem', 5.7], ['myceliens', 'La Maison des Mycéliens', 'hobb', 5.1], ['veilleurs', 'L’Arbre des Veilleurs', 'arbre', 11.1]].forEach(([k, n, key, hh]) => { const q = deco.ref[k]; add(habLabel(n, key, hh), q[0], q[1], 0); });
   }
   S.trees.forEach((t, k) => { if (S.yali && !A.G.treeSown(S, k)) return; const x = -HW + 1 + (HW * 2 + 10) * (k / 7), z = -HH - 3.4 - (k % 2) * 3.2; const bt = borderTree(t, A.G.treeReady(S, k)); if (S.yali && A.G.treeGrowth(S, k) < 1) bt.scale.setScalar(.12 + .88 * A.G.treeGrowth(S, k)); add(bt, x, z, k * 1.7, { t: 'tree', k }); });
@@ -2840,14 +2854,14 @@ function heroGo(x, z, near, cb) {
 }
 function heroTick(dt) {
   const u = gardener && gardener.userData, sc = u && u.sc;
-  if (sc && sc.free && A.tqN && A.tqN() > 0) { scFinish(gardener); return; }
+  if (sc && sc.free && !sc.order && A.tqN && A.tqN() > 0) { scFinish(gardener); return; } /* un ordre du joueur (toucher Yali puis un objet) passe avant les tâches */
   if (sc && sc.follow) { const gp = gardener.position, k = Math.min(1, dt * 2.2); cam.tx += (gp.x - cam.tx) * k; cam.tz += (gp.z - cam.tz) * k; if (sc.i > 0) sc.follow = false; }
   if (walkMark && walkMark.visible) { walkMark.userData.t += dt; const a = Math.max(0, 1 - walkMark.userData.t / 1.4); walkMark.material.opacity = a; walkMark.scale.setScalar(1 + walkMark.userData.t * .6); if (a <= 0) walkMark.visible = false; }
 }
 const GUIDE = { mei: () => [gM, deco.mei, 45], zuri: () => [gZ, deco.zuri, 36], indira: () => [gI, deco.indira, 36], yuna: () => [gYu, deco.yuna, 36] };
 /* toucher le sol (ou un décor sans action) : le Relieur y marche */
-function heroGround(pt) {
-  const u0 = A.ui(); if (!A.S().yali || V.inForest || (u0.tool && u0.tool !== 'select') || u0.mode) return false;
+function heroGround(pt, sel) {
+  const u0 = A.ui(); if (!sel || !A.S().yali || V.inForest || (u0.tool && u0.tool !== 'select') || u0.mode) return false;
   if (!pt) { const th = ray.intersectObject(terrain, false)[0]; if (!th) return false; pt = th.point; }
   return heroGo(pt.x, pt.z, 0);
 }
@@ -2860,6 +2874,31 @@ function talkHab(k) {
   if (!p || !A.S().yali || !heroGo(p[0], p[1], 1.7, () => { if (o) o.greet = 3; setTimeout(open, 350); })) { if (o) o.greet = 3; open(); }
 }
 V.talkHab = talkHab;
+/* Yali sélectionné (toucher Yali) : un anneau bleu sous lui ; le toucher suivant dit où aller et quoi faire */
+let heroSel = false, selRing = null;
+function heroSelect(on) {
+  heroSel = !!on;
+  if (!selRing && heroSel) { selRing = new T.Mesh(new T.RingGeometry(.75, 1.0, 32), new T.MeshBasicMaterial({ color: 0x8fd8ff, transparent: true, opacity: .9, depthWrite: false, side: T.DoubleSide })); selRing.rotation.x = -Math.PI / 2; scene.add(selRing); }
+  if (selRing) selRing.visible = heroSel;
+}
+function selTick(t) { if (!selRing || !selRing.visible || !gardener) return; const gp = gardener.position; selRing.position.set(gp.x, hAt(gp.x, gp.z) + .07, gp.z); selRing.scale.setScalar(1 + Math.sin(t * 5) * .08); if (!gardener.visible) heroSelect(false); }
+const HERO_GESTE = { dechet: ['harvest', 1.6], puits: ['heal', 1.6], ginkgo: ['harvest', 1.2], source: ['water', 1.4] };
+function heroAct(pk, o, hit) {
+  if (pk.t === 'ground') { heroGround(hit.point, true); return; }
+  if (pk.t === 'deco' && pk.k === 'leaf') { leafGo(pk.i); return; }
+  if (pk.t === 'deco' && GUIDE[pk.k]) { tapAct(pk, hit); return; } /* les guides et habitants : Yali va déjà leur parler */
+  if (pk.t === 'deco' && pk.k === 'hab') { talkHab(pk.h); return; }
+  const wp = new T.Vector3(); o.getWorldPosition(wp); const bb = new T.Box3().setFromObject(o), sz = bb.isEmpty() ? 1.5 : Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
+  const big = pk.t === 'deco' && ['house', 'serre', 'refuge', 'atelier'].includes(pk.k), near = big ? Math.min(8, Math.max(2.5, sz * .45)) : pk.t === 'wild' ? 2.6 : pk.t === 'cell' || pk.t === 'spot' ? 1.3 : 1.4;
+  const tx = pk.t === 'cell' || pk.t === 'spot' ? hit.point.x : wp.x, tz = pk.t === 'cell' || pk.t === 'spot' ? hit.point.z : wp.z;
+  const gp = gardener.position, dx = tx - gp.x, dz = tz - gp.z, d = Math.hypot(dx, dz) || 1;
+  if (d <= near + .4) { tapAct(pk, hit); return; }
+  if (!heroGo(tx, tz, near, null)) { tapAct(pk, hit); return; }
+  const g = pk.t === 'deco' && HERO_GESTE[pk.k], sc = gardener.userData.sc, ax = gp.x + dx / d * (d - near), az = gp.z + dz / d * (d - near);
+  sc.spd = d > 14 ? 2.8 : 1.6; sc.order = true; sc.wps = [{ x: ax, z: az, face: [tx, tz], act: g ? g[0] : null, hold: g ? g[1] : .2, cb: () => { sc.order = false; tapAct(pk, hit); } }, { x: ax, z: az, face: [tx, tz], hold: 1e9 }]; sc.i = 0;
+}
+let selHinted = false; function selHint() { if (selHinted || !A.S().yali || V.inForest || (A.ui().tool && A.ui().tool !== 'select') || A.ui().mode) return; selHinted = true; A.toast && A.toast('Pour envoyer Yali quelque part, touche d’abord Yali, puis l’endroit ou l’objet.'); }
+V.heroSelect = heroSelect; V.heroSel = () => heroSel; V.decoXZ = k => deco[k] || null; V._tap = (cx, cy) => tap(cx, cy);
 /* feuilles mortes : le Relieur marche jusqu'au grand arbre, ramasse une brassée (geste de cueillette), puis le jeu la compte */
 function leafGo(i) {
   const tr = (SC.hero || []).find(o => o.i === i); if (!tr || !A.leafTake) return;
@@ -2867,8 +2906,8 @@ function leafGo(i) {
   const gp = gardener && gardener.position; if (!gp) return;
   const near = Math.max(1.6, tr.sz * .32), dx = tr.x - gp.x, dz = tr.z - gp.z, d = Math.hypot(dx, dz) || 1, tx = gp.x + dx / d * Math.max(0, d - near), tz = gp.z + dz / d * Math.max(0, d - near);
   if (!heroGo(tr.x, tr.z, near, null)) { A.toast && A.toast('Le Relieur est occupé : réessaie dans un instant.'); return; }
-  const sc = gardener.userData.sc; sc.spd = d > 14 ? 2.8 : 1.6;
-  sc.wps = [{ x: tx, z: tz, face: [tr.x, tr.z], act: 'harvest', hold: 2.4, cb: () => A.leafTake(i) }, { x: tx, z: tz, face: [tr.x, tr.z], hold: 1e9 }]; sc.i = 0;
+  const sc = gardener.userData.sc; sc.spd = d > 14 ? 2.8 : 1.6; sc.order = true;
+  sc.wps = [{ x: tx, z: tz, face: [tr.x, tr.z], act: 'harvest', hold: 2.4, cb: () => { sc.order = false; A.leafTake(i); } }, { x: tx, z: tz, face: [tr.x, tr.z], hold: 1e9 }]; sc.i = 0;
 }
 V.leafGo = leafGo; V.leafTrees = () => (SC.hero || []).map(o => [o.i, +o.x.toFixed(1), +o.z.toFixed(1)]);
 V.heroGo = (x, z) => heroGo(x, z, 0); V.talkTo = talkTo; V.heroState = () => { const u = gardener && gardener.userData; return u && u.sc ? { free: !!u.sc.free, i: u.sc.i, tx: u.sc.tx, tz: u.sc.tz } : null; };
@@ -3007,7 +3046,7 @@ function frame() {
   if (deco.chim) { }
   if (trans) { const k = Math.min(1, (now - trans.t0) / 1.5), e = k * k * (3 - 2 * k); curS = lerpSeason(trans.a, trans.b, e); setColors(curS); paintTerrain(); gradientSky(); if (k >= 1) { curS = trans.b; trans = null; } }
   mists.forEach(m => { m.position.x += dt * m.userData.sp; if (m.position.x > 40) m.position.x = -40; });
-  if (V.inForest) updForest(dt, t); const ag = A.agents; yaliSwap(A.S()); indiraTick(dt, t); zuriTick(dt, t); yunaTick(dt, t); meiTick(dt, t); heroTick(dt); habTick(dt); moveChar(gardener, ag.g, dt, t, 'g'); { const ic = gardener.userData.icon; if (ic) { const gu = gardener.userData, busy = window.__gBusy && window.__gBusy(); ic.visible = gardener.visible && !busy && !(A.ui().mode) && !(A.ui().tool && A.ui().tool !== 'select');
+  if (V.inForest) updForest(dt, t); const ag = A.agents; yaliSwap(A.S()); indiraTick(dt, t); zuriTick(dt, t); yunaTick(dt, t); meiTick(dt, t); heroTick(dt); selTick(t); habTick(dt); moveChar(gardener, ag.g, dt, t, 'g'); { const ic = gardener.userData.icon; if (ic) { const gu = gardener.userData, busy = window.__gBusy && window.__gBusy(); ic.visible = gardener.visible && !busy && !(A.ui().mode) && !(A.ui().tool && A.ui().tool !== 'select');
     ic.position.set(0, (gardener.userData.ball ? 2.8 : 3.0) + Math.sin(t * 2.6) * .12, 0); const ws = gardener.getWorldScale(new T.Vector3()).x || 1; { const wp = gardener.getWorldPosition(new T.Vector3()); wp.y += 3; const dc = wp.distanceTo(camera.position), sz = Math.min(2.3, dc * .12); ic.scale.set(sz / ws, sz / ws, 1); if (dc < 2.5) ic.visible = false; } } } moveChar(dogM, ag.d, dt, t, 'd'); updSheep(dt, t); [['f0', 'f0'], ['f1', 'f2']].forEach(([k, ak]) => { const q = ag[ak] || ag[k]; if (q) moveChar(fam[k], q, dt, t, 'f'); });
   for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; if (f.life <= 0) { gAmb.remove(f.m); fx.splice(i, 1); continue; } f.v.y -= 9 * (f.g == null ? 1 : f.g) * dt; f.m.position.addScaledVector(f.v, dt); if (f.s) { f.m.rotation.x += f.s * dt; f.m.rotation.z += f.s * .7 * dt; } if (f.life < .25) f.m.scale.multiplyScalar(Math.max(.2, 1 - dt * 5)); }
   fauna(t); critters(t, dt); slugTick(t); wildTick(t, dt); henTick(t, dt); smokeTick(dt);

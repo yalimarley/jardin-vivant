@@ -2998,6 +2998,12 @@ function snapPick(pt, cx, cy) {
 /* bouton Village : la caméra glisse jusqu'à la place du village, puis revient au jardin */
 let camGo = null, camBack = null;
 function camGoTick(dt) { if (!camGo) return; const k = Math.min(1, dt * 2.6); cam.tx += (camGo[0] - cam.tx) * k; cam.tz += (camGo[1] - cam.tz) * k; cam.tdist = camGo[2]; if (Math.hypot(camGo[0] - cam.tx, camGo[1] - cam.tz) < .15) camGo = null; }
+/* prendre la pelle : la vue glisse jusqu'au jardin, sur une zone de terre où l'on peut planter (pas le vieux parking) */
+V.gardenFocus = () => {
+  if (V.inForest) return false; const st = A.S(), Z = A.G && A.G.bitZones && st ? A.G.bitZones(st).filter(z => z.st !== 'ok') : [];
+  let t = [0, 0]; if (Z.length) { const x0 = Math.min(...Z.map(z => z.r[0])); t = [Math.max(-HW + 4, x0 - 6), (Z[0].r[1] + Z[0].r[3]) / 2]; }
+  if (Math.hypot(cam.tx - t[0], cam.tz - t[1]) < 6) return false; cam.auto = false; camBack = null; camGo = [t[0], t[1], 30]; return true;
+};
 V.atVillage = () => { const c = villageC(), t = camGo || [cam.tx, cam.tz]; return Math.hypot(t[0] - c[0], t[1] - c[1]) < 8; };
 V.goVillage = to => {
   if (V.inForest) return false; cam.auto = false;

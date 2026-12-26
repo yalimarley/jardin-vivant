@@ -57,8 +57,8 @@ async function meteoFetch(force) {
   try {
     const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + c.lat + '&longitude=' + c.lon + '&daily=precipitation_sum,weather_code&forecast_days=1&timezone=auto'); if (!r.ok) return;
     const j = await r.json(), mm = +((j.daily && j.daily.precipitation_sum || [])[0] || 0), code = +((j.daily && j.daily.weather_code || [])[0] || 0);
-    const R = { mm, storm: code >= 95, snow: (code >= 71 && code <= 77) || code === 85 || code === 86 }, out = G.setRealWx(S, R); if (!out) return;
-    const msg = R.snow && out.w.ev === 'neige' ? 'Il neige chez toi aujourd’hui : la neige tombe aussi sur le jardin.' : R.storm ? 'Orage chez toi aujourd’hui : il gronde aussi au-dessus du jardin.' : mm >= .5 ? 'Il pleut chez toi aujourd’hui (' + String(Math.round(mm * 10) / 10).replace('.', ',') + ' mm) : il pleut aussi au jardin' + (out.extra > 0 ? ', la cuve se remplit et les plantes boivent.' : '.') : 'Pas de pluie chez toi aujourd’hui : pas de pluie au jardin non plus.';
+    const R = { mm, storm: code >= 95, snow: (code >= 71 && code <= 77) || code === 85 || code === 86 }, sunny = code <= 1, out = G.setRealWx(S, R); if (!out) return;
+    const msg = R.snow && out.w.ev === 'neige' ? 'Il neige chez toi aujourd’hui : la neige tombe aussi sur le jardin.' : R.storm ? 'Orage chez toi aujourd’hui : il gronde aussi au-dessus du jardin.' : mm >= .5 ? 'Il pleut chez toi aujourd’hui (' + String(Math.round(mm * 10) / 10).replace('.', ',') + ' mm) : il pleut aussi au jardin' + (out.extra > 0 ? ', la cuve se remplit et les plantes boivent.' : '.') : (sunny ? 'Grand soleil chez toi aujourd’hui : le soleil brille aussi sur le jardin.' : 'Pas de pluie chez toi aujourd’hui : pas de pluie au jardin non plus.');
     S.log = S.log || []; if (!S.log[0] || S.log[0].text !== msg) S.log.unshift({ day: S.day, type: 'good', text: msg }); toast(msg); save(); render();
   } catch (e) { /* pas de réseau : la météo du jeu continue */ } finally { meteoBusy = false; }
 }

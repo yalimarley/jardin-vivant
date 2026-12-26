@@ -543,5 +543,7 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
   const w0 = G.climate(sr, sr.day); const r = G.setRealWx(sr, { mm: 6, storm: false, snow: false }); const w1 = G.climate(sr, sr.day);
   ok(w0.ev === 'secheresse' && w1.ev !== 'secheresse' && w1.rain >= 6 && sr.tank > 0 && r.extra > 0, 'météo réelle : il pleut chez le joueur, la sécheresse s’arrête et la cuve se remplit');
   ok(G.climate(sr, sr.day + 1).real !== true, 'météo réelle : seulement le jour même'); }
+/* --- début de partie : 3 jours de calme --- */
+{ let bad = 0; for (let b = 100; b < 400; b += 7) { const sg = { yali: true, born: b, day: b }; for (let k = 0; k <= 3; k++) { const w = G.climate(sg, b + k); if (w.ev || w.tmin < 1) bad++; } } ok(bad === 0, '3 premiers jours sans intempérie ni gel (' + bad + ')'); }
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);

@@ -166,7 +166,10 @@ function realMix(w, R, m) {
   else if (!o.ev) o.rain = 0;
   return o;
 }
-const climate = (s, day) => { const w = weather(day, warmOf(s)), R = s && s.realWx; return R && R.day === day ? realMix(w, R, dateOf(day).m) : w; };
+/* Début de partie peuples : 3 jours de calme (pas de canicule, gel, orage ni sécheresse), le temps de planter ses premières graines */
+const graceOf = (s, day) => !!(s && s.yali && s.born != null && day - s.born <= 3 && day >= s.born);
+function calmOf(w) { const o = Object.assign({}, w); o.ev = null; o.hail = false; o.tmin = r1(Math.max(o.tmin, 1.2)); o.tmax = r1(Math.min(Math.max(o.tmax, o.tmin + 3), 28)); if (o.rain > 8) o.rain = 8; return o; }
+const climate = (s, day) => { let w = weather(day, warmOf(s)); if (graceOf(s, day)) w = calmOf(w); const R = s && s.realWx; return R && R.day === day ? realMix(w, R, dateOf(day).m) : w; };
 const GW = COLS >> 1, NR = 5.2;
 const gkOf = i => (((i / COLS) | 0) >> 1) * GW + ((i % COLS) >> 1);
 function gcells(k) { const gx = k % GW, gy = (k / GW) | 0, o = []; for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) { const c = gx * 2 + dx, r = gy * 2 + dy; if (r < ROWS) o.push(r * COLS + c); } return o; }

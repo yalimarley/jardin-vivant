@@ -394,6 +394,7 @@ function renderTop() {
 }
 const HAIR = ['#6b3f22', '#2b2018', '#d9a441', '#8a4b22'], SKIN = ['#f1c9a0', '#e3b184', '#f6d3b0', '#f1c9a0'];
 function face(k, joy, sz) {
+  if (isY() && S.family && S.family[k] && S.family[k].trad) { const g = { gardiens: 'mei', semeurs: 'zuri', myceliens: 'indira', veilleurs: 'yuna' }[S.family[k].trad], im = g && portraitImg(g, sz || 44); if (im) return '<span class="face face-p" style="display:inline-block;width:' + (sz || 44) + 'px;height:' + (sz || 44) + 'px;border-radius:50%;overflow:hidden;background:#f3ead2;flex:none">' + im.replace('class="portrait"', 'class="portrait" style="width:100%;height:auto;margin-top:-2px"') + '</span>'; } /* mode peuples : le portrait du guide de chaque peuple */
   const m = joy >= 66 ? 'M-6 4q6 7 12 0' : joy >= 40 ? 'M-5 6h10' : joy >= 22 ? 'M-5 8q5 -4 10 0' : 'M-6 9q6 -7 12 0';
   return '<svg class="face" width="' + (sz || 44) + '" height="' + (sz || 44) + '" viewBox="-18 -18 36 36" aria-hidden="true"><circle r="15" fill="' + SKIN[k % 4] + '"/><path d="M-15 -3a15 15 0 0 1 30 0q-8 -9 -15 -8t-15 8z" fill="' + HAIR[k % 4] + '"/>' + (k === 2 ? '<circle cx="-14" cy="-2" r="4" fill="' + HAIR[k % 4] + '"/><circle cx="14" cy="-2" r="4" fill="' + HAIR[k % 4] + '"/>' : '') + '<circle cx="-5" cy="0" r="1.8" fill="#2b2018"/><circle cx="5" cy="0" r="1.8" fill="#2b2018"/><path d="' + m + '" stroke="#7a3b2a" stroke-width="1.8" fill="none" stroke-linecap="round"/>' + (joy < 22 ? '<path d="M-8 -5l4 1M8 -5l-4 1" stroke="#2b2018" stroke-width="1.4"/>' : '') + '</svg>';
 }
@@ -495,7 +496,7 @@ function openTable() {
   modal('La Table d’Abondance', '<p class="note-p" style="text-align:center"><b>La Taverne des Quatre Peuples</b><br><i>« Quatre peuples, une terre, une même table. »</i></p>'
     + '<p class="note-p">Une grande salle commune, une terrasse couverte de vigne, des lanternes et des tables garnies des récoltes de la forêt comestible. Ici, on <b>cuisine</b> les fruits, légumes et champignons, et on <b>transforme</b> la récolte pour la garder : confitures, sirops, pickles, desserts, tisanes séchées.</p>'
     + '<p class="note-p" style="text-align:center"><small>' + nj + ' préparation' + (nj > 1 ? 's' : '') + ' en cours' + (rd ? ' · <b>' + rd + ' prête' + (rd > 1 ? 's' : '') + '</b>' : '') + ' · ' + cel + ' au cellier</small></p>'
-    + '<div class="acts" style="justify-content:center;flex-wrap:wrap"><button type="button" class="btn sm primary" data-act="kitchen">Cuisiner un repas</button><button type="button" class="btn sm primary" data-act="atelier">Transformer la récolte</button>' + (rd ? '<button type="button" class="btn sm" data-act="table-collect">Récupérer les préparations prêtes</button>' : '') + '</div>'
+    + '<div class="acts" style="justify-content:center;flex-wrap:wrap"><button type="button" class="btn sm primary" data-act="kitchen">Cuisiner un repas</button><button type="button" class="btn sm primary" data-act="atelier">Transformer la récolte</button><button type="button" class="btn sm" data-act="house-tab" data-t="cellier">Le cellier</button>' + (rd ? '<button type="button" class="btn sm" data-act="table-collect">Récupérer les préparations prêtes</button>' : '') + '</div>'
     + '<div class="acts" style="justify-content:center;flex-wrap:wrap"><button type="button" class="btn sm" data-act="gj-open">Missions des peuples</button><button type="button" class="btn sm" data-act="taniere">La Tanière du Savoir</button></div>');
 }
 /* écran commun aux quatre habitations des peuples (même mise en page que la Tanière et la Table) */
@@ -509,7 +510,7 @@ function openHab(r) {
   const ACTS = {
     gardiens: [btn('serre-open', 'Entrer dans la serre', 1), btn('gj-open', 'Actions du jardinier')],
     semeurs: [btn('gj-spade', 'Poser une guilde', 1), btn('gj-open', 'Actions du jardinier')],
-    myceliens: [btn('house-open', 'Le cellier et les peuples', 1)].concat((mt.paillage > 0 ? [btn('mode-mat', 'Pailler', 0, ' data-k="paillage"')] : []), (mt.compost > 0 ? [btn('mode-mat', 'Composter', 0, ' data-k="compost"')] : [])),
+    myceliens: [btn(isY() ? 'table-open' : 'house-open', isY() ? 'La Table d’Abondance' : 'Le cellier et les peuples', 1)].concat((mt.paillage > 0 ? [btn('mode-mat', 'Pailler', 0, ' data-k="paillage"')] : []), (mt.compost > 0 ? [btn('mode-mat', 'Composter', 0, ' data-k="compost"')] : [])),
     veilleurs: [btn('fauna', 'Les visiteurs du jardin', 1), btn('photos', 'Mes photos')]
   }[r] || [];
   const who = RES ? '<div class="fy-card">' + (portraitImg(RES[0], 96) || '') + '<div class="fy-id"><b>' + esc(RES[1].n) + '</b><span>' + esc(RES[1].t) + '</span><strong>' + esc(d.n) + '</strong></div></div>' + habQ(RES[1].n) + '<p class="fy-role">' + esc(RES[1].d) + '</p>' : '';
@@ -2057,9 +2058,10 @@ function harmonyHtml() {
   return '<div class="harm"><b>Harmonie du jardin : ' + H.score + ' %</b><div class="bar"><i style="width:' + H.score + '%"></i></div><p class="note-p">' + (H.happy ? esc(nm) + (isY() ? ' sont pleinement contentes' : ' sont pleinement contents') + ' : le jardin est équilibré et joli.' : esc(nm) + ' aimeraient encore :') + '</p>' + (H.tips.length ? '<ul class="harm-l">' + H.tips.slice(0, 4).map(t => '<li>' + t.text + ' <span class="k">+' + t.gain + ' points</span></li>').join('') + '</ul>' : '') + '</div>';
 }
 function openHouse(tab) {
+  if (isY() && tab !== 'cellier') { openTable(); return; } /* mode peuples : plus de maison, tout se passe à la Table d’Abondance */
   ui.houseTab = tab === 'cellier' ? 'cellier' : 'famille'; const t = ui.houseTab, X = G.xpInfo(S);
   const title = gTitle(X.lvl);
-  let h = '<div class="sk-tabs" role="tablist">' + [['famille', isY() ? 'Les peuples' : 'La famille'], ['cellier', 'Le cellier']].map(([k, n]) => '<button type="button" role="tab" aria-selected="' + (t === k) + '" class="sk-tab' + (t === k ? ' on' : '') + '" data-act="house-tab" data-t="' + k + '">' + n + '</button>').join('') + '</div>';
+  let h = isY() ? '' : '<div class="sk-tabs" role="tablist">' + [['famille', isY() ? 'Les peuples' : 'La famille'], ['cellier', 'Le cellier']].map(([k, n]) => '<button type="button" role="tab" aria-selected="' + (t === k) + '" class="sk-tab' + (t === k ? ' on' : '') + '" data-act="house-tab" data-t="' + k + '">' + n + '</button>').join('') + '</div>';
   h += roomImg(t === 'cellier' ? 'cellier' : 'maison');
   if (t === 'famille') {
     h += harmonyHtml();
@@ -2071,7 +2073,8 @@ function openHouse(tab) {
     else h += Object.keys(CELLAR_N).filter(k => groups[k]).map(k => '<h3 style="margin:10px 0 4px">' + CELLAR_E[k] + ' ' + CELLAR_N[k] + (k === 'panier' ? ' (à cuisiner vite)' : '') + '</h3><div class="cel">' + groups[k].map(x => '<span class="cel-i"><b>' + x.name + '</b> · ' + (x.kg != null ? fmt(x.kg, 2) + ' kg' : '×' + x.n + ' <button type="button" class="btn sm" data-act="cellar-use" data-i="' + x.i + '">Servir</button>') + '</span>').join('') + '</div>').join('');
     h += '<div class="acts" style="justify-content:flex-start"><button type="button" class="btn sm" data-act="kitchen">Garde-manger et cuisine</button>' + ((S.atelier || S.yali) ? '<button type="button" class="btn sm" data-act="atelier">Atelier</button>' : '') + '</div>';
   }
-  modal('La maison', h, true);
+  if (isY()) h += '<div class="acts" style="justify-content:center"><button type="button" class="btn sm" data-act="table-open">Retour à la Table d’Abondance</button></div>';
+  modal(isY() ? 'Le cellier de la Taverne' : 'La maison', h, true);
 }
 function openSerre(tab) {
   if (S.gq && S.gq.cnt) S.gq.cnt.serre = (S.gq.cnt.serre || 0) + 1;
@@ -3037,7 +3040,8 @@ document.addEventListener('click', e => {
     case 'gardens': openGardens(); break;
     case 'serre-open': openSerre(); break;
     case 'house-open': openHouse(); break;
-    case 'profil': openHouse('famille'); break;
+    case 'profil': if (isY()) openGardener(); else openHouse('famille'); break;
+    case 'table-open': openTable(); break;
     case 'tribe-info': openTribe(a.dataset.p); break;
     case 'conseil-open': openConseil(); break;
     case 'conseil-set': { G.conseilSet(S, +a.dataset.i, a.dataset.j); save(); openConseil(); break; }

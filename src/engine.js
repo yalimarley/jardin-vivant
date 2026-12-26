@@ -13,9 +13,9 @@ const EVAP = [2,2.5,4,6,8,11,14,13,9,6,3,2];
 const SEASONF = [.15,.2,.5,.85,1,1,1,1,.9,.7,.35,.15];
 const NEEDF = {1:.7, 2:1, 3:1.4};
 const UNLOCK = {'Arbuste':2, 'Grimpante':4, 'Arbre':6};
-const FURN = ['poulailler', 'treille', 'pergola', 'serre', 'mare', 'ruche', 'grandeserre', 'hamac', 'boismort', 'pierres', 'prairie', 'hotel', 'banc', 'mangeoire'];
-const FURN_UNLOCK = { chemin: 0, treille: 3, pergola: 5, mare: 6, serre: 8, ruche: 12, trogne: 8, canard: 6, grandeserre: 20, hamac: 8, boismort: 2, pierres: 3, prairie: 4, hotel: 5, banc: 3, mangeoire: 4 };
-const SHOP = { paillage: 3, compost: 4, ortie: 6, prele: 6, bocaux: 8, savoir: 8, plan: 10, nichoir: 8, oya: 12, cuve: 15, mycor: 20, treille: 12, hamac: 20, pergola: 30, serre: 30, canard: 20, sechoir: 25, mare: 30, ruche: 40, atelier: 45, poulailler: 40, oies: 35, moutons: 80, grandeserre: 120, boismort: 5, pierres: 5, prairie: 8, hotel: 12, banc: 10, mangeoire: 6, piege: 12, terreau: 3, godet: 4, nursery: 40, alveoles: 8, chevres: 60, vaches: 100 };
+const FURN = ['poulailler', 'treille', 'pergola', 'serre', 'mare', 'ruche', 'grandeserre', 'hamac', 'boismort', 'pierres', 'prairie', 'hotel', 'banc', 'mangeoire', 'cabane'];
+const FURN_UNLOCK = { chemin: 0, treille: 3, pergola: 5, mare: 6, serre: 8, ruche: 12, trogne: 8, canard: 6, grandeserre: 20, hamac: 8, boismort: 2, pierres: 3, prairie: 4, hotel: 5, banc: 3, mangeoire: 4, cabane: 6 };
+const SHOP = { paillage: 3, compost: 4, ortie: 6, prele: 6, bocaux: 8, savoir: 8, plan: 10, nichoir: 8, oya: 12, cuve: 15, mycor: 20, treille: 12, hamac: 20, pergola: 30, serre: 30, canard: 20, sechoir: 25, mare: 30, ruche: 40, atelier: 45, poulailler: 40, oies: 35, moutons: 80, grandeserre: 120, boismort: 5, pierres: 5, prairie: 8, hotel: 12, banc: 10, cabane: 40, mangeoire: 6, piege: 12, terreau: 3, godet: 4, nursery: 40, alveoles: 8, chevres: 60, vaches: 100 };
 const SKILLS = {
   plantation: { n: 'Plantation', cat: 'culture', max: 5, req: 0, use: [10, 30, 60, 120], unit: 'plantes plantées', xpk: 5, d: ['Le jardinier plante une plante à la fois, environ 7 secondes (un peu plus pour un arbre).', 'Plantation plus rapide : 6 secondes par plante.', 'Il plante deux plantes à la fois, en 4,5 secondes.', 'Deux plantes à la fois, en 3 secondes.', 'Plantation experte : quatre plantes à la fois, en 2 secondes.'], how: 'Plante une carte.' },
   tonte: { n: 'Tonte', cat: 'entretien', max: 5, req: 0, use: [8, 25, 50, 90], unit: 'zones tondues', xpk: 8, d: ['Tondre l’herbe : +2 paillage par zone.', '+3 paillage par zone.', '+4 paillage par zone.', '+5 paillage par zone, et l’herbe repousse 3 jours plus vite.', '+6 paillage par zone.'], how: 'Tonds les zones d’herbe autour du jardin.' },
@@ -44,7 +44,7 @@ const RECIPES = { ortie: { lvl: 1, paillage: 2, compost: 1 }, prele: { lvl: 1, p
 const RECYCLE = { 'Commune': 2, 'Peu commune': 3, 'Rare': 6 };
 const MAT_UNLOCK = { savoir: 3, cuve: 4, plan: 5, ortie: 6, prele: 8, bocaux: 8, atelier: 10, poulailler: 12, oies: 9, moutons: 18, nichoir: 10, oya: 10, sechoir: 12, mycor: 14, piege: 4, chevres: 14, vaches: 22 };
 const EGG_CAP = 30, EGG_KCAL = 86, EGG_PROT = 7.5, EGG_G = 60;
-const NEWMATS = Object.keys(MAT_UNLOCK).concat(['grandeserre', 'hamac', 'boismort', 'pierres', 'prairie', 'hotel', 'banc', 'mangeoire']), JAR_KG = .5, DRY_CAP = 3;
+const NEWMATS = Object.keys(MAT_UNLOCK).concat(['grandeserre', 'hamac', 'boismort', 'pierres', 'prairie', 'hotel', 'banc', 'mangeoire', 'cabane']), JAR_KG = .5, DRY_CAP = 3;
 const JARKG = [0, .5, .7, 1], DRYCAP = [0, 3, 5, 8];
 const MAT_QTY = { chemin: 6, bocaux: 6, paillage: 5, compost: 3, terreau: 6, godet: 6 };
 const COMPOST_RATE = .6, COMPOST_KG = 2.5;
@@ -1904,7 +1904,7 @@ function make(P) {
     { k: 'harvest', t: 'Récolte 4 fois aujourd’hui', say: 'Défi du jour : récolte 4 fois.', need: 4, rw: { compost: 1 } },
     { k: 'mulch', t: 'Paille 4 plantes aujourd’hui', say: 'Défi du jour : paille 4 plantes.', need: 4, rw: { boost: 2 } }
   ];
-  const ITEMN = { prairie: 'une prairie fleurie', boismort: 'un tas de bois mort', pierres: 'un tas de pierres', hotel: 'un hôtel à insectes', banc: 'un banc', mangeoire: 'une mangeoire', piege: 'un piège photo', nichoir: 'un nichoir', hamac: 'un hamac', mare: 'une mare', ruche: 'une ruche', treille: 'une treille' };
+  const ITEMN = { prairie: 'une prairie fleurie', boismort: 'un tas de bois mort', pierres: 'un tas de pierres', hotel: 'un hôtel à insectes', banc: 'un banc', cabane: 'une cabane dans les arbres', mangeoire: 'une mangeoire', piege: 'un piège photo', nichoir: 'un nichoir', hamac: 'un hamac', mare: 'une mare', ruche: 'une ruche', treille: 'une treille' };
   function rwLabel(rw) { const o = []; if (rw.items) Object.keys(rw.items).forEach(k => o.push(ITEMN[k] || k)); if (rw.paillage) o.push(rw.paillage + ' paillage'); if (rw.compost) o.push(rw.compost + ' compost'); if (rw.boost) o.push('croissance accélérée ' + rw.boost + ' j'); if (rw.eau) o.push(rw.eau + ' L d’eau'); if (rw.chemin) o.push(rw.chemin + ' tronçons de sentier'); if (rw.cuve) o.push('une cuve de récupération'); if (rw.pts) o.push('1 point de compétence'); return o.join(' + '); }
   const CHAPTERS = [
     { n: 'I', t: 'Les derniers noyaux', ids: ['faux1', 'spot1'] },

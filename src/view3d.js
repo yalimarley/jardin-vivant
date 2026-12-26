@@ -575,6 +575,21 @@ function furn(k, cell) {
   else if (k === 'hamac') { g.add(dcMesh('hamac', dcHouseMat)); }
   else if (k === 'banc') { const m = dcMesh('banc', dcHouseMat); m.rotation.y = Math.PI; g.add(m); }
   else if (k === 'mangeoire') { g.add(dcMesh('mangeoire', dcHouseMat)); }
+  else if (k === 'cabane') {
+    const wood = L(0x8a5f3a), plank = L(0xb98a4c), roofM = L(0x4d8a3a), dark = L(0x4a3322), leaf = L(0x5f9c45);
+    g.add(mesh(geo.cyl(.2, .3, 2.5, 7), wood, 0, 1.25, 0));
+    const crown = mesh(geo.ico(1.15, 1), leaf, 0, 3.15, 0); crown.scale.set(1.1, .8, 1.1); g.add(crown);
+    [[-.7, -.5], [.6, -.6], [-.5, .7], [.7, .6]].forEach(q => { const c = mesh(geo.ico(.55, 0), L(0x6fae4e), q[0], 2.5 + q[1] * .15, q[1]); c.scale.y = .7; g.add(c); });
+    g.add(mesh(geo.cyl(.95, .95, .09, 8), plank, 0, 1.35, 0));
+    g.add(mesh(geo.box(.85, .65, .85), plank, 0, 1.72, 0));
+    const roof = mesh(geo.cone(.78, .55, 4), roofM, 0, 2.33, 0); roof.rotation.y = Math.PI / 4; g.add(roof);
+    g.add(mesh(geo.box(.2, .38, .04), dark, 0, 1.62, .44)); g.add(mesh(geo.box(.18, .18, .04), L(0xf2d34a), .27, 1.78, .44));
+    const lad = new T.Group(); lad.position.set(.78, 0, .55); lad.rotation.set(0, -.6, -.22);
+    [-.17, .17].forEach(dz => lad.add(mesh(geo.cyl(.025, .025, 1.45, 4), wood, 0, .72, dz)));
+    for (let i = 0; i < 6; i++) lad.add(mesh(geo.box(.04, .04, .36), wood, 0, .15 + i * .22, 0));
+    g.add(lad);
+    g.userData.cabane = true;
+  }
   else B(.7, .5, .7, mat.wood, 0, .25, 0);
   return g;
 }

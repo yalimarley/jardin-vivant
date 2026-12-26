@@ -564,3 +564,8 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Sol d'un vert franc à l'intérieur des bulles ; tout le sol du jardin reverdit avec la jauge Mabu (jusqu'à +45 % de vert à 100 %).
 - Vie dans les bulles : touffes d'herbe, fleurs de toutes couleurs et poussières lumineuses qui flottent ; leur nombre dépend de la taille de la bulle, elles disparaissent quand la bulle recule.
 - Export moteur `slotsOf` (outil de simulation).
+
+## v237 — Cabane dans les arbres (branche habitations-libres)
+- Nouvel aménagement « Cabane dans les arbres » : une habitation à poser à la main dans les espaces libres entre les guildes (rayon 2 m, même système que le banc ou le hamac). Débloquée au niveau 6, 40 feuilles en boutique (rubrique Détente et décor).
+- Modèle 3D en low-poly : grand tronc, couronne verte, plateforme, petite maison de bois à toit végétal, échelle ; icône dans le menu et dessin en vue 2D.
+- Pour l'instant purement décorative et narrative (pas de bonus, ne compte pas dans la jauge Mabu). Pistes : bonus de passage/ambiance, lien avec les peuples, déplacer le village actuel dans la forêt.

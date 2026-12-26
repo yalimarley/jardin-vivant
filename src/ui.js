@@ -358,6 +358,7 @@ const MATS = {
   mycor: { n: 'Inoculum de mycorhizes', d: 'Un arbre ou arbuste pousse plus vite 2 mois.', svg: '<ellipse cx="40" cy="70" rx="28" ry="5" fill="#6a4e39"/><g stroke="#f4efe0" stroke-width="2.2" fill="none" stroke-linecap="round"><path d="M14 70q10-10 20-4t22-6 14-4M26 66q-4-8 0-14M50 62q6-8 2-16"/></g><path d="M40 62V44" stroke="#efe5c6" stroke-width="6" stroke-linecap="round"/><path d="M26 44a14 11 0 0 1 28 0z" fill="#c8553a"/><circle cx="34" cy="38" r="2.2" fill="#fff"/><circle cx="44" cy="35" r="2.6" fill="#fff"/><circle cx="48" cy="41" r="1.8" fill="#fff"/>' },
   savoir: { n: 'Savoir', d: 'Apprends une plante de saison.', svg: '<path d="M10 22c10-4 22-4 30 2v44c-8-6-20-6-30-2z" fill="#f1e6c8" stroke="#b8a67e" stroke-width="2"/><path d="M70 22c-10-4-22-4-30 2v44c8-6 20-6 30-2z" fill="#f7efd6" stroke="#b8a67e" stroke-width="2"/><g stroke="#b8a67e" stroke-width="1.8" stroke-linecap="round"><path d="M16 32c6-1 12-1 18 2M16 42c6-1 12-1 18 2M46 34c6-3 12-3 18-2M46 44c6-3 12-3 18-2"/></g><path d="M40 20c-6-6-4-12 2-14 2 6 0 10-2 14z" fill="#4f9a4a"/>' },
   piege: { n: 'Piège photo', d: 'Un appareil à détecteur de mouvement : pose-le le soir, relève-le le lendemain pour découvrir qui est passé.', svg: '<ellipse cx="40" cy="72" rx="24" ry="5" fill="#000" opacity=".14"/><rect x="34" y="40" width="12" height="30" rx="3" fill="#7a5a3a"/><rect x="18" y="22" width="44" height="30" rx="6" fill="#4a5a3a" stroke="#2f3a24" stroke-width="2"/><circle cx="40" cy="37" r="9" fill="#1c2420" stroke="#9fb08a" stroke-width="2"/><circle cx="40" cy="37" r="4" fill="#3d6a8a"/><circle cx="37.5" cy="34.5" r="1.4" fill="#fff" opacity=".8"/><rect x="22" y="26" width="8" height="4" rx="1.5" fill="#d8503a"/>' },
+  cabane: { n: 'Cabane dans les arbres', d: 'Une habitation nichée dans la forêt, à poser entre les guildes.', svg: '<ellipse cx="40" cy="72" rx="28" ry="5" fill="#000" opacity=".14"/><path d="M40 72V34" stroke="#6b4a2e" stroke-width="7" stroke-linecap="round"/><circle cx="40" cy="22" r="17" fill="#5f9c45"/><rect x="26" y="40" width="28" height="4" fill="#8a6240"/><rect x="30" y="28" width="20" height="13" fill="#b98a4c"/><path d="M27 29L40 17L53 29Z" fill="#4d8a3a"/><rect x="37" y="33" width="6" height="8" fill="#5a3d26"/>' },
   banc: { n: 'Banc', d: 'Un coin pour s’asseoir et observer le jardin.', svg: '<ellipse cx="40" cy="70" rx="30" ry="5" fill="#000" opacity=".14"/><path d="M16 70V44M64 70V44" stroke="#8a6240" stroke-width="5" stroke-linecap="round"/><rect x="12" y="40" width="56" height="7" rx="2" fill="#b98a4c"/><rect x="12" y="26" width="56" height="5" rx="2" fill="#b98a4c"/><rect x="12" y="33" width="56" height="5" rx="2" fill="#b98a4c"/>' },
   mangeoire: { n: 'Mangeoire à oiseaux', d: 'Remplis-la de graines : mésanges et rouges-gorges viennent.', svg: '<ellipse cx="40" cy="72" rx="22" ry="5" fill="#000" opacity=".14"/><path d="M40 72V40" stroke="#8a6240" stroke-width="5" stroke-linecap="round"/><rect x="18" y="36" width="44" height="6" rx="2" fill="#b98a4c"/><path d="M20 36V22h40v14" fill="#d9b88a" stroke="#8a6240" stroke-width="2.4"/><path d="M14 24l26-16 26 16z" fill="#b5503c" stroke="#7a3322" stroke-width="2.4" stroke-linejoin="round"/><circle cx="32" cy="33" r="2.2" fill="#d8b24a"/><circle cx="40" cy="34" r="2.2" fill="#8a6a3a"/><circle cx="48" cy="33" r="2.2" fill="#d8b24a"/>' },
   boismort: { n: 'Tas de bois mort', d: 'Abri pour hérissons, insectes et champignons.', svg: '<ellipse cx="40" cy="68" rx="30" ry="6" fill="#000" opacity=".15"/><g stroke="#4a3322" stroke-width="2"><rect x="10" y="52" width="60" height="12" rx="6" fill="#8a6240"/><rect x="14" y="40" width="50" height="12" rx="6" fill="#9a7048"/><rect x="22" y="28" width="38" height="12" rx="6" fill="#7a5636"/></g><circle cx="14" cy="58" r="3.5" fill="#d9b88a"/><circle cx="19" cy="46" r="3.5" fill="#d9b88a"/><circle cx="26" cy="34" r="3.5" fill="#d9b88a"/>' },
@@ -690,13 +691,14 @@ const FURN_INFO = {
   pierres: { n: 'Tas de pierres', d: 'Un refuge pour lézards, orvets et insectes du sol. Augmente la biodiversité.' },
   prairie: { n: 'Prairie fleurie', d: 'Un coin laissé aux fleurs sauvages : abeilles et papillons y viennent. Augmente la biodiversité.' },
   hotel: { n: 'Hôtel à insectes', d: 'Abeilles solitaires, coccinelles et perce-oreilles y nichent. Augmente la biodiversité.' },
+  cabane: { n: 'Cabane dans les arbres', d: 'Une habitation dans la forêt : les humains vivent au cœur de la nature. À poser entre les guildes, là où il y a de la place.' },
   banc: { n: 'Banc', d: 'Un banc pour souffler et regarder les animaux passer. Prendre un moment au jardin y est plus reposant, et ça compte pour l’esthétique.' },
   poulailler: { n: 'Poulailler', d: 'Les poules se promènent dans toute la forêt et grimpent aux arbres si un renard rôde. Touche-le pour voir les œufs.' },
   mangeoire: { n: 'Mangeoire à oiseaux', d: 'Remplis-la tous les trois jours : les oiseaux viennent et se laissent observer.' },
   hamac: { n: 'Hamac', d: 'Un coin de repos entre deux poteaux. Tant qu’il est posé à côté d’au moins 3 plantes en bonne santé, la famille est plus heureuse (+10 de bonheur visé). Un jardin qu’on a envie d’habiter.' },
   ruche: { n: 'Ruche', d: 'Les abeilles pollinisent les fleurs voisines : plus de fruits pour les vivaces et les plantes gourmandes proches. Compte aussi dans la biodiversité.' }
 };
-const FURNK = ['poulailler', 'treille', 'pergola', 'serre', 'grandeserre', 'mare', 'ruche', 'hamac', 'boismort', 'pierres', 'prairie', 'hotel', 'banc', 'mangeoire'];
+const FURNK = ['poulailler', 'treille', 'pergola', 'serre', 'grandeserre', 'mare', 'ruche', 'hamac', 'boismort', 'pierres', 'prairie', 'hotel', 'banc', 'mangeoire', 'cabane'];
 const TARGET = { poulailler: '<b>Poulailler :</b> touche l’endroit du jardin où tu veux l’installer. Les poules se baladeront ensuite partout dans la forêt.', chemin: '<b>Sentier :</b> glisse depuis le bord du jardin (ou depuis un sentier) pour le tracer. Touche un tronçon pour le retirer. Les cercles orange marquent les plantes encore sans sentier.', ortie: 'Touche une plante : le purin agit sur elle et ses voisines.', prele: 'Touche une plante : la décoction protège elle et ses voisines.', oya: 'Touche la plante à arroser en continu.', mycor: 'Touche un arbre ou un arbuste.', nichoir: 'Touche un arbre pour y fixer le nichoir.' };
 const INSTANT = ['atelier', 'oies', 'moutons', 'chevres', 'vaches', 'sechoir', 'cuve', 'savoir', 'plan', 'bocaux'];
 const dia = (cx, cy, k) => [(cx).toFixed(1) + ',' + (cy - TH * k).toFixed(1), (cx + TW * k).toFixed(1) + ',' + cy.toFixed(1), (cx).toFixed(1) + ',' + (cy + TH * k).toFixed(1), (cx - TW * k).toFixed(1) + ',' + cy.toFixed(1)];
@@ -751,6 +753,11 @@ function furnTile(k, cx, cy, m, seed, cell) {
   if (k === 'prairie') {
     s += poly(dia(cx, cy + 4, .98), '#7aa857') + poly(dia(cx, cy + 3, .9), '#8fbb62');
     const R2 = rnd(cx * 7 + cy * 13); for (let n = 0; n < 16; n++) { const x = cx - 36 + R2() * 72, y = cy - 6 + R2() * 20, h = 14 + R2() * 18, col = ['#e8745a', '#f6c24b', '#9b6fd0', '#f4f0e4', '#e86fa0'][n % 5]; s += '<path d="M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'v-' + h.toFixed(1) + '" stroke="#4f7a3c" stroke-width="2" stroke-linecap="round"/><circle cx="' + x.toFixed(1) + '" cy="' + (y - h).toFixed(1) + '" r="4.2" fill="' + col + '"/>'; }
+    return s;
+  }
+  if (k === 'cabane') {
+    s += poly(dia(cx, cy + 4, .98), '#7d9a52') + poly(dia(cx, cy + 3, .9), '#8fae5f');
+    s += '<path d="M' + cx + ' ' + (cy + 6) + 'V' + (cy - 14) + '" stroke="#6b4a2e" stroke-width="6" stroke-linecap="round"/><circle cx="' + cx + '" cy="' + (cy - 26) + '" r="15" fill="#5f9c45"/><rect x="' + (cx - 12) + '" y="' + (cy - 14) + '" width="24" height="4" fill="#8a6240"/><rect x="' + (cx - 9) + '" y="' + (cy - 25) + '" width="18" height="12" fill="#b98a4c"/><path d="M' + (cx - 12) + ' ' + (cy - 24) + 'L' + cx + ' ' + (cy - 35) + 'L' + (cx + 12) + ' ' + (cy - 24) + 'Z" fill="#4d8a3a"/>';
     return s;
   }
   if (k === 'banc') {
@@ -1374,7 +1381,7 @@ function spadeTap(x, z, a, bounds) {
 function rotSpot(id, da, fin) { const sp = (S.spots || []).find(o => o.id === id); if (!sp) return; sp.a = (sp.a || 0) + da; if (fin) { save(); render(); } else if (window.V3D && V3D.sync) V3D.sync(); }
 function furnTap(x, z, bounds) {
   if (!(ui.mode && ui.mode.type === 'mat' && FURNK.includes(ui.mode.k))) return false; const k = ui.mode.k;
-  const FR = { poulailler: 1.6, boismort: 1.1, pierres: 1.0, hotel: 1.0, prairie: 1.5, hamac: 1.7, banc: 1.2, mangeoire: .9 }, r = G.addSpot(S, 'single', 1, x, z, 0, { f: 1, b: bounds, r: FR[k] }); if (!r.ok) { toast(r.msg); return true; }
+  const FR = { poulailler: 1.6, boismort: 1.1, pierres: 1.0, hotel: 1.0, prairie: 1.5, hamac: 1.7, banc: 1.2, mangeoire: .9, cabane: 2.0 }, r = G.addSpot(S, 'single', 1, x, z, 0, { f: 1, b: bounds, r: FR[k] }); if (!r.ok) { toast(r.msg); return true; }
   const ci = r.spot.cells[0]; if (!G.placeFurn(S, ci, k)) { G.removeSpot(S, r.spot.id); toast('Impossible de poser cet aménagement ici.'); return true; }
   if (!(S.mats[k] > 0)) ui.mode = null; ui.sel = ci; save(); render(); return true;
 }
@@ -1927,7 +1934,7 @@ const SHOPCAT = [
   { id: 'base', n: 'Matériaux', d: 'Paillage et compost : la base d’un sol vivant. Tu en gagnes aussi en tondant, en taillant des trognes et avec ton composteur.', ks: ['paillage', 'compost', 'terreau'] },
   { id: 'soin', n: 'Soins, eau et savoir', d: 'Purin, prêle, eau et connaissances. Purin, prêle, nichoir, oya et cuve se fabriquent aussi avec la compétence Fabrication.', ks: ['ortie', 'prele', 'mycor', 'oya', 'cuve', 'plan', 'savoir'] },
   { id: 'faune', n: 'Faune et observation', d: 'Attire les animaux, puis observe-les : piège photo, mangeoire, abris et animaux de la ferme.', ks: ['piege', 'mangeoire', 'nichoir', 'hotel', 'boismort', 'pierres', 'mare', 'ruche', 'canard', 'poulailler', 'oies', 'moutons', 'chevres', 'vaches'] },
-  { id: 'detente', n: 'Détente et décor', d: 'Aménage des coins agréables : on s’y repose, la famille est plus heureuse et le jardin plus beau.', ks: ['banc', 'treille', 'hamac', 'pergola'] },
+  { id: 'detente', n: 'Détente et décor', d: 'Aménage des coins agréables : on s’y repose, la famille est plus heureuse et le jardin plus beau.', ks: ['banc', 'cabane', 'treille', 'hamac', 'pergola'] },
   { id: 'atelier', n: 'Atelier et serres', d: 'Transformer et conserver la récolte, cultiver à l’abri.', ks: ['atelier', 'godet', 'nursery', 'bocaux', 'sechoir', 'serre', 'alveoles', 'grandeserre'] },
   { id: 'cartes', n: 'Cartes', d: 'Pochette découverte et recyclage des doubles.', ks: [] }
 ];
@@ -1938,7 +1945,7 @@ const SHOPCAT_Y = [
   { id: 'cartes', n: 'Semeurs · Pochette', d: 'Pochette découverte des Semeurs et recyclage des doubles.', ks: [] },
   { id: 'myc', n: 'Mycéliens · Soins et conserves', d: 'Les Mycéliens soignent la terre et conservent la récolte : purins, mycorhizes, oyas, bocaux et séchoir.', ks: ['ortie', 'prele', 'mycor', 'oya', 'bocaux', 'sechoir'] },
   { id: 'faune', n: 'Veilleurs · Faune et observation', d: 'Les Veilleurs du Vivant attirent et observent les animaux : abris, mare, ruche et bêtes de ferme.', ks: SHOPCAT.find(c => c.id === 'faune').ks },
-  { id: 'detente', n: 'Taverne · Détente et décor', d: 'Des coins où tous les peuples se retrouvent pour se reposer et partager un repas.', ks: ['banc', 'treille', 'hamac', 'pergola'] }
+  { id: 'detente', n: 'Taverne · Détente et décor', d: 'Des coins où tous les peuples se retrouvent pour se reposer et partager un repas.', ks: ['banc', 'cabane', 'treille', 'hamac', 'pergola'] }
 ];
 function openShop() {
   const SC = isY() ? SHOPCAT_Y : SHOPCAT;

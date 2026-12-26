@@ -315,7 +315,7 @@ const legend = '<div class="legend"><span><b style="background:var(--leaf-2)"></
 
 /* ---------- cartes ---------- */
 function cardHtml(p, o) {
-  o = o || {}; const m = G.dateOf(S.day).m, now = G.sowable(p, m), rar = p.rarete === 'Commune' ? '' : p.rarete === 'Rare' ? 'rar-Rare' : 'rar-Peu';
+  o = o || {}; const m = G.dateOf(S.day).m, now = G.plantSeason(S, p, m), rar = p.rarete === 'Commune' ? '' : p.rarete === 'Rare' ? 'rar-Rare' : 'rar-Peu';
   const verb = p.propagation === 'Plant' ? 'plant' : p.propagation.toLowerCase();
   return '<' + (o.btn ? 'button type="button" data-act="mode-plant" data-pid="' + p.id + '"' : 'article') + ' class="card t-' + p.strate + ' ' + rar + (o.on ? ' on' : '') + '">' +
     '<div class="art" data-pid="' + p.id + '">' + cardArt(p) + phImg(p) + (o.btn ? (now ? '<span class="now">De saison</span>' : '<span class="now no">Hors saison</span>') : '') + (o.count > 1 ? '<span class="cnt">×' + o.count + '</span>' : '') + (p.rarete === 'Rare' ? '<span class="rbadge" title="Plante rare ou oubliée">★ Rare</span>' : '') + '</div>' +
@@ -1249,7 +1249,7 @@ function renderGarden() {
 
 /* ---------- réserve ---------- */
 function renderTray() {
-  const m = G.dateOf(S.day).m, all = Object.keys(S.cards).map(Number).sort((a, b) => P[a].name.localeCompare(P[b].name, 'fr')), ids = all.filter(id => G.sowable(P[id], m)), off = all.filter(id => !G.sowable(P[id], m));
+  const m = G.dateOf(S.day).m, all = Object.keys(S.cards).map(Number).sort((a, b) => P[a].name.localeCompare(P[b].name, 'fr')), ids = all.filter(id => G.plantSeason(S, P[id], m)), off = all.filter(id => !G.plantSeason(S, P[id], m));
   const un = G.unlocked(S), nextU = Object.keys(G.UNLOCK).filter(k => !un.has(k)).sort((a, b) => G.UNLOCK[a] - G.UNLOCK[b])[0];
   const tot = all.reduce((a, id) => a + S.cards[id], 0), ti = $('trayInfo');
   if (ti) ti.textContent = (ids.length ? ids.reduce((a, id) => a + S.cards[id], 0) + ' à planter' : '') + (off.length ? (ids.length ? ' · ' : '') + off.reduce((a, id) => a + S.cards[id], 0) + ' hors saison' : '') + (nextU ? ' · ' + nextU.toLowerCase() + 's dès ' + G.UNLOCK[nextU] + ' plantations (' + Math.min(S.plantings, G.UNLOCK[nextU]) + '/' + G.UNLOCK[nextU] + ')' : '');
@@ -2288,7 +2288,7 @@ function ficheY() {
 }
 function openGardener() {
   const X = G.xpInfo(S), se = season4(), m = G.dateOf(S.day).m, MC = G.missionCatalog(S), allT = G.buildTasks(S).all;
-  const sow = Object.keys(S.cards).map(Number).filter(pid => P[pid] && G.sowable(P[pid], m) && G.unlocked(S).has(P[pid].strate)).slice(0, 8);
+  const sow = Object.keys(S.cards).map(Number).filter(pid => P[pid] && G.plantSeason(S, P[pid], m) && G.unlocked(S).has(P[pid].strate)).slice(0, 8);
   const tr = []; for (let k = 0; k < G.TREE_N; k++) if (G.treeReady(S, k)) tr.push(k);
   const formed = S.trees.filter(t => t.formed).length, wood = S.wood || 0, days = Math.floor(wood / .5), busy = window.__gBusy && window.__gBusy();
   let h = isY() ? '<div class="gj">' + ficheY() + '<details class="fy-more"><summary>Actions du jardinier</summary>' : '<div class="gj"><div class="sk-head">' + (portraitImg('gardener', 72) || gardenerPortrait()) + '<div class="sk-id"><b>Ton jardinier</b><span>' + GJ_SEASON[se][0] + ' · niveau ' + X.lvl + '</span></div></div>';

@@ -24,8 +24,9 @@ const bad = G.plant(s, s.grid.findIndex(c => !c), G.byName['Tomate'].id);
 ok(!bad.ok && /saison/.test(bad.msg), 'tomate refusée en octobre : ' + bad.msg);
 // strate verrouillée
 s.cards[G.byName['Pommier'].id] = 1;
-const lock = G.plant(s, s.grid.findIndex(c => !c), G.byName['Pommier'].id);
-ok(!lock.ok, 'pommier verrouillé au départ : ' + lock.msg);
+const ySave = s.yali; s.yali = false; const lock = G.plant(s, s.grid.findIndex(c => !c), G.byName['Pommier'].id); s.yali = ySave;
+ok(!lock.ok, 'pommier verrouillé au départ (ancien mode) : ' + lock.msg);
+if (s.yali) { const ok2 = G.plantCheck(s, s.grid.findIndex(c => !c), G.byName['Pommier'].id); ok(ok2.ok, 'mode peuples : un pommier se plante dès le départ, en pot : ' + (ok2.msg || 'ok')); }
 
 // 2. simulation 1 an, joueur qui arrose et récolte
 let s2 = G.newGame(); let harvested = 0, deaths = 0, evs = 0, firstRadish = null;
@@ -318,12 +319,13 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
 
 
 { const sg = NG0(); sg.ggAll = false; const pc = G.P.find(p => p.id < 51 && G.sowable(p, G.dateOf(sg.day).m) && p.strate !== 'Arbre' && p.strate !== 'Grimpante'); sg.cards[pc.id] = 2; const ci = sg.grid.findIndex((c, i) => !c && G.isActive(sg, i)); const r1 = G.plant(sg, ci, pc.id); ok(r1.ok, 'herbe haute : on peut planter directement'); const b = G.blockOf(ci); const b2 = '99,99'; ok(G.blockTall(sg, b2), 'bloc libre haut au départ'); ok(G.mowBlock(sg, b2), 'faux : bloc fauché'); const bb = b;  ok(!G.mowBlock(sg, b2), 'bloc déjà fauché');  }
-/* --- Seed Revolution : nursery --- */
+/* --- Seed Keepers : nursery --- */
 {
   const sn = NG0(); sn.ggAll = true; ok(sn.nurs === true && sn.mats.godet === 6, 'nouvelle partie en mode nursery avec 6 godets');
   sn.day = 40; const c0 = G.openBooster(sn); const gifts = c0.filter(c => c.gift).length;
-  ok(gifts === 2 && Object.values(sn.cards).reduce((a, b) => a + b, 0) === 2, 'premier sachet : 2 jeunes plants offerts (' + gifts + ')');
-  ok(G.seedsTotal(sn) === c0.filter(c => c.t === 'plant').length - 2, 'le reste du sachet est en graines (' + G.seedsTotal(sn) + ')');
+  const NG = sn.yali ? 5 : 2; ok(gifts === NG && Object.values(sn.cards).reduce((a, b) => a + b, 0) === NG, 'premier sachet : ' + NG + ' jeunes plants offerts (' + gifts + ')');
+  if (sn.yali) { const st = c0.filter(c => c.gift).map(c => G.P[c.pid].strate); ok(st.includes('Arbre') && st.includes('Arbuste'), 'premier colis peuples : un arbre et un arbuste à planter tout de suite (' + st.join(', ') + ')'); }
+  ok(G.seedsTotal(sn) === c0.filter(c => c.t === 'plant').length - NG, 'le reste du sachet est en graines (' + G.seedsTotal(sn) + ')');
   const pid = +Object.keys(sn.seeds)[0], d = G.germDays(G.P[pid]); const w0 = sn.mats.godet;
   const r = G.sowSeed(sn, pid); ok(r.ok && sn.mats.godet === w0 - 1 && G.semsOf(sn).length === 1, 'semer prend un godet');
   ok(d >= 1 && d <= 3, 'germination 1 à 3 jours (' + d + ')');
@@ -523,6 +525,10 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
   const c7 = r7.spot.cells[2]; sh.grid[c7].health = 20; const hw = G.lifeHalos(sh).find(h => h.n === 7); ok(hw && hw.r < hs[2].r, 'halos : le halo recule quand les plantes souffrent');
   sh.grid[c7] = null; ok(G.lifeHalos(sh).every(h => h.n !== 7) && G.mabuProgress(sh) < pr1, 'halos : une plante morte fait disparaître le halo de la guilde');
 }
+
+/* --- mode peuples : un arbre dans chaque colis, plantable toute l'année --- */
+{ const sy = NG0(); if (sy.yali) { sy.day = 150; let okAll = true, n = 0; for (let k = 0; k < 8; k++) { sy.boosterDay = -99; const cs = G.openBooster(sy); if (!cs) { okAll = false; break; } n++; if (!cs.some(c => c.t === 'plant' && G.P[c.pid].strate === 'Arbre')) okAll = false; sy.day += 7; }
+  ok(okAll && n === 8, 'mode peuples : 8 colis, un arbre dans chacun'); } }
 
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);

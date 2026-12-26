@@ -4,6 +4,15 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2026-12-24 (bouton Village, petits objets plus faciles à toucher) — Claude — branche `village2`
+
+**Demande de Yali** : les deux suites proposées : un bouton pour aller au village, et une zone de toucher plus grande autour des petits objets.
+**Fait** :
+- Bouton rond au-dessus de l'appareil photo (mode peuples) : la maison glisse la vue jusqu'à la place du village ; une fois là, il devient une pousse et ramène la vue où elle était. Faire glisser la vue arrête le trajet. (`src/template.html`, `src/ui.js`, `V3D.goVillage`, `V3D.atVillage`)
+- Toucher le sol près d'un petit objet (puits, ginkgo, déchet, source, colis, tondeuse, arbre de la vallée) compte pour cet objet : jusqu'à environ 2 m autour dans le jeu, ou 40 px autour à l'écran (`snapPick`). Marche aussi quand Yali est sélectionné.
+**Vérifié** : build, tests du moteur, téléphone 390×844 : aller au village puis revenir, toucher 25 px à côté du puits ouvre sa fiche, sélection de Yali et marche jusqu'à la Maison des Mycéliens toujours bonnes, aucune erreur.
+**Non publié.**
+
 ## 2026-12-24 (Le village des peuples, Yali qui agit) — Claude — branche `village`
 
 **Demandes de Yali** : regrouper toutes les habitations et tous les bâtiments en un petit village ; donner une utilité au déplacement de Yali : toucher Yali, puis un objet, et il fait l'action.

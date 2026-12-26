@@ -2031,7 +2031,7 @@ function brushAt(cx, cy) {
   ggBrush.keys.add(o.userData.gk); ggBrush.objs.push(o); o.traverse(m => { if (m.isMesh && m.material && m.material.emissive) { m.userData.em0 = m.material.emissive.getHex(); m.material.emissive.setHex(0x6a5a10); } });
 }
 function ggBrushClear() { if (ggBrush) ggBrush.objs.forEach(o => o.traverse(m => { if (m.isMesh && m.material && m.material.emissive && m.userData.em0 !== undefined) m.material.emissive.setHex(m.userData.em0); })); ggBrush = null; }
-function pan(dx, dy) { const k = cam.dist * .0017, rx = Math.cos(cam.az), rz = -Math.sin(cam.az), fx = -Math.sin(cam.az), fz = -Math.cos(cam.az); cam.tx += -dx * k * rx + dy * k * fx; cam.tz += -dx * k * rz + dy * k * fz; if (V.inForest) { cam.tx = Math.max(FCX - 18, Math.min(FCX + 18, cam.tx)); cam.tz = Math.max(FCZ - 18, Math.min(FCZ + 18, cam.tz)); return; } const lim = Math.max(HW, HH) + 10; cam.tx = Math.max(V.yaliMode ? -HW - 38 : -lim, Math.min(fieldX0() + FPW * 3 + 6, cam.tx)); cam.tz = Math.max(-lim, Math.min(lim, cam.tz)); }
+function pan(dx, dy) { camGo = null; const k = cam.dist * .0017, rx = Math.cos(cam.az), rz = -Math.sin(cam.az), fx = -Math.sin(cam.az), fz = -Math.cos(cam.az); cam.tx += -dx * k * rx + dy * k * fx; cam.tz += -dx * k * rz + dy * k * fz; if (V.inForest) { cam.tx = Math.max(FCX - 18, Math.min(FCX + 18, cam.tx)); cam.tz = Math.max(FCZ - 18, Math.min(FCZ + 18, cam.tz)); return; } const lim = Math.max(HW, HH) + 10; cam.tx = Math.max(V.yaliMode ? -HW - 38 : -lim, Math.min(fieldX0() + FPW * 3 + 6, cam.tx)); cam.tz = Math.max(-lim, Math.min(lim, cam.tz)); }
 function placeCamera() { const sp = Math.sin(cam.pol), x = cam.tx + cam.dist * sp * Math.sin(cam.az), y = cam.ty + cam.dist * Math.cos(cam.pol), z = cam.tz + cam.dist * sp * Math.cos(cam.az); camera.position.set(x, Math.max(1.2, y, hAt(x, z) + 1.6), z); camera.lookAt(cam.tx, cam.ty, cam.tz); }
 
 /* ---------- toucher : on retrouve l'élément 2D correspondant et on clique dessus ---------- */
@@ -2046,7 +2046,8 @@ function tap(cx, cy) {
       A.openGardener(); return; }
   }
   const hit = ray.intersectObjects(pickRoots, true)[0]; if (!hit) return;
-  let o = hit.object; while (o && o.userData.pick === undefined && o.parent) o = o.parent; if (!o || o.userData.pick === undefined) { if (heroSel) { heroSelect(false); heroGround(hit.point, true); } else selHint(); return; }
+  let o = hit.object; while (o && o.userData.pick === undefined && o.parent) o = o.parent; if (!o || o.userData.pick === undefined || o.userData.pick.t === 'ground') { const sn = snapPick(hit.point, cx, cy); if (sn) o = sn; }
+  if (!o || o.userData.pick === undefined) { if (heroSel) { heroSelect(false); heroGround(hit.point, true); } else selHint(); return; }
   const pk = o.userData.pick, svg = A.svg();
   if (A.ui().tool === 'spade') { A.spadeTap(hit.point.x, hit.point.z, -cam.az, [HW, HH]); return; }
   if (heroSel && A.S().yali && !V.inForest && (!A.ui().tool || A.ui().tool === 'select') && !A.ui().mode) { heroSelect(false); heroAct(pk, o, hit); return; }
@@ -2985,6 +2986,24 @@ function heroAct(pk, o, hit) {
   const g = pk.t === 'deco' && HERO_GESTE[pk.k], sc = gardener.userData.sc, ax = gp.x + dx / d * (d - near), az = gp.z + dz / d * (d - near);
   sc.spd = d > 14 ? 2.8 : 1.6; sc.order = true; sc.wps = [{ x: ax, z: az, face: [tx, tz], act: g ? g[0] : null, hold: g ? g[1] : .2, cb: () => { sc.order = false; tapAct(pk, hit); } }, { x: ax, z: az, face: [tx, tz], hold: 1e9 }]; sc.i = 0;
 }
+/* les petits objets (puits, déchet, ginkgo, source, colis…) se touchent aussi un peu à côté */
+const SNAP_K = { puits: 2.2, ginkgo: 2.2, dechet: 1.6, source: 2.2, parcel: 2.0, tondeuse: 1.8, leaf: 2.4 };
+function snapPick(pt, cx, cy) {
+  if (!pt || !gDecor) return null; let best = null, bd = 1e9; const wp = new T.Vector3(), r = canvas.getBoundingClientRect();
+  gDecor.children.forEach(o => { const pk = o.userData.pick; if (!pk || pk.t !== 'deco' || !SNAP_K[pk.k] || !o.visible) return; o.getWorldPosition(wp); let d = Math.hypot(wp.x - pt.x, wp.z - pt.z) / SNAP_K[pk.k];
+    if (cx !== undefined) { wp.y += .6; wp.project(camera); const px = Math.hypot((wp.x + 1) / 2 * r.width + r.left - cx, (1 - wp.y) / 2 * r.height + r.top - cy); d = Math.min(d, px / 40); } /* 40 px autour de l’objet à l’écran */
+    if (d < 1 && d < bd) { bd = d; best = o; } });
+  return best;
+}
+/* bouton Village : la caméra glisse jusqu'à la place du village, puis revient au jardin */
+let camGo = null, camBack = null;
+function camGoTick(dt) { if (!camGo) return; const k = Math.min(1, dt * 2.6); cam.tx += (camGo[0] - cam.tx) * k; cam.tz += (camGo[1] - cam.tz) * k; cam.tdist = camGo[2]; if (Math.hypot(camGo[0] - cam.tx, camGo[1] - cam.tz) < .15) camGo = null; }
+V.atVillage = () => { const c = villageC(), t = camGo || [cam.tx, cam.tz]; return Math.hypot(t[0] - c[0], t[1] - c[1]) < 8; };
+V.goVillage = to => {
+  if (V.inForest) return false; cam.auto = false;
+  if (to === undefined ? V.atVillage() : !to) { const b = camBack || [0, 0, 30]; camGo = [b[0], b[1], b[2]]; camBack = null; return false; }
+  camBack = [cam.tx, cam.tz, cam.dist]; const c = villageC(); camGo = [c[0], c[1], 40]; return true;
+};
 let selHinted = false; function selHint() { if (selHinted || !A.S().yali || V.inForest || (A.ui().tool && A.ui().tool !== 'select') || A.ui().mode) return; selHinted = true; A.toast && A.toast('Pour envoyer Yali quelque part, touche d’abord Yali, puis l’endroit ou l’objet.'); }
 V.heroSelect = heroSelect; V.heroSel = () => heroSel; V.decoXZ = k => deco[k] || null; V._tap = (cx, cy) => tap(cx, cy);
 /* feuilles mortes : le Relieur marche jusqu'au grand arbre, ramasse une brassée (geste de cueillette), puis le jeu la compte */
@@ -3135,7 +3154,7 @@ function frame() {
   if (deco.chim) { }
   if (trans) { const k = Math.min(1, (now - trans.t0) / 1.5), e = k * k * (3 - 2 * k); curS = lerpSeason(trans.a, trans.b, e); setColors(curS); paintTerrain(); gradientSky(); if (k >= 1) { curS = trans.b; trans = null; } }
   mists.forEach(m => { m.position.x += dt * m.userData.sp; if (m.position.x > 40) m.position.x = -40; });
-  if (V.inForest) updForest(dt, t); const ag = A.agents; yaliSwap(A.S()); indiraTick(dt, t); zuriTick(dt, t); yunaTick(dt, t); meiTick(dt, t); heroTick(dt); selTick(t); habTick(dt); moveChar(gardener, ag.g, dt, t, 'g'); { const ic = gardener.userData.icon; if (ic) { const gu = gardener.userData, busy = window.__gBusy && window.__gBusy(); ic.visible = gardener.visible && !busy && !(A.ui().mode) && !(A.ui().tool && A.ui().tool !== 'select');
+  if (V.inForest) updForest(dt, t); const ag = A.agents; yaliSwap(A.S()); indiraTick(dt, t); zuriTick(dt, t); yunaTick(dt, t); meiTick(dt, t); heroTick(dt); selTick(t); camGoTick(dt); habTick(dt); moveChar(gardener, ag.g, dt, t, 'g'); { const ic = gardener.userData.icon; if (ic) { const gu = gardener.userData, busy = window.__gBusy && window.__gBusy(); ic.visible = gardener.visible && !busy && !(A.ui().mode) && !(A.ui().tool && A.ui().tool !== 'select');
     ic.position.set(0, (gardener.userData.ball ? 2.8 : 3.0) + Math.sin(t * 2.6) * .12, 0); const ws = gardener.getWorldScale(new T.Vector3()).x || 1; { const wp = gardener.getWorldPosition(new T.Vector3()); wp.y += 3; const dc = wp.distanceTo(camera.position), sz = Math.min(2.3, dc * .12); ic.scale.set(sz / ws, sz / ws, 1); if (dc < 2.5) ic.visible = false; } } } moveChar(dogM, ag.d, dt, t, 'd'); updSheep(dt, t); [['f0', 'f0'], ['f1', 'f2']].forEach(([k, ak]) => { const q = ag[ak] || ag[k]; if (q) moveChar(fam[k], q, dt, t, 'f'); });
   for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; if (f.life <= 0) { gAmb.remove(f.m); fx.splice(i, 1); continue; } f.v.y -= 9 * (f.g == null ? 1 : f.g) * dt; f.m.position.addScaledVector(f.v, dt); if (f.s) { f.m.rotation.x += f.s * dt; f.m.rotation.z += f.s * .7 * dt; } if (f.life < .25) f.m.scale.multiplyScalar(Math.max(.2, 1 - dt * 5)); }
   fauna(t); critters(t, dt); slugTick(t); wildTick(t, dt); henTick(t, dt); smokeTick(dt);

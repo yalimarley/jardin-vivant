@@ -4,6 +4,17 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 26 décembre 2026 · branche `beta` (non publiée)
+
+- Le jeu s'appelle **Seed Keepers** partout : titre de la page, cartes, colis (« Seed Revolution » ne reste que dans des commentaires du code).
+- Début de partie : prendre la pelle fait glisser la vue jusqu'au jardin, avec un petit message (le parking gris ne se plante pas).
+- Mode peuples : un arbre dans chaque colis ; le premier colis donne arbre + arbuste + 3 petites plantes, assez pour compléter la première guilde. Arbres et arbustes sont livrés en pot, plantables toute l'année (message « hors saison, en pot » si besoin).
+- Campagne : plus de blocage au chapitre III (« brassées de feuilles ») ; l'objectif emmène Yali vers le grand arbre le plus proche.
+- Mabu : plus de pourcentage à l'écran. C'est la grande quête du corridor écologique, suivie chez Guildéon (pas sur 24), avec un message quand le corridor est relié.
+- Mission de saison dès l'arrivée (après le premier colis) : un peuple demande un geste de la saison en cours, renouvelé à chaque saison.
+- Méchants du climat : mission « prépare le jardin » avant chaque intempérie annoncée (canicule, sécheresse, gel, tempête, grêle) ; le gel peut emporter les jeunes plantes frileuses sans paillage ni serre ; risques un peu plus forts (simulation 180 j : 3 à 10 plantes perdues au lieu de 0 à 4).
+- Poids de la page : 50 Mo, dont environ 24 Mo de personnages Tripo (8 fichiers de 2,5 à 4 Mo, 15 000 sommets et 3 textures 1024 chacun) et 7 Mo de bâtiments. Plan proposé à Yali, rien de changé.
+
 ## 2026-12-24 (bouton Village, petits objets plus faciles à toucher) — Claude — branche `village2`
 
 **Demande de Yali** : les deux suites proposées : un bouton pour aller au village, et une zone de toucher plus grande autour des petits objets.

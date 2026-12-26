@@ -523,6 +523,7 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
   ok(hs.length === 3 && hs[0].r < hs[1].r && hs[1].r < hs[2].r, 'halos : plus la guilde est grande, plus le halo est grand');
   const pr1 = G.mabuProgress(sh); ok(pr1 > 0 && pr1 < 1, 'halos : la progression vers Mabu augmente avec les guildes complètes');
   const c7 = r7.spot.cells[2]; sh.grid[c7].health = 20; const hw = G.lifeHalos(sh).find(h => h.n === 7); ok(hw && hw.r < hs[2].r, 'halos : le halo recule quand les plantes souffrent');
+  sh.grid[c7] = { treille: true, furn: 'nichoir' }; ok(G.lifeHalos(sh).some(h => h.n === 7), 'halos : un nichoir posé dans la guilde ne l’empêche pas d’être complète');
   sh.grid[c7] = null; ok(G.lifeHalos(sh).every(h => h.n !== 7) && G.mabuProgress(sh) < pr1, 'halos : une plante morte fait disparaître le halo de la guilde');
 }
 

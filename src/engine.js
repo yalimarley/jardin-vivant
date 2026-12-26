@@ -1020,10 +1020,16 @@ function make(P) {
       while (cards.length < BOOSTER_SIZE) add(fresh());
     }
     if (s.yali && (s.sendBonus > 0 || voie(s, 'gardiens', 10)) && s.boosters > 0) { const u = unlocked(s), have = new Set(cards.map(c => c.pid)); let rp = PA.filter(p => p.rarete === 'Rare' && u.has(p.strate) && !have.has(p.id) && (!isExo(p) || hasGS(s))); const sw = rp.filter(p => sowable(p, m)); if (sw.length) rp = sw; if (rp.length) { cards.push({ t: 'plant', pid: rp[Math.floor(rng() * rp.length)].id, reply: true }); if (s.sendBonus > 0) s.sendBonus--; } }
+    if (s.yali && s.boosters > 0) { /* mode peuples : de quoi compléter les guildes (un couvre-sol dans chaque colis, un arbuste un colis sur deux), à la place d’une herbacée ou d’une racine */
+      const known = new Set([...Object.keys(s.cards).map(Number), ...Object.keys(s.seeds || {}).map(Number)]);
+      const swap = st => { if (cards.some(c => c.t === 'plant' && P[c.pid].strate === st)) return; let pool = PA.filter(p => p.strate === st && sowable(p, m) && p.rarete !== 'Rare' && !isExo(p) && !cards.some(c => c.pid === p.id)); { const nk = pool.filter(p => !known.has(p.id)); if (nk.length) pool = nk; } if (!pool.length) return;
+        let j = -1; for (let k = cards.length - 1; k >= 2; k--) { const q = P[cards[k].pid]; if (cards[k].t === 'plant' && (q.strate === 'Herbacée' || q.strate === 'Racine') && sowable(q, m) && !(q.recolte || []).some(r => r === 11 || r === 12 || r === 1 || r === 2 || r === 3)) { j = k; break; } } if (j < 0) return; cards[j] = { t: 'plant', pid: pool[Math.floor(rng() * pool.length)].id }; };
+      swap('Couvre-sol'); if (s.boosters % 2 === 1) swap('Arbuste');
+    }
     const firstB = s.boosters === 0; let nGift = 0; for (const c of cards) { if (c.t === 'plant') { const woodY = s.yali && (P[c.pid].strate === 'Arbre' || (firstB && P[c.pid].strate === 'Arbuste')); if (s.nurs && (woodY || (firstB && nGift < (s.yali ? 3 : 2) && P[c.pid].strate !== 'Arbre' && P[c.pid].strate !== 'Arbuste'))) { if (!woodY) nGift++; c.gift = true; s.cards[c.pid] = (s.cards[c.pid] || 0) + 1; } else { c.seed = s.nurs ? seedKind(P[c.pid]) : null; addSeed(s, c.pid, 1); } } else { c.q = MAT_QTY[c.k] || 1; s.mats[c.k] = (s.mats[c.k] || 0) + c.q; } }
     s.boosterDay = s.day; s.boosters++; gkGain(s, s.yali ? COLIS_GK : 2, 'colis'); bump(s);
     if (Object.values(s.cards).reduce((a, b) => a + b, 0) > 30) recycleDoubles(s);
-    log(s, 'good', 'Booster ouvert : ' + cards.length + (s.nurs ? ' sachets de graines et de noyaux.' : ' cartes.'));
+    log(s, 'good', (s.yali ? 'Colis ouvert : ' + cards.length + ' plantes, en jeunes plants ou en sachets de graines.' : 'Booster ouvert : ' + cards.length + (s.nurs ? ' sachets de graines et de noyaux.' : ' cartes.')));
     return cards;
   }
 
@@ -1467,7 +1473,7 @@ function make(P) {
     if (!f) { if (s.tank < s.tankMax * .25 && mo >= 5 && mo <= 9 && s.grid.some(c => c && !c.treille)) return { kind: 'secheresse', title: 'Réserve d’eau basse (' + Math.round(s.tank) + ' L)', tip: 'Pose du paillage : il garde l’humidité. Chaque cuve de récupération ajoute 150 L.', hail: false, days: 0 }; return null; }
     const ex = { gel: ['Gel annoncé cette nuit', 'Les guildes établies résistent. Protège tes jeunes plantes : paillage, serre ou grand arbre voisin.'], canicule: ['Canicule annoncée', 'Arrose avant la chaleur, pose du paillage : les plantes à l’ombre des arbres souffrent moins.'], secheresse: ['Période sèche annoncée', 'Garde de l’eau en cuve, pose des oyas et du paillage.'], tempete: ['Tempête annoncée', 'Arbres, arbustes et grimpantes sont exposés. Un grand arbre voisin coupe le vent.'], orage: ['Orage annoncé', f.hail ? 'Risque de grêle : pose un voile sur les cultures tendres.' : 'La cuve va se remplir.'] };
     const base = f.ev === 'gel' && dd > 1 ? 'Gel annoncé' : ex[f.ev][0];
-    return { kind: f.ev, title: base + (dd > 1 ? ' dans ' + dd + ' jours' : '') + (f.ev === 'gel' ? ' (' + String(f.tmin).replace('.', ',') + ' °C)' : f.ev === 'canicule' ? ' (' + String(Math.round(f.tmax)) + ' °C)' : ''), tip: ex[f.ev][1], hail: f.hail, days: dd, tmin: f.tmin };
+    return { kind: f.ev, title: base + (dd > 1 ? ' dans ' + dd + ' jours' : f.ev !== 'gel' ? ' demain' : '') + (f.ev === 'gel' ? ' (' + String(f.tmin).replace('.', ',') + ' °C)' : f.ev === 'canicule' ? ' (' + String(Math.round(f.tmax)) + ' °C)' : ''), tip: ex[f.ev][1], hail: f.hail, days: dd, tmin: f.tmin };
   }
   function group(s, i) { return [i].concat(neigh(i, s)).filter(j => plantCell(s, j)); }
   function useOrtie(s, i) {
@@ -1812,8 +1818,9 @@ function make(P) {
     for (const sp of s.spots) {
       if (sp.t !== 'guild' || !SPOT_R[sp.n]) continue; const sl = slotsOf(sp); if (!sl || sp.cells.length !== sl.length) continue;
       let hs = 0, ok = true;
-      for (const i of sp.cells) { const c = s.grid[i]; if (!c || c.treille || !P[c.pid]) { ok = false; break; } hs += Math.max(0, Math.min(100, c.health)); }
-      if (!ok) continue; const h = hs / sp.cells.length / 100;
+      let np = 0; /* un aménagement (nichoir, ruche, hôtel…) posé dans la guilde ne l’empêche pas d’être complète */
+      for (const i of sp.cells) { const c = s.grid[i]; if (c && c.treille && c.furn) continue; if (!c || c.treille || !P[c.pid]) { ok = false; break; } hs += Math.max(0, Math.min(100, c.health)); np++; }
+      if (!ok || !np) continue; const h = hs / np / 100;
       out.push({ id: sp.id, x: sp.x, z: sp.z, n: sp.n, v: h, r: SPOT_R[sp.n] * HALO_K * (.6 + .4 * h) });
     }
     return out;

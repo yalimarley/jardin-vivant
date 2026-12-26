@@ -4,6 +4,19 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 27 décembre 2026 (fin) · branche `acte2` (non publiée)
+
+- Début de partie : 3 jours de calme (pas de canicule, gel, orage ni sécheresse). Journée ensoleillée réelle annoncée.
+- Trogne et miel toujours faisables : première trogne offerte (sans carte ni compétence), missions visibles seulement quand c'est possible, étapes expliquées. Miel : 7 jours réels entre deux récoltes en partie peuples (6 semaines du calendrier du jeu) au lieu de 45.
+- Défaut corrigé : la mission « Fais ta première bouture » comptait `cnt.cut`, jamais incrémenté (elle était impossible). Elle compte maintenant `cnt.bouture`.
+- Acte II · La forêt nourricière : chapitres VI à X (Mei : multiplier ; Zuri : l'eau et le bois ; Indira : la fabrique du vivant ; Yuna : le peuple des fleurs, avec ruche et mangeoire offertes ; la fête des récoltes). 4 nouvelles leçons (`gardiens2`… dans LESSONS, champ `tr`). État : `s.act2`, `s.arcDoneDay`, `s.act2Done` (les anciennes parties qui ont fini l'acte I entrent dans l'acte II).
+- La pluie réelle compte pour les champignons.
+- Menu : « Donner mon avis » → formulaire Tally https://tally.so/r/Nq0j0O (peuple, jour, chapitre, niveau, appareil en champs cachés).
+- Style low poly harmonisé : sol en mosaïque de facettes (copie dépliée du terrain), plantes et décor en facettes plates, couleurs plus saturées, brume plus légère. Capture : docs/essais/lowpoly_harmonise_avant_apres.png.
+- Robot de simulation (`tools/sim_parcours.js`) : bouture, trogne, ruche, purin, champignons, photos, compétence choisie selon la mission.
+- Simulation 240 jours après corrections : acte I fini vers J30–33 (assidu), J56 (régulier), J103 (week-end) ; acte II fini vers J57–59 (assidu), J100 (régulier), J153 (week-end).
+- Contrôle téléphone : 34 panneaux, aucune erreur.
+
 ## 27 décembre 2026 (suite) · branche `peuples2` (non publiée)
 
 - Check-up publié (4109c1d).

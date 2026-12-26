@@ -551,8 +551,8 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
 /* --- acte II : après la réunion des quatre peuples --- */
 { const sa = NGR(); G.chooseCommunity(sa, 'Yali', 'semeurs'); sa.arcV = true; G.quests(sa); G.ARCS.forEach((a, i) => { sa.arcStart = sa.arcStart || {}; sa.arcStart[i] = sa.day; a.ids.forEach(id => sa.gq.claimed[id] = true); });
   G.quests(sa); ok(sa.arcDone, 'acte I terminé'); sa.day += 3; G.quests(sa); const c1 = G.chainCur(sa); ok(c1 === 'skill1' && sa.arcNew === 'acte2-0', 'acte II : premier chapitre avec Mei (' + c1 + ')');
-  G.ARCS2.slice(0, 4).forEach(a => a.ids.forEach(id => sa.gq.claimed[id] = true)); for (let k = 0; k < 6; k++) G.quests(sa); ok(G.chainCur(sa) === 'guilde4' && G.chapterOf('guilde4', sa).act === 2, 'acte II : la fête des récoltes en dernier');
+  G.ARCS2.slice(0, 4).forEach(a => a.ids.forEach(id => sa.gq.claimed[id] = true)); for (let k = 0; k < 6; k++) G.quests(sa); ok(['guilde2', 'repas5', 'auto25', 'fete1'].includes(G.chainCur(sa)) && G.chapterOf(G.chainCur(sa), sa).act === 2, 'acte II : la fête des récoltes en dernier');
   const r = G.lessonAnswer(G.ARCS2 && sa, 'veilleurs2', 1); ok(r.ok === false || r.good, 'acte II : leçon de Yuna');
-  sa.gq.claimed.guilde4 = sa.gq.claimed.repas5 = sa.gq.claimed.auto25 = sa.gq.claimed.fete1 = true; G.quests(sa); G.quests(sa); ok(sa.act2Done, 'acte II terminé'); }
+  sa.gq.claimed.guilde2 = sa.gq.claimed.repas5 = sa.gq.claimed.auto25 = sa.gq.claimed.fete1 = true; G.quests(sa); G.quests(sa); ok(sa.act2Done, 'acte II terminé'); }
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);

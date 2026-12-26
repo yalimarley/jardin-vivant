@@ -730,7 +730,9 @@ function make(P) {
   function canFormTrogne(s) { return s.mats.trogne > 0 || skillLevel(s, 'trogne') >= 1 || !!(s.yali && !((s.gq && s.gq.cnt && s.gq.cnt.trogne) > 0)); }
   function formTrogne(s, k) { const t = s.trees[k]; if (!t || t.formed || !treeGrown(s, k) || !canFormTrogne(s)) return false; if (s.mats.trogne > 0) s.mats.trogne--; t.formed = true; t.last = s.day; trogneReward(s); gainSkill(s, 'trogne', 2); bump(s, 'trogne'); return true; }
   function cutTrogne(s, k) { if (!treeReady(s, k)) return false; s.trees[k].last = s.day; trogneReward(s); gainSkill(s, 'trogne', 3); bump(s, 'trogne'); return true; }
-  function honeyReady(s, i) { const c = s.grid[i], m = dateOf(s.day).m; return !!(c && c.furn === 'ruche' && m >= 4 && m <= 8 && s.day - (c.honeyDay == null ? -999 : c.honeyDay) >= 45); }
+  /* 6 semaines du calendrier du jeu entre deux récoltes : 45 jours réels au rythme normal, 7 jours réels au rythme accéléré des parties peuples */
+  const honeyGap = s => s.yali ? 7 : 45;
+  function honeyReady(s, i) { const c = s.grid[i], m = dateOf(s.day).m; return !!(c && c.furn === 'ruche' && m >= 4 && m <= 8 && s.day - (c.honeyDay == null ? -999 : c.honeyDay) >= honeyGap(s)); }
   function honeyKg(s) { let nm = 0; s.grid.forEach(c => { if (c && !c.treille && P[c.pid].tags.includes('mellifere')) nm++; }); return r2(1 + Math.min(3, nm * .15)); }
   function harvestHoney(s, i) { if (!honeyReady(s, i)) return { ok: false }; const kg = honeyKg(s); s.grid[i].honeyDay = s.day; s.honey = r2((s.honey || 0) + kg); macAdd(s, 'honey', kg); (s.prod = s.prod || []).push({ day: s.day, kcal: Math.round(kg * 3000) }); log(s, 'good', 'Miel récolté : ' + kg + ' kg.'); bump(s, 'honey'); return { ok: true, kg }; }
   /* prairies fleuries : elles se sèment uniquement sur les zones d'herbe derrière le jardin */
@@ -2022,7 +2024,7 @@ function make(P) {
     { n: 'VII', k: 'semeurs', t: 'L’eau et le bois', d: 4, ids: ['cuve1', 'trogne1', 'paille3', 'lec2_semeurs'] },
     { n: 'VIII', k: 'myceliens', t: 'La fabrique du vivant', d: 6, ids: ['fab1', 'soin1', 'mush1', 'lec2_myceliens'] },
     { n: 'IX', k: 'veilleurs', t: 'Le peuple des fleurs', d: 8, ids: ['miel1', 'album8', 'feeder1', 'lec2_veilleurs'] },
-    { n: 'X', k: null, t: 'La fête des récoltes', d: 10, ids: ['guilde4', 'repas5', 'auto25', 'fete1'] }
+    { n: 'X', k: null, t: 'La fête des récoltes', d: 10, ids: ['guilde2', 'repas5', 'auto25', 'fete1'] }
   ];
   const ACT2_CHAIN = [].concat(...ARCS2.map(a => a.ids));
   const ACT2_INTRO = {
@@ -2069,7 +2071,7 @@ function make(P) {
     for (let i = 0; i < ARCS2.length; i++) {
       const done = ARCS2[i].ids.every(id => s.gq.claimed[id]);
       if (A.start[i] != null) { if (done) continue; return; }
-      if (i === 0 || ARCS2[i - 1].ids.every(id => s.gq.claimed[id])) { if (since >= ARCS2[i].d || i > 0) { A.start[i] = s.day; if (ARCS2[i].k) learnTrad(s, ARCS2[i].k); if (i === ARCS2.length - 1) A.meals0 = s.meals || 0; s.arcNew = 'acte2-' + i; log(s, 'good', (i === 0 ? 'Acte II · La forêt nourricière. ' : '') + 'Chapitre ' + ARCS2[i].n + ' : ' + ARCS2[i].t + '.'); } }
+      if (i === 0 || ARCS2[i - 1].ids.every(id => s.gq.claimed[id])) { if (since >= ARCS2[i].d || i > 0) { A.start[i] = s.day; if (ARCS2[i].k) learnTrad(s, ARCS2[i].k); if (i === ARCS2.length - 1) A.meals0 = s.meals || 0; if (ARCS2[i].k === 'veilleurs') { const gift = []; if (!s.grid.some(c => c && c.furn === 'ruche') && !(s.mats.ruche > 0)) { s.mats.ruche = (s.mats.ruche || 0) + 1; gift.push('une ruche'); } if (!s.grid.some(c => c && c.furn === 'mangeoire') && !(s.mats.mangeoire > 0)) { s.mats.mangeoire = (s.mats.mangeoire || 0) + 1; gift.push('une mangeoire'); } if (gift.length) log(s, 'good', 'Yuna t’offre ' + gift.join(' et ') + ' : pose-' + (gift.length > 1 ? 'les' : 'la') + ' dans une guilde fleurie.'); } s.arcNew = 'acte2-' + i; log(s, 'good', (i === 0 ? 'Acte II · La forêt nourricière. ' : '') + 'Chapitre ' + ARCS2[i].n + ' : ' + ARCS2[i].t + '.'); } }
       return;
     }
     s.act2Done = true; gainXp(s, 250); log(s, 'good', 'La forêt nourricière donne enfin : les quatre peuples fêtent les récoltes avec toi. Fin de l’acte II.');

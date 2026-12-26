@@ -547,3 +547,8 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Le sol à l'intérieur des bulles reverdit (peinture du terrain).
 - La forêt de Mabu apparaît à l'horizon (dôme bleu), avec une jauge « Mabu · N % » alimentée par les guildes vivantes (cible : 24 points de guilde).
 - Tests moteur : 7 contrôles ajoutés. Rien n'est publié.
+
+## v234 — Nursery simplifiée, noms plus discrets (branche nursery-simplifiee)
+- Nursery : « En train de germer » (avec « Récupérer » / « Tout récupérer ») est maintenant tout en haut, puis « Semer » avec les graines, puis le frigo (replié, ouvert s'il contient des graines) et la récolte de graines sur les plantes (repliée). Textes d'explication raccourcis.
+- Les fenêtres gardent leur position de défilement quand on récupère ou sème (avant : retour tout en haut).
+- Noms au-dessus des habitations : plus petits (65 %) et translucides.

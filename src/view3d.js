@@ -638,7 +638,7 @@ function refugeLabel(txt) {
   c.fillStyle = '#2d4a34'; c.textAlign = 'center'; c.textBaseline = 'middle';
   let fs = 40; c.font = '700 ' + fs + 'px sans-serif'; while (fs > 22 && c.measureText(txt).width > 450) { fs -= 2; c.font = '700 ' + fs + 'px sans-serif'; }
   c.fillText(txt, 256, 50);
-  const sp = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(cv), transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); sp.scale.set(3.4, .64, 1); sp.renderOrder = 998; sp.userData.refLabel = 1; return sp;
+  const sp = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(cv), transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); sp.scale.set(2.2, .41, 1); sp.material.opacity = .62; sp.renderOrder = 998; sp.userData.refLabel = 1; return sp;
 }
 /* étiquette d’un bâtiment : toujours 1,1 unité au-dessus de son toit (hauteur lue sur le modèle une fois chargé) */
 function habLabel(txt, key, fallbackH) {

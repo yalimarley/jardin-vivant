@@ -1604,7 +1604,7 @@ function setup() {
   R.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 1.6 : 2));
   R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = .98; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
   scene = new T.Scene(); camera = new T.PerspectiveCamera(42, 1, .5, 900);
-  hemi = new T.HemisphereLight(0xffffff, 0x7f9a6a, .5); scene.add(hemi);
+  hemi = new T.HemisphereLight(0xfffaf0, 0x7f9a6a, .56); scene.add(hemi);
   sun = new T.DirectionalLight(0xffe4bc, .62); sun.castShadow = true; sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
   const sc = sun.shadow.camera; sc.left = -26; sc.right = 26; sc.top = 26; sc.bottom = -26; sc.near = 1; sc.far = 100; sun.shadow.bias = -.0006; scene.add(sun); scene.add(sun.target);
   const skyCv = document.createElement('canvas'); skyCv.width = 4; skyCv.height = 256; skyCx = skyCv.getContext('2d'); skyTex = new T.CanvasTexture(skyCv); scene.background = skyTex;
@@ -1897,7 +1897,20 @@ function paintTerrain() {
     if (HALO.prog > 0) { const dd = Math.hypot(x, z), gn3 = gnoise(x * .5 - 4, z * .5 + 9); cHaloG.setHex(0x5aa044); cT.lerp(cHaloG, HALO.prog * .45 * (.7 + .3 * smooth(-.3, .4, gn3)) * (1 - smooth(HW + 4, HW + 22, dd))); }
     col.setXYZ(i, cT.r, cT.g, cT.b);
   }
-  col.needsUpdate = true;
+  col.needsUpdate = true; terrFacet();
+}
+/* terrain low poly : une copie « dépliée » du terrain, chaque triangle d’une seule couleur (moyenne de ses 3 sommets, légèrement variée), éclairé en facettes */
+let tgF = null; const tfC = new T.Color();
+function terrFacet() {
+  if (!tg || !terrain) return; const idx = tg.index, P0 = tg.attributes.position, C0 = tg.attributes.color; if (!idx) return;
+  if (!tgF) { tgF = tg.toNonIndexed(); terrain.geometry = tgF; }
+  const P = tgF.attributes.position, C = tgF.attributes.color, a = idx.array, n = a.length;
+  for (let t = 0; t < n; t += 3) {
+    let r = 0, g = 0, b = 0; for (let k = 0; k < 3; k++) { const v = a[t + k]; P.setXYZ(t + k, P0.getX(v), P0.getY(v), P0.getZ(v)); r += C0.getX(v); g += C0.getY(v); b += C0.getZ(v); }
+    const j = .9 + ((a[t] * 7919 + t) % 97) / 97 * .2; tfC.setRGB(r / 3 * j, g / 3 * j, b / 3 * j); lpSatColor(tfC);
+    for (let k = 0; k < 3; k++) C.setXYZ(t + k, tfC.r, tfC.g, tfC.b);
+  }
+  P.needsUpdate = true; C.needsUpdate = true; tgF.computeVertexNormals(); tgF.computeBoundingSphere();
 }
 function gradientSky() {
   const h = hour, S = curS, a = (h - 6) / 14 * Math.PI, e = Math.max(0, Math.sin(a)), warm = 1 - smooth(0, .5, e);
@@ -3151,6 +3164,31 @@ function duckTick(d, dt, t) {
   m.rotation.y = d.h; const dab = d.wait > 0 && Math.sin(t * .8 + d.x * 5) > .6 ? Math.sin(t * 6) * .25 + .35 : 0;
   m.rotation.z += (Math.sin(d.ph) * .16 * k - m.rotation.z) * Math.min(1, dt * 14); m.rotation.x += ((.1 + (d.run ? .12 : 0)) * k + dab - m.rotation.x) * Math.min(1, dt * 8);
 }
+/* ---------- Style low poly harmonisé : facettes plates et couleurs vives sur les plantes et le décor (comme les personnages) ----------
+   Une géométrie indexée est « dépliée » (chaque triangle a ses propres sommets) puis ses normales recalculées : chaque facette prend une teinte unie.
+   Les couleurs (matériaux et couleurs de sommets) gagnent un peu de saturation. Le terrain, l’eau, le verre, la pluie et les personnages animés ne sont pas touchés. */
+const LP_SAT = .28, lpGeo = new WeakMap(), lpMat = new WeakSet(), lpTmp = { h: 0, s: 0, l: 0 };
+function lpSatColor(c) { c.getHSL(lpTmp); c.setHSL(lpTmp.h, Math.min(1, lpTmp.s * (1 + LP_SAT) + .02), lpTmp.l); }
+function lpFacetGeo(g) {
+  if (lpGeo.has(g)) return lpGeo.get(g); let out = g;
+  try {
+    const pos = g.attributes.position, colA = g.attributes.color; if (pos && pos.array instanceof Float32Array && !pos.isInterleavedBufferAttribute && !(colA && (!(colA.array instanceof Float32Array) || colA.isInterleavedBufferAttribute)) && pos.count < 60000 && !g.morphAttributes.position && pos.usage !== T.DynamicDrawUsage && !g.userData.noFacet) {
+      out = g.index ? g.toNonIndexed() : g.clone(); out.computeVertexNormals();
+      const col = out.attributes.color; if (col) { const c = new T.Color(); for (let i = 0; i < col.count; i++) { c.setRGB(col.getX(i), col.getY(i), col.getZ(i)); lpSatColor(c); col.setXYZ(i, c.r, c.g, c.b); } }
+      out.userData.lpDone = true;
+    }
+  } catch (e) { out = g; }
+  lpGeo.set(g, out); return out;
+}
+function lpMatFix(m) { if (!m || lpMat.has(m)) return; lpMat.add(m); if (m.color && !m.transparent) lpSatColor(m.color); }
+function lowPolyPass(root) {
+  root.traverse(o => {
+    if (!o.isMesh || o.userData.lpDone || o.isSkinnedMesh) return; o.userData.lpDone = true;
+    const m = o.material; if (Array.isArray(m) || !m || m.transparent || m.isMeshPhongMaterial || m.map || o.userData.noFacet) return;
+    if (!o.geometry.userData.lpDone) o.geometry = lpFacetGeo(o.geometry); lpMatFix(m);
+  });
+}
+let lpFrame = 0;
 function frame() {
   { const now = performance.now(); gBeds.children.forEach(g => { const gl = g.userData && g.userData.glow; if (!gl) return; const on = focusSp && g.userData.pick && g.userData.pick.id === focusSp.id && (focusSp.keep || now - focusSp.t < 9000); if (!on) { gl.visible = false; return; } gl.visible = true; const fade = focusSp.keep ? 1 : Math.min(1, (9000 - (now - focusSp.t)) / 1500, (now - focusSp.t) / 200 + .2), p = .75 + .25 * Math.sin(now / 260); gl.children[0].material.opacity = .14 * fade; gl.children[1].material.opacity = .8 * p * fade; gl.scale.setScalar(1 + .015 * Math.sin(now / 260)); }); }
   raf = requestAnimationFrame(frame); if (!V.on || document.hidden) return;
@@ -3170,7 +3208,8 @@ function frame() {
   pulse.forEach((o, i) => { if (o.userData.bob) { o.position.y = (o.userData.by != null ? o.userData.by : .75) + Math.sin(t * 3 + i) * .1; o.rotation.y = t * 1.2; } else o.scale.setScalar(1 + Math.sin(t * 4) * .06); });
   if (cam.taz !== null) { cam.az += (cam.taz - cam.az) * Math.min(1, dt * 6); if (Math.abs(cam.taz - cam.az) < .003) { cam.az = cam.taz; cam.taz = null; } }
   if (cam.tdist !== null) { cam.dist += (cam.tdist - cam.dist) * Math.min(1, dt * 6); if (Math.abs(cam.tdist - cam.dist) < .05) { cam.tdist = null; } }
-  if (scene.fog) { scene.fog.near = cam.dist * .9 + 6; scene.fog.far = cam.dist * .9 + 70; }
+  if (scene.fog) { scene.fog.near = cam.dist * .9 + 16; scene.fog.far = cam.dist * .9 + 125; }
+  if ((lpFrame++ % 12) === 0) [gBeds, gDecor, gPlate, gFld, gBloom, gGG, gMow, typeof gWild !== 'undefined' ? gWild : null, typeof gFor !== 'undefined' ? gFor : null].forEach(g => g && lowPolyPass(g));
   placeCamera(); sun.target.position.set(0, 0, 0); R.render(scene, camera); placeBadges();
 }
 

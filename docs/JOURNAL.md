@@ -558,3 +558,9 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Les annonces (canicule, gel…) deviennent une petite pastille avec le titre ; touche-la pour lire le conseil, × pour la fermer.
 - Le témoin « ☁ Connecté / Sauvegardé à… » est masqué ; seul l'avertissement orange (non sauvegardé, échec) reste.
 - La jauge Mabu est repositionnée pour ne plus chevaucher le bouton photo en paysage.
+
+## v236 — Bulles de vie vivantes (branche halos-vivants)
+- Bulle plus visible : disque bleu plus soutenu et anneau lumineux net sur le contour.
+- Sol d'un vert franc à l'intérieur des bulles ; tout le sol du jardin reverdit avec la jauge Mabu (jusqu'à +45 % de vert à 100 %).
+- Vie dans les bulles : touffes d'herbe, fleurs de toutes couleurs et poussières lumineuses qui flottent ; leur nombre dépend de la taille de la bulle, elles disparaissent quand la bulle recule.
+- Export moteur `slotsOf` (outil de simulation).

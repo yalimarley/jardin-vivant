@@ -683,7 +683,7 @@ function batLoad(key, data, width, cb) {
   if (c.obj) return cb(c.obj); c.wait.push(cb); if (c.st || data.length < 100 || !T.GLTFLoader) return; c.st = 1;
   try { glbBuf(data).then(ab => { new T.GLTFLoader().parse(ab, '', gl => {
       const m = gl.scene, mt = new T.MeshLambertMaterial({ side: T.DoubleSide });
-      m.traverse(o => { if (o.isMesh) { const old = o.material; if (old.map) { mt.map = old.map; mt.map.encoding = T.sRGBEncoding; } o.material = mt; o.castShadow = true; o.receiveShadow = true; } });
+      m.traverse(o => { if (o.isMesh) { const old = o.material; if (old.map) { mt.map = old.map; mt.map.encoding = T.sRGBEncoding; } o.material = mt; lpFix(o, mt); o.castShadow = true; o.receiveShadow = true; } });
       const bb = new T.Box3().setFromObject(m), ct = bb.getCenter(new T.Vector3()), k = width / Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
       m.position.set(-ct.x, -bb.min.y, -ct.z); const w = new T.Group(); w.add(m); w.scale.setScalar(k); w.userData.h = (bb.max.y - bb.min.y) * k; c.obj = w; c.st = 2; c.wait.splice(0).forEach(f => f(w)); }, () => { c.st = 3; }); }).catch(() => { c.st = 3; }); } catch (e) { c.st = 3; }
 }
@@ -921,6 +921,8 @@ const GLB_Y = '/*__GARDIEN_GLB__*/';
 const gY = { st: 0, g: null, orig: null };
 /* Indira, la sage des sols (peuple des Mycéliens) : personnage Tripo, même squelette et animations que le Gardien */
 /* GLB embarqués : base64 d'un gzip, décompressé au chargement (garde la page sous la limite de publication) */
+/* modèles low poly : couleurs à plat par facette (pas de texture) ; normales recalculées pour l’éclairage */
+function lpFix(o, mt) { const g = o.geometry; if (!g || !g.attributes.color) return; mt.vertexColors = true; if (!g.attributes.normal) g.computeVertexNormals(); mt.needsUpdate = true; }
 function glbBuf(b64) { const b = atob(b64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }
 const GLB_I = '/*__INDIRA_GLB__*/';
 const gI = { st: 0, g: null, mix: null, acts: null, cur: null, t: 0 };
@@ -929,7 +931,7 @@ function indiraLoad() {
   try { glbBuf(GLB_I).then(ab => {
     new T.GLTFLoader().parse(ab, '', gl => { const g = new T.Group(), model = gl.scene; model.scale.setScalar(1.3);
       const mt = new T.MeshLambertMaterial({ side: T.DoubleSide }); mt.skinning = true;
-      model.traverse(o => { if (o.isSkinnedMesh) { const old = o.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; o.material = mt; o.frustumCulled = false; o.castShadow = true; } });
+      model.traverse(o => { if (o.isSkinnedMesh) { const old = o.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; o.material = mt; lpFix(o, mt); o.frustumCulled = false; o.castShadow = true; } });
       g.add(model); const mix = new T.AnimationMixer(model), acts = {};
       gl.animations.forEach(c => { c.tracks.forEach(tr => { if (/Hips\.position$/.test(tr.name)) { const v = tr.values; for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; } } }); acts[c.name] = mix.clipAction(c); });
       gI.g = g; gI.mix = mix; gI.acts = acts; g.visible = false; gChars.add(g); gI.st = 2; }, () => { gI.st = 3; }); }).catch(() => { gI.st = 3; }); } catch (e) { gI.st = 3; }
@@ -954,7 +956,7 @@ function zuriLoad() {
   try { glbBuf(GLB_Z).then(ab => {
     new T.GLTFLoader().parse(ab, '', gl => { const g = new T.Group(), model = gl.scene; model.scale.setScalar(1.3);
       const mt = new T.MeshLambertMaterial({ side: T.DoubleSide }); mt.skinning = true;
-      model.traverse(o => { if (o.isSkinnedMesh) { const old = o.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; o.material = mt; o.frustumCulled = false; o.castShadow = true; } });
+      model.traverse(o => { if (o.isSkinnedMesh) { const old = o.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; o.material = mt; lpFix(o, mt); o.frustumCulled = false; o.castShadow = true; } });
       g.add(model); const mix = new T.AnimationMixer(model), acts = {};
       gl.animations.forEach(c => { c.tracks.forEach(tr => { if (/Hips\.position$/.test(tr.name)) { const v = tr.values; for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; } } }); acts[c.name] = mix.clipAction(c); });
       gZ.g = g; gZ.mix = mix; gZ.acts = acts; g.visible = false; gChars.add(g); gZ.st = 2; }, () => { gZ.st = 3; }); }).catch(() => { gZ.st = 3; }); } catch (e) { gZ.st = 3; }
@@ -999,7 +1001,7 @@ function yunaLoad() {
   try { glbBuf(GLB_YU).then(ab => {
     new T.GLTFLoader().parse(ab, '', gl => { const g = new T.Group(), model = gl.scene; model.scale.setScalar(1.3);
       const mt = new T.MeshLambertMaterial({ side: T.DoubleSide }); mt.skinning = true;
-      model.traverse(o => { if (o.isSkinnedMesh) { const old = o.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; o.material = mt; o.frustumCulled = false; o.castShadow = true; } });
+      model.traverse(o => { if (o.isSkinnedMesh) { const old = o.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; o.material = mt; lpFix(o, mt); o.frustumCulled = false; o.castShadow = true; } });
       g.add(model); const mix = new T.AnimationMixer(model), acts = {};
       gl.animations.forEach(c => { c.tracks.forEach(tr => { if (/Hips\.position$/.test(tr.name)) { const v = tr.values; for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; } } }); acts[c.name] = mix.clipAction(c); });
       gYu.g = g; gYu.mix = mix; gYu.acts = acts; g.visible = false; gChars.add(g); gYu.st = 2; }, () => { gYu.st = 3; }); }).catch(() => { gYu.st = 3; }); } catch (e) { gYu.st = 3; }
@@ -1024,7 +1026,7 @@ function meiLoad() {
   try { glbBuf(GLB_M).then(ab => {
     new T.GLTFLoader().parse(ab, '', gl => { const g = new T.Group(), model = gl.scene; model.scale.setScalar(1.3);
       const mt = new T.MeshLambertMaterial({ side: T.DoubleSide }); mt.skinning = true;
-      model.traverse(o => { if (o.isSkinnedMesh) { const old = o.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; o.material = mt; o.frustumCulled = false; o.castShadow = true; } });
+      model.traverse(o => { if (o.isSkinnedMesh) { const old = o.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; o.material = mt; lpFix(o, mt); o.frustumCulled = false; o.castShadow = true; } });
       g.add(model); const mix = new T.AnimationMixer(model), acts = {};
       gl.animations.forEach(c => { c.tracks.forEach(tr => { if (/(Hips|Hip)\.position$/.test(tr.name)) { const v = tr.values; for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; } } }); acts[c.name] = mix.clipAction(c); });
       gM.g = g; gM.mix = mix; gM.acts = acts; g.visible = false; gChars.add(g); gM.st = 2; }, () => { gM.st = 3; }); }).catch(() => { gM.st = 3; }); } catch (e) { gM.st = 3; }
@@ -1054,7 +1056,7 @@ function habLoad(k) {
   try { glbBuf(H.glb).then(ab => {
     new T.GLTFLoader().parse(ab, '', gl => { const g = new T.Group(), model = gl.scene; model.scale.setScalar(1.3);
       const mt = new T.MeshLambertMaterial({ side: T.DoubleSide }); mt.skinning = true;
-      model.traverse(q => { if (q.isSkinnedMesh) { const old = q.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; q.material = mt; q.frustumCulled = false; q.castShadow = true; } });
+      model.traverse(q => { if (q.isSkinnedMesh) { const old = q.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; q.material = mt; lpFix(q, mt); q.frustumCulled = false; q.castShadow = true; } });
       g.add(model); const mix = new T.AnimationMixer(model), acts = {};
       gl.animations.forEach(c => { c.tracks.forEach(tr => { if (/(Hips|Hip)\.position$/.test(tr.name)) { const v = tr.values; for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; } } }); acts[c.name] = mix.clipAction(c); });
       o.g = g; o.mix = mix; o.acts = acts; g.visible = false; gChars.add(g); o.st = 2; }, () => { o.st = 3; }); }).catch(() => { o.st = 3; }); } catch (e) { o.st = 3; }
@@ -1080,7 +1082,7 @@ function humanY(gltf) {
   const g = new T.Group(), model = gltf.scene, H = 1.3; /* hauteur du personnage dans le monde */
   model.scale.setScalar(H / .98);
   const mt = new T.MeshLambertMaterial({ side: T.DoubleSide }); mt.skinning = true;
-  model.traverse(o => { if (o.isSkinnedMesh) { const old = o.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; o.material = mt; o.frustumCulled = false; o.castShadow = true; } });
+  model.traverse(o => { if (o.isSkinnedMesh) { const old = o.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; o.material = mt; lpFix(o, mt); o.frustumCulled = false; o.castShadow = true; } });
   g.add(model);
   const mixer = new T.AnimationMixer(model), acts = {};
   gltf.animations.forEach(c => { /* en place : on retire le déplacement horizontal du bassin */

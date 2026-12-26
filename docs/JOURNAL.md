@@ -4,6 +4,16 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 27 décembre 2026 (suite) · branche `peuples2` (non publiée)
+
+- Check-up publié (4109c1d).
+- Missions pédagogiques : fiches « Qu'est-ce qu'une trogne ? », abeilles et miel, bouture, purin d'ortie, ouvertes depuis la mission puis bouton pour essayer. Guildéon : « Tes missions » d'abord, « Aujourd'hui » dessous, puis Mabu et la révolution. 3 à 4 missions secondaires visibles au lieu de 2 à 3.
+- Godets : 10 au départ, 2 dans chaque colis.
+- Mode peuples : plus de maison. La Table d'Abondance la remplace (bouton « Le cellier ») ; le profil ouvre la fiche du personnage ; portraits des guides à la place des visages ronds.
+- Nouvelle partie à la date du jour (ancre de calendrier `calAnchor`, ensuite 1 saison = 14 jours réels).
+- Météo de chez soi : question au joueur (une fois), géolocalisation du navigateur arrondie à 0,1° et gardée en localStorage `seedkeepers-meteo`, requête quotidienne à api.open-meteo.com (pluie, orage, neige en hiver ; températures du jeu inchangées). Champ de sauvegarde `realWx`. Testé avec une réponse simulée : le vrai service n'est pas joignable depuis l'environnement de Claude.
+- En pause (demande de Yali) : missions d'après Mabu ; idée retenue : envoyer des colis aux autres communautés du Noyau.
+
 ## 27 décembre 2026 · branche `checkup` (non publiée)
 
 - Check-up complet : 8 simulations de 240 jours (4 peuples × assidu/week-end), partie sur téléphone et tablette avec 26 écrans ouverts : aucune erreur, aucun texte cassé.

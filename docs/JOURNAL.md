@@ -537,3 +537,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 ## v230 — Plantes enterrées par la place du village (branche fix-plantes-enterrees)
 - Bug : l'aplanissement du terrain de la place du village (rayon 21, influence jusqu'à 38 unités) remontait le sol jusque dans la moitié gauche du jardin (1,27 m de hauteur à x = -15) alors que les plantes, feuilles mortes et pierres gardaient leur hauteur d'origine : tout était sous terre.
 - Correctif : le « pad » du village ne s'applique plus au-delà du bord gauche du jardin (limite `-HW - 1.5`, fondu de 6 unités). Mesure : hauteur du sol à la plante 0,00 (avant : 1,27).
+
+## v231 — Herbe qui flotte (branche fix-herbe-flottante)
+- Bug : les touffes d'herbe et les fleurs des prés étaient posées sur le terrain avant que la place du village ne le remodèle (`setPads`). Une fois le terrain modifié, elles restaient à l'ancienne hauteur et flottaient.
+- Correctif : `setPads` repose l'herbe et les fleurs (`scatter()`) dès que le terrain change.

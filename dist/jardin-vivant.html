@@ -4787,6 +4787,8 @@ const PADS = []; let padKey = '';
 function setPads(list) {
   const key = list.map(p => p.map(v => Math.round(v * 10)).join(',')).join(';'); if (key === padKey) return; padKey = key; PADS.length = 0;
   list.forEach(p => PADS.push([p[0], p[1], p[2], hRaw0(p[0], p[1]), p[3]])); shapeTerrain();
+  /* le terrain a changé : l'herbe et les fleurs des prés doivent être reposées dessus, sinon elles flottent */
+  if (typeof tufts !== 'undefined' && tufts) scatter();
 }
 function hRaw(x, z) {
   let h = hRaw0(x, z); for (let i = 0; i < PADS.length; i++) { const p = PADS[i], d = Math.hypot(x - p[0], z - p[1]); if (d < p[2] * 1.8) { let t = 1 - smooth(p[2], p[2] * 1.8, d); if (p[4] !== undefined) t *= 1 - smooth(p[4] - 6, p[4], x); /* p[4] : limite à ne pas franchir (le jardin ne doit jamais être remonté ni enterré) */ h = h * (1 - t) + p[3] * t; } }

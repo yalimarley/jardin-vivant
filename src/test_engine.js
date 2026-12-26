@@ -538,5 +538,10 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
 { const sw = NGR(); G.chooseCommunity(sw, 'Yali', 'semeurs'); sw.born = sw.day; sw.boosters = 1; let got = null;
   for (let k = 0; k < 120 && !got; k++) { const q = G.quests(sw).find(x => /^w_/.test(x.id)); if (q) got = q; else sw.day++; }
   ok(!!got && got.need > 0 && /arrive|approche|menace|lève/.test(got.t), 'intempérie annoncée : mission pour préparer le jardin (' + (got ? got.t : 'aucune') + ')'); }
+/* --- météo réelle : la pluie de chez le joueur passe dans le jeu --- */
+{ const sr = NGR(); G.chooseCommunity(sr, 'Yali', 'semeurs'); let d = sr.day; for (let k = 0; k < 200; k++) { const w = G.climate(sr, sr.day + k); if (w.ev === 'secheresse') { d = sr.day + k; break; } } sr.day = d; sr.tank = 0;
+  const w0 = G.climate(sr, sr.day); const r = G.setRealWx(sr, { mm: 6, storm: false, snow: false }); const w1 = G.climate(sr, sr.day);
+  ok(w0.ev === 'secheresse' && w1.ev !== 'secheresse' && w1.rain >= 6 && sr.tank > 0 && r.extra > 0, 'météo réelle : il pleut chez le joueur, la sécheresse s’arrête et la cuve se remplit');
+  ok(G.climate(sr, sr.day + 1).real !== true, 'météo réelle : seulement le jour même'); }
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);

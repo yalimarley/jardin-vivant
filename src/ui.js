@@ -38,10 +38,35 @@ function briefHtml() {
   const st = S.streak || 0;
   return (li.length ? '<ul class="amlist">' + li.map(x => '<li>' + x + '</li>').join('') + '</ul>' : '<p class="note-p">Tout est calme au jardin.</p>') + (st >= 2 ? '<p class="note-p">🌱 <b>' + st + ' jours</b> passés au jardin' + (7 - st % 7 <= 3 ? ' : plus que ' + (7 - st % 7) + ' pour 6 ginkgos offerts.' : '.') + '</p>' : '');
 }
+/* ---------- météo de chez toi (Open-Meteo, sans compte) : seulement si le joueur l'accepte ; position arrondie (~10 km), gardée sur l'appareil ---------- */
+const METEO_K = 'seedkeepers-meteo';
+function meteoCfg() { try { const v = localStorage.getItem(METEO_K); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function meteoSet(v) { try { localStorage.setItem(METEO_K, JSON.stringify(v)); } catch (e) {} }
+function meteoAsk() {
+  modal('La météo de chez toi', '<p class="note-p">Veux-tu que le jeu suive la météo de chez toi ? <b>S’il pleut chez toi, il pleuvra aussi au jardin</b> (et pareil pour l’orage, ou la neige en hiver).</p><p class="note-p">Ton navigateur va te demander ta position. Elle est arrondie à une dizaine de kilomètres et reste sur ton appareil : elle sert seulement à demander la météo du jour au service gratuit Open-Meteo.</p><div class="acts"><button type="button" class="btn primary" data-act="meteo-oui">Oui, suivre ma météo</button><button type="button" class="btn" data-act="meteo-non">Non merci</button></div>');
+}
+function meteoOn() {
+  if (!navigator.geolocation) { toast('Ton navigateur ne donne pas la position : la météo reste celle du jeu.'); meteoSet({ off: 1 }); return; }
+  navigator.geolocation.getCurrentPosition(p => { meteoSet({ lat: Math.round(p.coords.latitude * 10) / 10, lon: Math.round(p.coords.longitude * 10) / 10 }); toast('C’est noté : le jardin suivra la météo de chez toi.'); meteoFetch(true); },
+    () => { meteoSet({ off: 1 }); toast('Position refusée : la météo reste celle du jeu. Tu peux changer d’avis dans ta fiche de personnage.'); }, { maximumAge: 864e5, timeout: 15000, enableHighAccuracy: false });
+}
+let meteoBusy = false;
+async function meteoFetch(force) {
+  const c = meteoCfg(); if (!c || c.off || c.lat == null || !S || !S.yali || S.demo || meteoBusy) return;
+  if (!force && S.realWx && S.realWx.day === S.day) return; meteoBusy = true;
+  try {
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + c.lat + '&longitude=' + c.lon + '&daily=precipitation_sum,weather_code&forecast_days=1&timezone=auto'); if (!r.ok) return;
+    const j = await r.json(), mm = +((j.daily && j.daily.precipitation_sum || [])[0] || 0), code = +((j.daily && j.daily.weather_code || [])[0] || 0);
+    const R = { mm, storm: code >= 95, snow: (code >= 71 && code <= 77) || code === 85 || code === 86 }, out = G.setRealWx(S, R); if (!out) return;
+    const msg = R.snow && out.w.ev === 'neige' ? 'Il neige chez toi aujourd’hui : la neige tombe aussi sur le jardin.' : R.storm ? 'Orage chez toi aujourd’hui : il gronde aussi au-dessus du jardin.' : mm >= .5 ? 'Il pleut chez toi aujourd’hui (' + String(Math.round(mm * 10) / 10).replace('.', ',') + ' mm) : il pleut aussi au jardin' + (out.extra > 0 ? ', la cuve se remplit et les plantes boivent.' : '.') : 'Pas de pluie chez toi aujourd’hui : pas de pluie au jardin non plus.';
+    S.log = S.log || []; if (!S.log[0] || S.log[0].text !== msg) S.log.unshift({ day: S.day, type: 'good', text: msg }); toast(msg); save(); render();
+  } catch (e) { /* pas de réseau : la météo du jeu continue */ } finally { meteoBusy = false; }
+}
+setInterval(() => { if (!S || !S.yali || !S.chosen || S.demo || !(S.boosters > 0)) return; const c = meteoCfg(); if (!c) { const l = $('layer'); if (l && !l.innerHTML.trim() && !ui.meteoAsked) { ui.meteoAsked = true; meteoAsk(); } return; } meteoFetch(false); }, 6000);
 function catchUp() {
   if (!LIVE || S.demo) return false;
   const rd = realDay(); if (S.day >= rd) return false;
-  if (S.day === 0 && !S.grid.some(c => c) && !(S.spots || []).length) { S.day = rd - 1; S.born = rd - 1; G.nextDay(S, false); return true; }
+  if (S.day === 0 && !S.grid.some(c => c) && !(S.spots || []).length) { S.day = rd - 1; S.born = rd - 1; if (S.yali) { const d = new Date(); S.calAnchor = { day: rd, ms: Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) }; G.useCalendar(S); } G.nextDay(S, false); return true; } /* le jeu commence à la date du jour */
   let n = rd - S.day; const away = n; if (n > 60) { S.day = rd - 60; n = 60; }
   const before = S.grid.filter(c => c && !c.treille).length;
   S.grace = true; try { for (let k = 1; k <= n; k++) G.nextDay(S, false); } finally { S.grace = false; }
@@ -2316,6 +2341,7 @@ function openGardener() {
   h += '<p class="note-p">Mini-jeux, plante du jour et booster : ce sont les missions de Guildéon, en bas à droite.</p>';
   h += '<h3 class="gj-h">Trognes et cheminée</h3><p class="note-p">' + formed + ' trogne' + (formed > 1 ? 's' : '') + ' formée' + (formed > 1 ? 's' : '') + ' sur ' + G.TREE_N + ' arbres' + (tr.length ? ', dont ' + tr.length + ' prête' + (tr.length > 1 ? 's' : '') + ' à couper' : '') + '. Réserve de bois : ' + String(Math.round(wood * 10) / 10).replace('.', ',') + ' bûches' + (wood >= .5 ? ' (environ ' + days + ' jour' + (days > 1 ? 's' : '') + ' de chauffage)' : '') + '.</p></div>';
   if (isY()) h += '</details>';
+  if (isY()) { const mc = meteoCfg(); h += '<p class="note-p" style="margin-top:10px">🌦️ <b>Météo de chez toi :</b> ' + (mc && !mc.off ? 'suivie (pluie, orage, neige)' : 'non suivie') + ' <button type="button" class="btn sm" data-act="meteo-ask">Changer</button></p>'; }
   modal(isY() ? 'Fiche du personnage' : 'Ton jardinier', h); gjTick();
 }
 function openSkills() {
@@ -3040,6 +3066,9 @@ document.addEventListener('click', e => {
     case 'gardens': openGardens(); break;
     case 'serre-open': openSerre(); break;
     case 'house-open': openHouse(); break;
+    case 'meteo-oui': closeModal(); meteoOn(); break;
+    case 'meteo-non': meteoSet({ off: 1 }); closeModal(); toast('D’accord : la météo reste celle du jeu. Tu peux changer d’avis dans ta fiche de personnage.'); break;
+    case 'meteo-ask': meteoAsk(); break;
     case 'profil': if (isY()) openGardener(); else openHouse('famille'); break;
     case 'table-open': openTable(); break;
     case 'tribe-info': openTribe(a.dataset.p); break;

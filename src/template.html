@@ -843,12 +843,25 @@ html body .guil .gsay{right:0!important;top:auto!important;bottom:70px!important
 .intro-tag{font-weight:800;color:#2f6b2f}
 .intro-dots{display:flex;gap:6px;justify-content:center;margin:12px 0}.intro-dots i{width:8px;height:8px;border-radius:50%;background:#d8d2b6}.intro-dots i.on{background:#f2b705}
 .intro-btns{display:flex;gap:10px;justify-content:center}
+
+/* HUD compact : date/météo repliées, alerte en pastille, témoin de sauvegarde discret */
+.hud-tl .brand{cursor:pointer;pointer-events:auto}
+.hud-tl .top{pointer-events:auto}
+.hud-tl .top.shut .when{flex-wrap:nowrap}.hud-tl .top.shut .when>*:not(b){display:none}
+.hud-tl .top.shut{flex-direction:row;align-items:center;gap:6px;padding:4px 10px 4px 6px}
+.hud-tl .top.shut .brand svg{width:22px;height:22px}
+.hud-tl .top:not(.shut) .brand::after{content:'▴';margin-left:4px;font-size:12px}.hud-tl .top.shut .brand::after{content:'▾';margin-left:2px;font-size:12px}
+.hud-tc .wxalert{cursor:pointer;padding:4px 34px 4px 10px;font-size:12px;border-radius:999px;width:auto;max-width:100%}
+.hud-tc .wxalert:not(.open) span{display:none}
+.hud-tc .wxalert .wxx{width:24px;height:24px;font-size:16px;right:5px}
+#cloudchip.ok{display:none}
+@media (orientation:landscape) and (max-height:520px){#mabuchip{left:calc(50% + 150px);bottom:10px}}
 </style>
 
 <div class="app">
   <div class="hud-tl" id="hudtl">
     <header class="top">
-      <div class="brand">
+      <div class="brand" data-act="top-toggle" role="button" tabindex="0" aria-label="Afficher ou masquer la date et la météo">
         <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--leaf)"/><path d="M20 31V19" stroke="var(--on-leaf)" stroke-width="2.4" stroke-linecap="round"/><path d="M20 22c-6 0-9-3-9-8 6 0 9 3 9 8zM20 19c0-5 3-8 9-8 0 5-3 8-9 8z" fill="var(--on-leaf)"/></svg>
         <div><h1>Seed Revolution</h1><small>Une seule graine peut changer le monde</small></div>
       </div>

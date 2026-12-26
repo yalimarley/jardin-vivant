@@ -843,12 +843,25 @@ html body .guil .gsay{right:0!important;top:auto!important;bottom:70px!important
 .intro-tag{font-weight:800;color:#2f6b2f}
 .intro-dots{display:flex;gap:6px;justify-content:center;margin:12px 0}.intro-dots i{width:8px;height:8px;border-radius:50%;background:#d8d2b6}.intro-dots i.on{background:#f2b705}
 .intro-btns{display:flex;gap:10px;justify-content:center}
+
+/* HUD compact : date/météo repliées, alerte en pastille, témoin de sauvegarde discret */
+.hud-tl .brand{cursor:pointer;pointer-events:auto}
+.hud-tl .top{pointer-events:auto}
+.hud-tl .top.shut .when{flex-wrap:nowrap}.hud-tl .top.shut .when>*:not(b){display:none}
+.hud-tl .top.shut{flex-direction:row;align-items:center;gap:6px;padding:4px 10px 4px 6px}
+.hud-tl .top.shut .brand svg{width:22px;height:22px}
+.hud-tl .top:not(.shut) .brand::after{content:'▴';margin-left:4px;font-size:12px}.hud-tl .top.shut .brand::after{content:'▾';margin-left:2px;font-size:12px}
+.hud-tc .wxalert{cursor:pointer;padding:4px 34px 4px 10px;font-size:12px;border-radius:999px;width:auto;max-width:100%}
+.hud-tc .wxalert:not(.open) span{display:none}
+.hud-tc .wxalert .wxx{width:24px;height:24px;font-size:16px;right:5px}
+#cloudchip.ok{display:none}
+@media (orientation:landscape) and (max-height:520px){#mabuchip{left:calc(50% + 150px);bottom:10px}}
 </style>
 
 <div class="app">
   <div class="hud-tl" id="hudtl">
     <header class="top">
-      <div class="brand">
+      <div class="brand" data-act="top-toggle" role="button" tabindex="0" aria-label="Afficher ou masquer la date et la météo">
         <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--leaf)"/><path d="M20 31V19" stroke="var(--on-leaf)" stroke-width="2.4" stroke-linecap="round"/><path d="M20 22c-6 0-9-3-9-8 6 0 9 3 9 8zM20 19c0-5 3-8 9-8 0 5-3 8-9 8z" fill="var(--on-leaf)"/></svg>
         <div><h1>Seed Revolution</h1><small>Une seule graine peut changer le monde</small></div>
       </div>
@@ -10207,7 +10220,7 @@ function renderTop() {
   $('when').innerHTML = '<b>' + dateStr(S.day) + '</b><span class="chip" id="clk">' + clockTxt() + '</span><button type="button" class="chip seachip" data-act="seasons" aria-label="Calendrier des saisons"><i style="background:' + SEASON_COL[se] + '"></i>' + se + ' <small>· ' + seasonInfo().nextTxt + '</small><span class="seabar"><b style="width:' + Math.round(seasonInfo().pct * 100) + '%;background:' + SEASON_COL[se] + '"></b></span></button>' +
     '<span style="display:inline-flex;align-items:center;gap:6px">' + ico(wi) + fmt(w.tmin, 0) + ' à ' + fmt(w.tmax, 0) + ' °C' + (w.ev ? ' · ' + ({ gel: 'gel', canicule: 'canicule', secheresse: 'sécheresse', tempete: 'tempête', orage: w.hail ? 'orage de grêle' : 'orage', neige: 'neige', vent: 'coup de vent', froid: 'vague de froid' })[w.ev] : w.rain >= 1 ? ' · pluie ' + fmt(w.rain, 0) + ' mm' : w.tmin < 0 ? ' · gelée' : '') + '</span>';
   const wr = document.querySelector('.garden-wrap'); if (wr) wr.dataset.wx = w.ev || '';
-  const fc = G.forecastInfo(S), wa = $('wxalert'); if (wa) { wa.hidden = !fc; wa.className = 'wxalert' + (fc ? ' k-' + fc.kind : ''); const wk = fc ? fc.title + '|' + S.day : ''; if (fc && ui.wxOff === wk) wa.hidden = true; wa.innerHTML = fc ? '<b>' + fc.title + '</b><span>' + fc.tip + '</span><button type="button" class="wxx" data-act="wx-close" aria-label="Fermer l’alerte" data-k="' + wk + '">×</button>' : ''; }
+  const fc = G.forecastInfo(S), wa = $('wxalert'); if (wa) { wa.hidden = !fc; wa.className = 'wxalert' + (fc ? ' k-' + fc.kind : '') + (ui.wxOpen === (fc && fc.title) ? ' open' : ''); wa.setAttribute('data-act', 'wx-toggle'); const wk = fc ? fc.title + '|' + S.day : ''; if (fc && ui.wxOff === wk) wa.hidden = true; wa.innerHTML = fc ? '<b>' + fc.title + '</b><span>' + fc.tip + '</span><button type="button" class="wxx" data-act="wx-close" aria-label="Fermer l’alerte" data-k="' + wk + '">×</button>' : ''; }
   const g = (n, v, t, cls) => '<div class="gauge" title="' + t + '"><div class="row"><span>' + n + '</span><strong>' + v + '</strong></div><div class="bar ' + (cls || '') + '"><i style="width:' + clamp(parseFloat(String(v).replace(',', '.')), 0, 100) + '%"></i></div></div>';
   $('gauges').innerHTML = g('Autonomie', fmt(st.autonomy) + ' %', 'Part de ce qu’une forêt comestible peut couvrir (le quart des besoins : fruits, légumes, aromatiques). Base ' + st.aParts.base + ' % (récolte réelle sur 90 jours ' + st.aParts.prod + ' %, potentiel de la forêt ' + st.aParts.pot + ' %), multipliée par le bonus de tes guildes : +' + st.aParts.boost + ' % (' + st.guildsAuto + ' autonome(s) sur ' + st.guildsN + ' guilde(s)).') +
     '<div role="button" tabindex="0" data-act="fauna" class="gclick">' + g('Biodiversité', st.biodiv + ' %', 'Espèces différentes, strates présentes, plantes qui nourrissent les pollinisateurs. Touche pour voir la faune de ton jardin.') + '</div>' +
@@ -12210,6 +12223,7 @@ function applyHud() {
   const tl = document.querySelector('.tools'); if (tl) { tl.classList.toggle('shut', !ui.toolsOpen); tl.classList.toggle('act', !!ui.tool && ui.tool !== 'select'); }
   if (ui.trayOpen == null) ui.trayOpen = !PHONE();
   const td = $('today'); if (td) td.classList.toggle('shut', !ui.trayOpen);
+  const tp = document.querySelector('.hud-tl .top'); if (tp) tp.classList.toggle('shut', !ui.topOpen);
   document.body.classList.toggle('sel', ui.sel >= 0); document.body.classList.toggle('tools-open', !!ui.toolsOpen);
 }
 function openJournal() {
@@ -12724,6 +12738,8 @@ document.addEventListener('click', e => {
     case 'album-claim': { const g = G.albumClaim(S); save(); toast(g ? '+' + g + ' ginkgos pour ton album !' : isY() ? 'Palier d’observation validé : de l’expérience pour ton personnage.' : 'Rien à récupérer pour l’instant.'); openAlbum(); render(); break; }
     case 'tools-toggle': ui.toolsOpen = !ui.toolsOpen; applyHud(); break;
     case 'stock': openStock(); break;
+    case 'top-toggle': ui.topOpen = !ui.topOpen; applyHud(); break;
+    case 'wx-toggle': { const w = $('wxalert'); if (w) { w.classList.toggle('open'); ui.wxOpen = w.classList.contains('open') ? (G.forecastInfo(S) || {}).title : null; } } break;
     case 'tray-toggle': ui.trayOpen = !ui.trayOpen; applyHud(); break;
     case 'reserve-off': { const m = G.dateOf(S.day).m; modal('Hors saison', '<p class="note-p">Ces plantes attendent leur saison de semis ou de plantation.</p><div class="strip" style="flex-wrap:wrap">' + Object.keys(S.cards).map(Number).filter(id => !G.sowable(P[id], m)).map(id => cardHtml(P[id], { count: S.cards[id] })).join('') + '</div>'); break; }
     case 'fiche-open': ui.ficheFull = true; renderFiche(); break;

@@ -552,3 +552,9 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Nursery : « En train de germer » (avec « Récupérer » / « Tout récupérer ») est maintenant tout en haut, puis « Semer » avec les graines, puis le frigo (replié, ouvert s'il contient des graines) et la récolte de graines sur les plantes (repliée). Textes d'explication raccourcis.
 - Les fenêtres gardent leur position de défilement quand on récupère ou sème (avant : retour tout en haut).
 - Noms au-dessus des habitations : plus petits (65 %) et translucides.
+
+## v235 — Affichage compact (branche hud-compact)
+- Le bloc date/saison/météo est replié par défaut : il ne reste que l'icône, la date et la météo en une ligne ; touche l'icône pour déplier (saison, heure).
+- Les annonces (canicule, gel…) deviennent une petite pastille avec le titre ; touche-la pour lire le conseil, × pour la fermer.
+- Le témoin « ☁ Connecté / Sauvegardé à… » est masqué ; seul l'avertissement orange (non sauvegardé, échec) reste.
+- La jauge Mabu est repositionnée pour ne plus chevaucher le bouton photo en paysage.

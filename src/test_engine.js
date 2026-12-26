@@ -533,5 +533,9 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
 /* --- mission de saison dès l'arrivée (mode peuples, pendant la campagne) --- */
 { const sz = NGR(); G.chooseCommunity(sz, 'Yali', 'semeurs'); sz.born = sz.day; sz.boosters = 1; if (sz.yali && sz.arcV) { const seen = new Set(); for (let k = 0; k < 8; k++) { const q = G.quests(sz).find(x => /^s_/.test(x.id)); if (q) seen.add(q.season); sz.day += 9; }
   ok(seen.size >= 3, 'mission de saison : une demande différente à chaque saison (' + [...seen].join(', ') + ')'); } }
+/* --- les méchants du climat : une mission « prépare le jardin » quand une intempérie est annoncée --- */
+{ const sw = NGR(); G.chooseCommunity(sw, 'Yali', 'semeurs'); sw.born = sw.day; sw.boosters = 1; let got = null;
+  for (let k = 0; k < 120 && !got; k++) { const q = G.quests(sw).find(x => /^w_/.test(x.id)); if (q) got = q; else sw.day++; }
+  ok(!!got && got.need > 0 && /arrive|approche|menace|lève/.test(got.t), 'intempérie annoncée : mission pour préparer le jardin (' + (got ? got.t : 'aucune') + ')'); }
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);

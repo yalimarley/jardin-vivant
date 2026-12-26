@@ -1289,10 +1289,11 @@ function make(P) {
         if (dmg > 0.5) { c.health = Math.max(0, c.health - dmg); wxHit++; }
         if (s.succV === 2 && !s.grace && c.health > 0) { // parties peuples : les intempéries peuvent emporter une plante ; guilde, tuteur, paillage, ombre et arrosage réduisent le risque
           const wood = WOODY_S.includes(p.strate), low = !wood, sh = shadeOf(s, i, p), rsp = Math.max(0, rs); let pk = 0;
-          if (w.ev === 'tempete' && wood) pk = .12 * (1 - rsp) * (tallN >= 2 ? .5 : 1) * (gdpk ? .6 : 1) * (c.supp ? .6 : 1) * (c.stage === 'mature' ? .5 : 1);
+          if (w.ev === 'tempete' && wood) pk = .15 * (1 - rsp) * (tallN >= 2 ? .5 : 1) * (gdpk ? .6 : 1) * (c.supp ? .6 : 1) * (c.stage === 'mature' ? .5 : 1);
           else if (w.ev === 'orage' && w.hail && low) pk = .08 * (1 - rsp) * (tallN ? .6 : 1);
-          else if (w.ev === 'canicule' && low && !c.mulch && c.water < 25 && !sh) pk = .1 * (1 - rsp);
-          else if (w.ev === 'secheresse' && low && !c.mulch && c.water < 12) pk = .05 * (1 - rsp);
+          else if (w.ev === 'canicule' && low && !c.mulch && c.water < 25 && !sh) pk = .14 * (1 - rsp);
+          else if (w.ev === 'secheresse' && low && !c.mulch && c.water < 12) pk = .08 * (1 - rsp);
+          else if ((w.ev === 'gel' || (w.tmin != null && w.tmin <= -2)) && p.gel >= -3 && !c.mulch && c.stage !== 'mature' && !neigh(i, s).some(j => s.grid[j] && (s.grid[j].furn === 'serre' || s.grid[j].furn === 'grandeserre'))) pk = .08 * (1 - rsp); /* le gel : jeunes plantes frileuses sans paillage ni serre */
           if ((w.ev === 'canicule' || w.ev === 'secheresse') && voie(s, 'myceliens', 10)) pk *= .5; if ((w.ev === 'tempete' || w.ev === 'orage') && voie(s, 'veilleurs', 10)) pk *= .7;
           if (pk > 0 && mulberry(s.day * 7331 + i * 131 + 17)() < pk) { c.health = 0; wxHit++; }
         }
@@ -2056,6 +2057,15 @@ function make(P) {
     const left = 7 - ageD(s) % 7;
     return s.req.list.map(r => { const have = Math.min(r.n, Math.max(0, reqCnt(s, r.c) - r.base)), claimed = !!s.gq.claimed[r.id]; const rw = { compost: 1 }; return { id: r.id, req: r.k, t: TRADS[r.k].g + ' : ' + r.t, say: r.why + ' (' + left + ' jour' + (left > 1 ? 's' : '') + ' pour le faire.)', have, need: r.n, done: have >= r.n, claimed, rw, label: rwLabel(rw), daily: false, go: '', chain: false }; });
   }
+  /* Les « méchants » du climat : quand une intempérie est annoncée, Guildéon propose de préparer le jardin avant son arrivée.
+     Réussie à temps, elle rapporte du paillage ; l’intempérie passée, elle disparaît. */
+  const WXDEF = { canicule: { c: 'water', n: 3, t: 'La Canicule arrive : arrose 3 plantes avant la chaleur', why: 'Une plante bien arrosée la veille et paillée garde ses forces pendant les grosses chaleurs. À l’ombre d’un arbre, elle souffre encore moins.' }, secheresse: { c: 'mulch', n: 2, t: 'La Sécheresse approche : paille 2 plantes', why: 'Le paillage est une couverture pour le sol : il garde l’humidité des jours plus longtemps et protège la vie du sol.' }, gel: { c: 'mulch', n: 2, t: 'Le Gel menace : paille 2 jeunes plantes', why: 'Une couche de paillage au pied protège les racines du froid. Les plantes frileuses sont plus à l’abri près d’une serre ou d’un grand arbre.' }, tempete: { c: 'harvest', n: 2, t: 'La Tempête se lève : récolte avant qu’elle passe', why: 'Le vent arrache fruits et feuilles. Une haie haute, une guilde serrée et des tuteurs protègent arbres et arbustes.' }, orage: { c: 'harvest', n: 2, t: 'La Grêle menace : récolte ce qui est mûr', why: 'La grêle abîme les plantes basses. Une serre ou des plantes plus hautes autour les protègent.' } };
+  function wxDefense(s) {
+    if (!s.yali || !s.chosen || !(s.boosters > 0)) return null; const f = forecastInfo(s);
+    if (f && WXDEF[f.kind] && f.days >= 1 && (!s.wxd || s.wxd.day !== s.day + f.days || s.wxd.ev !== f.kind)) { const D = WXDEF[f.kind]; s.wxd = { ev: f.kind, day: s.day + f.days, c: D.c, n: D.n, base: reqCnt(s, D.c) }; }
+    if (!s.wxd || s.day > s.wxd.day) return null; const D = WXDEF[s.wxd.ev], id = 'w_' + s.wxd.ev + '_' + s.wxd.day, have = Math.min(s.wxd.n, Math.max(0, reqCnt(s, s.wxd.c) - s.wxd.base)), rw = { paillage: 2 }, left = s.wxd.day - s.day;
+    return { id, t: D.t, say: D.why + (left > 0 ? ' (' + left + ' jour' + (left > 1 ? 's' : '') + ' avant son arrivée.)' : ' (C’est aujourd’hui !)'), have, need: s.wxd.n, done: have >= s.wxd.n, claimed: !!s.gq.claimed[id], rw, label: rwLabel(rw), daily: false, go: '', chain: false, wx: s.wxd.ev };
+  }
   /* Mission de saison (mode peuples, pendant la campagne) : dès l’arrivée, un peuple déjà rencontré demande un geste de la saison en cours ;
      une nouvelle demande à chaque saison du jeu. Pas de pénalité si on la manque : elle est simplement remplacée. */
   const SAISON_N = ['hiver', 'printemps', 'été', 'automne'], saisonOf = m => m === 11 || m <= 1 ? 0 : m <= 4 ? 1 : m <= 7 ? 2 : 3;
@@ -2094,7 +2104,7 @@ function make(P) {
     for (const q of GQ) { if (q.yOnly && !s.yali) continue; if (q.arcOnly && !s.arcV) continue; if (NURS_ONLY.has(q.id) && !s.nurs) continue; if (s.yali && s.nurs && QGY_GATE[q.id] && !(s.arcV && ARC_CHAIN.includes(q.id)) && !QGY_GATE[q.id](s) && !s.gq.claimed[q.id] && !(q.have(s) > 0)) continue; const nd = qN(q, s), inC = CH(s).includes(q.id); if (strict) { if (inC && cur !== q.id && !s.gq.claimed[q.id] && !(q.have(s) >= nd && (!cur || CH(s).indexOf(q.id) < CH(s).indexOf(cur)))) continue; if (!inC && (cur || s.arcV)) { if (!s.arcV) continue; const pk = questPeuple(q.id); if (s.gq.claimed[q.id] || !pk || !(s.met || {})[pk] || arcLevel(s) <= 1 || (q.gate && !q.gate(s))) continue; if (!(q.have(s) >= qN(q, s))) { sideC.push(q); continue; } } } if (q.gate && !(strict && inC) && !q.gate(s) && !(s.gq.claimed[q.id]) && !(q.have(s) > 0)) continue; const have = Math.min(nd, q.have(s)), done = have >= nd, claimed = !!s.gq.claimed[q.id]; out.push({ id: q.id, t: qT(q, s), say: (inC && strict && (s.arcV ? ARC_STORY[q.id] : STORY[q.id]) ? (s.arcV ? ARC_STORY[q.id] : STORY[q.id]) + ' ' : '') + qS(q, s), ch: inC && strict ? chapterOf(q.id, s) : null, have, need: nd, done, claimed, rw: q.rw, label: rwLabel(q.rw), daily: false, go: q.go || '', chain: inC && strict }); }
     if (sideC.length) { const nS = s.arcDone ? 3 : 2, off = Math.floor(ageD(s) / 7) % sideC.length; for (let j = 0; j < Math.min(nS, sideC.length); j++) { const q = sideC[(off + j) % sideC.length], nd = qN(q, s); out.push({ id: q.id, t: qT(q, s), say: qS(q, s), ch: null, have: Math.min(nd, q.have(s)), need: nd, done: false, claimed: false, rw: q.rw, label: rwLabel(q.rw), daily: false, go: q.go || '', chain: false }); } }
     if (s.arcV && s.arcDone) reqList(s).forEach(r => out.push(r));
-    { const sm = seasonMission(s); if (sm) out.push(sm); }
+    { const sm = seasonMission(s); if (sm) out.push(sm); const wd = wxDefense(s); if (wd) out.push(wd); }
     const dcd = s.gq.dc.day === s.day ? s.gq.dc : {}, cl = s.grid.filter(c => c && !c.treille);
     const feas = x => x.k === 'water' ? cl.filter(c => c.water < 60).length + (dcd.water || 0) >= x.need : x.k === 'harvest' ? cl.filter(c => c.ready).length + (dcd.harvest || 0) >= x.need : (s.mats.paillage > 0 || (dcd.mulch || 0) > 0) && cl.length >= x.need;
     let di = s.day % DAILY.length; for (let t = 0; t < DAILY.length && !feas(DAILY[di]) && !(dcd[DAILY[di].k] > 0); t++) di = (di + 1) % DAILY.length;

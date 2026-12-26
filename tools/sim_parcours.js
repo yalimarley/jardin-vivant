@@ -69,6 +69,8 @@ for (let d = 0; d < DAYS; d++) {
     for (const t of G.buildTasks(s).all) { const a = t.act; try { if (a.type === 'booster') G.openBooster(s); else if (a.type === 'act') G.finishAct(s, a.id, .8, {}); else if (a.type === 'mg') G.mgFinish(s, a.id, 2); } catch (e) {} }
     plantAll();
     // campagne des peuples : leçons, Conseil, refuge, compost
+    /* feuilles mortes : le joueur va sous les grands arbres de la vallée et rapporte ses brassées aux Mycéliens (le temps réel de repousse est ignoré ici) */
+    if (s.yali && G.leafTake && G.leafGive) { s.leafT = {}; for (let i = 0; i < 2; i++) G.leafTake(s, i); G.leafGive(s); }
     if (s.arcV) { G.quests(s); for (const k of Object.keys(G.LESSONS)) if ((s.met || {})[k] && s.lessons[k] == null && s.gq.claimed[ G.ARCS.find(a => a.k === k).ids.slice(-2)[0] ]) G.lessonAnswer(s, k, G.LESSONS[k].ok);
       const spec = { gardiens: 'semis', semeurs: 'nettoyage', myceliens: 'paillage', veilleurs: 'veille' }; (s.conseil || []).forEach((h, i) => { if (!h.job) G.conseilSet(s, i, i % 2 && h.k === 'semeurs' ? 'arrosage' : spec[h.k]); });
       for (const k of ['pierres', 'boismort', 'hotel']) if ((s.mats[k] || 0) > 0) { const c = freeSpotCells()[0]; if (c != null && G.placeFurn(s, c, k)) break; }

@@ -3022,6 +3022,7 @@ function leafGo(i) {
   const sc = gardener.userData.sc; sc.spd = d > 14 ? 2.8 : 1.6; sc.order = true;
   sc.wps = [{ x: tx, z: tz, face: [tr.x, tr.z], act: 'harvest', hold: 2.4, cb: () => { sc.order = false; A.leafTake(i); } }, { x: tx, z: tz, face: [tr.x, tr.z], hold: 1e9 }]; sc.i = 0;
 }
+V.leafNext = () => { const gp = gardener && gardener.position; if (!gp) return false; const ok = (SC.hero || []).filter(o => !A.leafReady || A.leafReady(o.i)).sort((a, b) => Math.hypot(a.x - gp.x, a.z - gp.z) - Math.hypot(b.x - gp.x, b.z - gp.z)); if (!ok.length) return false; const tr = ok[0]; cam.auto = false; camGo = [(tr.x + gp.x) / 2, (tr.z + gp.z) / 2, 36]; leafGo(tr.i); return true; };
 V.leafGo = leafGo; V.leafTrees = () => (SC.hero || []).map(o => [o.i, +o.x.toFixed(1), +o.z.toFixed(1)]);
 V.heroGo = (x, z) => heroGo(x, z, 0); V.talkTo = talkTo; V.heroState = () => { const u = gardener && gardener.userData; return u && u.sc ? { free: !!u.sc.free, i: u.sc.i, tx: u.sc.tx, tz: u.sc.tz } : null; };
 V.spos = () => sheep.map(o => [o.m.position.x, o.m.position.z, o.m.userData.sk ? o.m.userData.sk.cur : null]);

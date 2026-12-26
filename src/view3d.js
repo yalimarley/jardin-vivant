@@ -1876,6 +1876,7 @@ function paintTerrain() {
     { const dd = Math.hypot(x, z); if (dd > HW + 8) { const f = gnoise(x * .7 + 11, z * .7 - 5) + gnoise(x * 1.9, z * 1.9) * .5; cFor.setHex(S.leafA).multiplyScalar(.78); cT.lerp(cFor, smooth(-.15, .5, f) * smooth(HW + 8, HW + 24, dd) * .6); } }
     if (y > 11) cT.lerp(cR, smooth(11, 18, y) * .55); if (season === 'winter') { cT.lerp(cS, smooth(-.5, 2.5, y) * .5 + .3); const sn = gnoise(x * 1.1 + 7, z * 1.1 - 3) + gnoise(x * 2.7, z * 2.7) * .4 + (tvar[i] - .5) * .5; cT.lerp(cSoilW, (1 - smooth(-.2, .6, sn)) * .6); cT.lerp(cFrostW, smooth(.35, .9, sn) * .35); } if (frost) cT.lerp(cF, frost * .35);
     if (succB > 0) { const dd = Math.hypot(x, z), gn2 = gnoise(x * .6 + 3, z * .6 - 8); cT.lerp(cBareY, Math.min(.85, succB * (.55 + .3 * smooth(-.3, .4, gn2)) * (1 - smooth(HW + 14, HW + 60, dd) * .35))); }
+    if (HALO.paint.length) { let hl = 0; for (const q of HALO.paint) { const d = Math.hypot(x - q[0], z - q[1]); if (d < q[2]) hl = Math.max(hl, 1 - smooth(q[2] * .55, q[2], d)); } if (hl > 0) { cHaloG.copy(cB).multiplyScalar(1.04); cT.lerp(cHaloG, hl * .7); } }
     col.setXYZ(i, cT.r, cT.g, cT.b);
   }
   col.needsUpdate = true;
@@ -1918,6 +1919,51 @@ function scatter() {
   meadow = new T.InstancedMesh(geo.ico(.1, 0), new T.MeshLambertMaterial(), 360); const pal = [0xf4f0e0, 0xf2c14e, 0xe58aa8, 0x8fb7f0, 0xb48be0, 0xf08a5a].map(c => new T.Color(c));
   for (let i = 0; i < 360; i++) { let x, z, n = 0; do { x = (rng() - .5) * 70; z = (rng() - .5) * 70; n++; } while (n < 14 && (out(x, z) || Math.hypot(x, z) > 32)); dm.position.set(x, hAt(x, z) + .3, z); dm.rotation.set(0, 0, 0); dm.scale.setScalar(.7 + rng() * .7); dm.updateMatrix(); meadow.setMatrixAt(i, dm.matrix); meadow.setColorAt(i, pal[Math.floor(rng() * pal.length)]); }
   meadow.instanceColor.needsUpdate = true; meadow.visible = curS.flow; gTerr.add(meadow); rng = r0; buildFarTrees();
+}
+
+/* ---------- bulles de vie : un halo bleu autour de chaque guilde complète, et la forêt de Mabu à l'horizon ---------- */
+const HALO = { m: new Map(), key: '', paint: [], mabu: null, prog: 0 }, cHaloG = new T.Color();
+const MABU_XZ = [26, -142];
+let haloTex = null;
+function haloTexture() {
+  if (haloTex) return haloTex; const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d');
+  const g = c.createRadialGradient(128, 128, 0, 128, 128, 126);
+  g.addColorStop(0, 'rgba(120,190,255,.10)'); g.addColorStop(.62, 'rgba(120,190,255,.17)'); g.addColorStop(.86, 'rgba(150,215,255,.42)'); g.addColorStop(.95, 'rgba(190,235,255,.55)'); g.addColorStop(1, 'rgba(190,235,255,0)');
+  c.fillStyle = g; c.fillRect(0, 0, 256, 256); haloTex = new T.CanvasTexture(cv); return haloTex;
+}
+function haloMesh() {
+  const m = new T.Mesh(new T.CircleGeometry(1, 48), new T.MeshBasicMaterial({ map: haloTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+  m.rotation.x = -Math.PI / 2; m.renderOrder = 3; m.visible = false; scene.add(m); return m;
+}
+function buildMabu() {
+  const g = new T.Group(), r = srand(4177), cols = [0x2c6a3a, 0x357a41, 0x3f8a46, 0x2a5f36];
+  const sol = new T.Mesh(new T.CircleGeometry(40, 40), new T.MeshBasicMaterial({ color: 0x3d7a3e, fog: false })); sol.rotation.x = -Math.PI / 2; sol.position.y = .2; g.add(sol);
+  for (let i = 0; i < 46; i++) {
+    const a = r() * 6.283, d = Math.sqrt(r()) * 33, h = 9 + (1 - d / 33) * 14 + r() * 7, w = h * (.28 + r() * .12);
+    const m = new T.Mesh(new T.ConeGeometry(w, h, 7), new T.MeshLambertMaterial({ color: cols[i % 4], flatShading: true, fog: false }));
+    m.position.set(Math.cos(a) * d, h / 2, Math.sin(a) * d); g.add(m);
+  }
+  const dome = new T.Mesh(new T.SphereGeometry(40, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: 0x7ec8ff, transparent: true, opacity: .2, depthWrite: false, side: T.DoubleSide, fog: false }));
+  const rim = new T.Mesh(new T.SphereGeometry(43, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: .1, depthWrite: false, side: T.BackSide, fog: false }));
+  dome.renderOrder = 4; rim.renderOrder = 4; g.add(dome, rim); g.position.set(MABU_XZ[0], 0, MABU_XZ[1]); scene.add(g);
+  return { g, dome, rim };
+}
+function syncHalos(S) {
+  const on = !!(S && S.yali && A.G.lifeHalos), L = on ? A.G.lifeHalos(S) : [], seen = new Set();
+  L.forEach(h => { seen.add(h.id); let o = HALO.m.get(h.id); if (!o) { o = { m: haloMesh(), r: 0 }; HALO.m.set(h.id, o); } o.x = h.x; o.z = h.z; o.tr = h.r; });
+  HALO.m.forEach((o, id) => { if (!seen.has(id)) o.tr = 0; });
+  const key = L.map(h => h.x.toFixed(1) + ',' + h.z.toFixed(1) + ',' + (Math.round(h.r * 4) / 4)).join(';');
+  if (key !== HALO.key) { HALO.key = key; HALO.paint = L.map(h => [h.x, h.z, h.r]); if (typeof tg !== 'undefined' && tg) paintTerrain(); }
+  HALO.prog = on ? A.G.mabuProgress(S) : 0;
+  if (on && !HALO.mabu) HALO.mabu = buildMabu(); if (HALO.mabu) HALO.mabu.g.visible = on;
+}
+function haloTick(dt, t) {
+  HALO.m.forEach((o, id) => {
+    o.r += (o.tr - o.r) * (1 - Math.exp(-dt * .9));
+    if (o.tr === 0 && o.r < .08) { scene.remove(o.m); o.m.geometry.dispose(); o.m.material.dispose(); HALO.m.delete(id); return; }
+    o.m.visible = o.r > .05; o.m.scale.set(o.r, o.r, 1); o.m.position.set(o.x, hAt(o.x, o.z) + .08, o.z); o.m.material.opacity = .82 + Math.sin(t * 1.3 + id) * .1;
+  });
+  if (HALO.mabu && HALO.mabu.g.visible) { const k = .14 + .14 * HALO.prog + Math.sin(t * .8) * .02; HALO.mabu.dome.material.opacity = k; HALO.mabu.rim.material.opacity = k * .5; }
 }
 
 /* ---------- caméra ---------- */
@@ -2661,6 +2707,7 @@ function sync() {
   const m = A.G.dateOf(S.day).m, sk = seasonKey(m);
   COLS = ncols; ROWS = nrows; STRN = A.STR; BCOLS = Math.ceil(COLS / 2); BROWS = Math.ceil(ROWS / 2); HW = BCOLS * GS / 2 + 1.5; HH = BROWS * GS / 2 + 1.5;
   if (sk !== season || first) applySeason(sk, first);
+  syncHalos(S);
   const dk = COLS + 'x' + ROWS; if (dk !== dimKey) { dimKey = dk; for (const k in cg) gBeds.remove(cg[k].g); cg = {}; sigDec = ''; sigPaths = ''; shapeTerrain(); scatter(); rebuildPlate(); if (cam.auto || first) fit(); }
   const w = S.w || {}; const rn = (w.rain || 0) >= 1, fr = (w.tmin !== undefined && w.tmin < 0) ? 1 : 0; let sk2 = false;
   if (rn !== rainOn) { rainOn = rn; sk2 = true; } if (fr !== frostPrev) { frostPrev = fr; frost = fr; paintTerrain(); }
@@ -3041,6 +3088,7 @@ function frame() {
   { const now = performance.now(); gBeds.children.forEach(g => { const gl = g.userData && g.userData.glow; if (!gl) return; const on = focusSp && g.userData.pick && g.userData.pick.id === focusSp.id && (focusSp.keep || now - focusSp.t < 9000); if (!on) { gl.visible = false; return; } gl.visible = true; const fade = focusSp.keep ? 1 : Math.min(1, (9000 - (now - focusSp.t)) / 1500, (now - focusSp.t) / 200 + .2), p = .75 + .25 * Math.sin(now / 260); gl.children[0].material.opacity = .14 * fade; gl.children[1].material.opacity = .8 * p * fade; gl.scale.setScalar(1 + .015 * Math.sin(now / 260)); }); }
   raf = requestAnimationFrame(frame); if (!V.on || document.hidden) return;
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime, now = performance.now() / 1000; timeU.value = t;
+  haloTick(dt, t);
   for (const k in cg) { const u = cg[k].g.userData; if (u.ducks) u.ducks.forEach(d => duckTick(d, dt, t)); if (!reduceM) u.plants.forEach(q => { q.rotation.z = Math.sin(t * .9 + q.userData.phase) * (q.userData.sway || 0); }); u.waters.forEach(w => { w.position.y = .085 + Math.sin(t * 1.6) * .006; }); (u.rips || []).forEach(r => { if (r.userData.glint) { r.material.opacity = Math.max(0, Math.sin(t * 2.6 + r.userData.ph)) * .85; } else { const k = (t * .3 + r.userData.ph) % 1; r.scale.setScalar(.1 + k * .8); r.material.opacity = (1 - k) * .55; } }); }
   clouds.forEach((c, i) => { c.position.x += dt * (.7 + (i % 4) * .25); if (c.position.x > 260) c.position.x = -260; c.visible = true; });
   leavesTick(t, dt); if (trapLed) trapLed.visible = Math.sin(t * 5) > .55; if (trapBadge) { const k = .66 + Math.sin(t * 3) * .05; trapBadge.scale.set(k, k, 1); }

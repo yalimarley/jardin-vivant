@@ -136,6 +136,15 @@ function cloudChip() {
   else { txt = '☁ Connecté'; cl = 'ok'; }
   if (el.textContent !== txt) el.textContent = txt; el.className = cl;
 }
+/* jauge « Mabu » : part du chemin parcouru par les halos de vie vers la forêt de Mabu */
+function mabuChip() {
+  let el = document.getElementById('mabuchip'); const on = !!(S && S.yali && S.chosen && !S.demo);
+  if (!el) { if (!on) return; el = document.createElement('div'); el.id = 'mabuchip'; document.body.appendChild(el); }
+  if (!on) { el.style.display = 'none'; return; }
+  const p = Math.round(G.mabuProgress(S) * 100), n = G.lifeHalos(S).length, txt = '🌲 Mabu · ' + p + ' %' + (n ? ' · ' + n + (n > 1 ? ' guildes vivantes' : ' guilde vivante') : '');
+  el.style.display = ''; if (el.textContent !== txt) el.textContent = txt; el.title = 'Chaque guilde complète crée une bulle de vie. Les bulles te rapprochent de Mabu, la dernière forêt vivante.';
+}
+setInterval(mabuChip, 4000);
 window.addEventListener('pagehide', () => { try { flushTasks(); save(); } catch (e) {} if (CLOUD.sess && CLOUD.timer) cloudPush(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && CLOUD.sess && !VIS) { try { flushTasks(); save(); } catch (e) {} clearTimeout(CLOUD.timer); CLOUD.timer = null; cloudPush().then(cloudChip); } });
 setInterval(cloudChip, 30000); setTimeout(cloudChip, 1500);
@@ -2668,7 +2677,7 @@ function firstAnimalMaybe() {
   const a = G.FAUNA.find(f => f.id === S.firstAnimal.id) || { n: 'un animal', d: '' };
   setTimeout(() => { try { if ($('layer').innerHTML) { S.firstAnimalSeen = 0; return; } modal('Le vivant revient', '<p class="note-p" style="text-align:center"><i>« Regarde, là ! Ne bouge pas… »</i> — Yuna, des Veilleurs du Vivant</p><p class="note-p">Pour la première fois depuis l’Ère de l’Épuisement, un animal revient dans le jardin : <b>' + a.n.toLowerCase() + '</b>. ' + (a.d || '') + '</p><p class="note-p">La terre se régénère. Chaque nouvelle plante, chaque poignée de paillage rendra la place à d’autres habitants : ils reviendront un par un.</p><p class="note-p" style="text-align:center"><small>Un bonus d’expérience · à retrouver dans l’encyclopédie du vivant</small></p>'); } catch (e) { } }, 1200);
 }
-function render() { setTimeout(firstAnimalMaybe, 0); setTimeout(arcSceneMaybe, 400); setTimeout(voieMaybe, 1600); if (S && S.yali && S.chosen && !S.demo && !S.parcel && ((S.prog && S.prog.seen && S.prog.seen.intro) || S.maxPlantings > 0 || S.boosters > 0) && G.boosterReady(S) && G.parcelArrive(S)) { try { save(); } catch (e) { } } applyHud(); G.cleanFurnSpots(S); const nt = G.takeNotes(S); if (nt.length) setTimeout(() => toast(nt.join(' ')), 900); renderTop(); renderGarden(); if (window.V3D && V3D.on) { V3D.sync(); if (V3D.setWorker) V3D.setWorker(wAct()); } applyView(); renderTools(); renderStr(); renderGuil(); mountChars(); renderRes(); renderToday(); renderTray(); renderFiche(); renderFoot(); renderTuto(); renderHL(); save(); wantPhotos(); }
+function render() { setTimeout(firstAnimalMaybe, 0); setTimeout(arcSceneMaybe, 400); setTimeout(voieMaybe, 1600); if (S && S.yali && S.chosen && !S.demo && !S.parcel && ((S.prog && S.prog.seen && S.prog.seen.intro) || S.maxPlantings > 0 || S.boosters > 0) && G.boosterReady(S) && G.parcelArrive(S)) { try { save(); } catch (e) { } } applyHud(); mabuChip(); G.cleanFurnSpots(S); const nt = G.takeNotes(S); if (nt.length) setTimeout(() => toast(nt.join(' ')), 900); renderTop(); renderGarden(); if (window.V3D && V3D.on) { V3D.sync(); if (V3D.setWorker) V3D.setWorker(wAct()); } applyView(); renderTools(); renderStr(); renderGuil(); mountChars(); renderRes(); renderToday(); renderTray(); renderFiche(); renderFoot(); renderTuto(); renderHL(); save(); wantPhotos(); }
 function advance(n) {
   flushTasks(); const before = S.day; const ev = n === 1 ? G.nextDay(S, false) : G.skip(S, n);
   ui.confirmDel = false; const bad = ev.filter(e => e.t === 'bad' || e.t === 'warn');

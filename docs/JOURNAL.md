@@ -541,3 +541,9 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 ## v231 — Herbe qui flotte (branche fix-herbe-flottante)
 - Bug : les touffes d'herbe et les fleurs des prés étaient posées sur le terrain avant que la place du village ne le remodèle (`setPads`). Une fois le terrain modifié, elles restaient à l'ancienne hauteur et flottaient.
 - Correctif : `setPads` repose l'herbe et les fleurs (`scatter()`) dès que le terrain change.
+
+## v233 — Bulles de vie et forêt de Mabu (prototype, branche halos-mabou)
+- Une guilde « complète » (tous les emplacements de sa taille remplis de plantes vivantes) crée une bulle de vie bleue autour d'elle ; plus la guilde est grande, plus la bulle est large. La bulle recule quand la santé des plantes baisse et disparaît si une plante meurt.
+- Le sol à l'intérieur des bulles reverdit (peinture du terrain).
+- La forêt de Mabu apparaît à l'horizon (dôme bleu), avec une jauge « Mabu · N % » alimentée par les guildes vivantes (cible : 24 points de guilde).
+- Tests moteur : 7 contrôles ajoutés. Rien n'est publié.

@@ -510,5 +510,19 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
   const o = NG0(); o.yali = false; const f1 = o.feves || 0; G.mgFinish(o, G.mgToday(o)[0], 3); ok((o.feves || 0) > f1, 'ginkgos : les anciennes parties hors peuples gardent les mini-jeux');
 }
 
+{ /* bulles de vie : halo par guilde complète, proportionnel à la taille choisie, qui recule si une plante meurt */
+  const sh = G.newGame(); delete sh.bitume; sh.spots = sh.spots || [];
+  const r5 = G.addSpot(sh, 'guild', 5, 0, 0), r3 = G.addSpot(sh, 'guild', 3, 9, 0), r7 = G.addSpot(sh, 'guild', 7, -9, 0);
+  ok(r5.ok && r3.ok && r7.ok, 'halos : trois guildes de tailles différentes posées');
+  ok(G.lifeHalos(sh).length === 0 && G.mabuProgress(sh) === 0, 'halos : aucune guilde complète, aucun halo');
+  const pid = G.byName['Pommier'].id; const fill = sp => sp.cells.forEach(i => { sh.grid[i] = { pid, health: 100 }; });
+  fill(r3.spot); const h3 = G.lifeHalos(sh); ok(h3.length === 1 && h3[0].n === 3, 'halos : une petite guilde complète donne un halo');
+  fill(r5.spot); fill(r7.spot); const hs = G.lifeHalos(sh).sort((a, b) => a.n - b.n);
+  ok(hs.length === 3 && hs[0].r < hs[1].r && hs[1].r < hs[2].r, 'halos : plus la guilde est grande, plus le halo est grand');
+  const pr1 = G.mabuProgress(sh); ok(pr1 > 0 && pr1 < 1, 'halos : la progression vers Mabu augmente avec les guildes complètes');
+  const c7 = r7.spot.cells[2]; sh.grid[c7].health = 20; const hw = G.lifeHalos(sh).find(h => h.n === 7); ok(hw && hw.r < hs[2].r, 'halos : le halo recule quand les plantes souffrent');
+  sh.grid[c7] = null; ok(G.lifeHalos(sh).every(h => h.n !== 7) && G.mabuProgress(sh) < pr1, 'halos : une plante morte fait disparaître le halo de la guilde');
+}
+
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);

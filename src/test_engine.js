@@ -530,5 +530,8 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
 { const sy = NG0(); if (sy.yali) { sy.day = 150; let okAll = true, n = 0; for (let k = 0; k < 8; k++) { sy.boosterDay = -99; const cs = G.openBooster(sy); if (!cs) { okAll = false; break; } n++; if (!cs.some(c => c.t === 'plant' && G.P[c.pid].strate === 'Arbre')) okAll = false; sy.day += 7; }
   ok(okAll && n === 8, 'mode peuples : 8 colis, un arbre dans chacun'); } }
 
+/* --- mission de saison dès l'arrivée (mode peuples, pendant la campagne) --- */
+{ const sz = NGR(); G.chooseCommunity(sz, 'Yali', 'semeurs'); sz.born = sz.day; sz.boosters = 1; if (sz.yali && sz.arcV) { const seen = new Set(); for (let k = 0; k < 8; k++) { const q = G.quests(sz).find(x => /^s_/.test(x.id)); if (q) seen.add(q.season); sz.day += 9; }
+  ok(seen.size >= 3, 'mission de saison : une demande différente à chaque saison (' + [...seen].join(', ') + ')'); } }
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);

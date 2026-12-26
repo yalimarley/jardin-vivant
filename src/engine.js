@@ -2056,6 +2056,21 @@ function make(P) {
     const left = 7 - ageD(s) % 7;
     return s.req.list.map(r => { const have = Math.min(r.n, Math.max(0, reqCnt(s, r.c) - r.base)), claimed = !!s.gq.claimed[r.id]; const rw = { compost: 1 }; return { id: r.id, req: r.k, t: TRADS[r.k].g + ' : ' + r.t, say: r.why + ' (' + left + ' jour' + (left > 1 ? 's' : '') + ' pour le faire.)', have, need: r.n, done: have >= r.n, claimed, rw, label: rwLabel(rw), daily: false, go: '', chain: false }; });
   }
+  /* Mission de saison (mode peuples, pendant la campagne) : dès l’arrivée, un peuple déjà rencontré demande un geste de la saison en cours ;
+     une nouvelle demande à chaque saison du jeu. Pas de pénalité si on la manque : elle est simplement remplacée. */
+  const SAISON_N = ['hiver', 'printemps', 'été', 'automne'], saisonOf = m => m === 11 || m <= 1 ? 0 : m <= 4 ? 1 : m <= 7 ? 2 : 3;
+  function seasonMission(s) {
+    if (!s.yali || !s.arcV || s.arcDone || !s.chosen || !(s.boosters > 0)) return null; /* après le premier colis */
+    const d = dateOf(s.day), si = saisonOf(d.m), key = (d.m === 11 ? d.y + 1 : d.y) * 4 + si;
+    if (!s.smis || s.smis.key !== key) {
+      const met = TRAD_KEYS.filter(k => (s.met || {})[k]), ks = met.length ? met : TRAD_KEYS, rng = mulberry(key * 389 + 7), pool = [];
+      const fill = list => list.forEach(k => REQ[k].forEach(x => { if (x.m.includes(d.m) && x.c !== 'send' && x.c !== 'meals') pool.push({ k, x }); })); fill(ks); if (!pool.length) fill(TRAD_KEYS);
+      if (!pool.length) return null; const pk = pool[Math.floor(rng() * pool.length)];
+      s.smis = { key, k: pk.k, c: pk.x.c, n: pk.x.n, t: pk.x.t, why: pk.x.why, base: reqCnt(s, pk.x.c), sn: SAISON_N[si] };
+    }
+    const r = s.smis, id = 's_' + r.key, have = Math.min(r.n, Math.max(0, reqCnt(s, r.c) - r.base)), rw = { compost: 1, paillage: 2 };
+    return { id, t: 'Mission ' + (r.sn === 'été' ? 'de l’été' : r.sn === 'automne' ? 'de l’automne' : r.sn === 'hiver' ? 'de l’hiver' : 'du printemps') + ' · ' + TRADS[r.k].g + ' : ' + r.t, say: r.why, have, need: r.n, done: have >= r.n, claimed: !!s.gq.claimed[id], rw, label: rwLabel(rw), daily: false, go: '', chain: false, season: r.sn };
+  }
   const CHAIN = ['faux1', 'spot1', 'plant1', 'plant2', 'serre0', 'semis1', 'plant3', 'paille1', 'wild1', 'mush1', 'skill1', 'terreau1', 'cut1', 'booster', 'shop1', 'guilde1'];
   const CHAIN_Y = ['plant1', 'gink1'].concat(CHAIN.filter(id => id !== 'plant1' && id !== 'faux1' && id !== 'wild1' && id !== 'mush1'));
   const QGY_GATE = { faux1: () => false, wild1: s => succession(s) >= .3 && s.maxPlantings >= 6, mush1: s => succession(s) >= .55 && s.maxPlantings >= 15 }; // Yali : on ouvre d'abord le colis
@@ -2079,6 +2094,7 @@ function make(P) {
     for (const q of GQ) { if (q.yOnly && !s.yali) continue; if (q.arcOnly && !s.arcV) continue; if (NURS_ONLY.has(q.id) && !s.nurs) continue; if (s.yali && s.nurs && QGY_GATE[q.id] && !(s.arcV && ARC_CHAIN.includes(q.id)) && !QGY_GATE[q.id](s) && !s.gq.claimed[q.id] && !(q.have(s) > 0)) continue; const nd = qN(q, s), inC = CH(s).includes(q.id); if (strict) { if (inC && cur !== q.id && !s.gq.claimed[q.id] && !(q.have(s) >= nd && (!cur || CH(s).indexOf(q.id) < CH(s).indexOf(cur)))) continue; if (!inC && (cur || s.arcV)) { if (!s.arcV) continue; const pk = questPeuple(q.id); if (s.gq.claimed[q.id] || !pk || !(s.met || {})[pk] || arcLevel(s) <= 1 || (q.gate && !q.gate(s))) continue; if (!(q.have(s) >= qN(q, s))) { sideC.push(q); continue; } } } if (q.gate && !(strict && inC) && !q.gate(s) && !(s.gq.claimed[q.id]) && !(q.have(s) > 0)) continue; const have = Math.min(nd, q.have(s)), done = have >= nd, claimed = !!s.gq.claimed[q.id]; out.push({ id: q.id, t: qT(q, s), say: (inC && strict && (s.arcV ? ARC_STORY[q.id] : STORY[q.id]) ? (s.arcV ? ARC_STORY[q.id] : STORY[q.id]) + ' ' : '') + qS(q, s), ch: inC && strict ? chapterOf(q.id, s) : null, have, need: nd, done, claimed, rw: q.rw, label: rwLabel(q.rw), daily: false, go: q.go || '', chain: inC && strict }); }
     if (sideC.length) { const nS = s.arcDone ? 3 : 2, off = Math.floor(ageD(s) / 7) % sideC.length; for (let j = 0; j < Math.min(nS, sideC.length); j++) { const q = sideC[(off + j) % sideC.length], nd = qN(q, s); out.push({ id: q.id, t: qT(q, s), say: qS(q, s), ch: null, have: Math.min(nd, q.have(s)), need: nd, done: false, claimed: false, rw: q.rw, label: rwLabel(q.rw), daily: false, go: q.go || '', chain: false }); } }
     if (s.arcV && s.arcDone) reqList(s).forEach(r => out.push(r));
+    { const sm = seasonMission(s); if (sm) out.push(sm); }
     const dcd = s.gq.dc.day === s.day ? s.gq.dc : {}, cl = s.grid.filter(c => c && !c.treille);
     const feas = x => x.k === 'water' ? cl.filter(c => c.water < 60).length + (dcd.water || 0) >= x.need : x.k === 'harvest' ? cl.filter(c => c.ready).length + (dcd.harvest || 0) >= x.need : (s.mats.paillage > 0 || (dcd.mulch || 0) > 0) && cl.length >= x.need;
     let di = s.day % DAILY.length; for (let t = 0; t < DAILY.length && !feas(DAILY[di]) && !(dcd[DAILY[di].k] > 0); t++) di = (di + 1) % DAILY.length;

@@ -71,7 +71,7 @@ for (let d = 0; d < DAYS; d++) {
     // campagne des peuples : leçons, Conseil, refuge, compost
     /* feuilles mortes : le joueur va sous les grands arbres de la vallée et rapporte ses brassées aux Mycéliens (le temps réel de repousse est ignoré ici) */
     if (s.yali && G.leafTake && G.leafGive) { s.leafT = {}; for (let i = 0; i < 2; i++) G.leafTake(s, i); G.leafGive(s); }
-    if (s.arcV) { G.quests(s); for (const k of Object.keys(G.LESSONS)) if ((s.met || {})[k] && s.lessons[k] == null && s.gq.claimed[ G.ARCS.find(a => a.k === k).ids.slice(-2)[0] ]) G.lessonAnswer(s, k, G.LESSONS[k].ok);
+    if (s.arcV) { G.quests(s); { const c2 = G.chainCur(s); if (c2 && /^lec2_/.test(c2)) G.lessonAnswer(s, c2.slice(5) + '2', G.LESSONS[c2.slice(5) + '2'].ok); } for (const k of Object.keys(G.LESSONS)) if (!G.LESSONS[k].tr && (s.met || {})[k] && s.lessons[k] == null && s.gq.claimed[ G.ARCS.find(a => a.k === k).ids.slice(-2)[0] ]) G.lessonAnswer(s, k, G.LESSONS[k].ok);
       const spec = { gardiens: 'semis', semeurs: 'nettoyage', myceliens: 'paillage', veilleurs: 'veille' }; (s.conseil || []).forEach((h, i) => { if (!h.job) G.conseilSet(s, i, i % 2 && h.k === 'semeurs' ? 'arrosage' : spec[h.k]); });
       for (const k of ['pierres', 'boismort', 'hotel']) if ((s.mats[k] || 0) > 0) { const c = freeSpotCells()[0]; if (c != null && G.placeFurn(s, c, k)) break; }
       if ((s.mats.compost || 0) > 0) { const i = s.grid.findIndex(c => c && !c.treille && !(c.compostUntil > s.day)); if (i >= 0) G.compost(s, i); } }
@@ -79,7 +79,7 @@ for (let d = 0; d < DAYS; d++) {
     for (const q of G.quests(s)) if (q.done && !q.claimed) { const r = G.claimQuest(s, q.id); if (r.ok) M.questsClaimed.push(d + ':' + q.id); }
     const cur = G.chainCur(s); if (cur && (!M.chainLog.length || M.chainLog[M.chainLog.length - 1].q !== cur)) M.chainLog.push({ d, q: cur });
     // compétences
-    while ((s.pts || 0) > 0) { const L = G.skillList ? G.skillList(s) : []; let up = false; for (const k of ['plantation', 'jardinage', 'arrosage', 'semis', ...Object.keys(G.SKILLS)]) { if (!G.SKILLS[k]) continue; const r = G.skillUp(s, k); if (r && r.ok) { up = true; break; } } if (!up) break; }
+    while ((s.pts || 0) > 0) { const L = G.skillList ? G.skillList(s) : []; let up = false; const cm = G.chainCur(s), need = { cut1: 'bouture', skill1: 'bouture', fab1: 'fabrication', soin1: 'fabrication', trogne1: 'trogne' }[cm]; for (const k of [...(need ? [need] : []), 'plantation', 'jardinage', 'arrosage', 'semis', ...Object.keys(G.SKILLS)]) { if (!G.SKILLS[k]) continue; const r = G.skillUp(s, k); if (r && r.ok) { up = true; break; } } if (!up) break; }
     // agrandir la nursery quand on en a les moyens
     if ((s.feves || 0) >= 80 && G.shopInfo(s, 'nursery').can) { G.shopBuy(s, 'nursery'); M.shop.nursery = (M.shop.nursery || 0) + 1; M.ginkgoSpent += 40; }
     // achats : pochette hebdo si riche
@@ -92,6 +92,17 @@ for (let d = 0; d < DAYS; d++) {
     let tribe = null; const q1 = qs.find(x => !x.done && !x.daily && G.questPeuple(x.id) && !TSEEN[G.questPeuple(x.id)]); if (q1) { tribe = G.questPeuple(q1.id); TSEEN[tribe] = d; }
     const met = Object.keys(s.met || {}).filter(k => s.met[k]).join(',');
     TL.push({ d, chap: G.arcInfo ? G.arcInfo(s).chap : null, conseil: (s.conseil || []).length, taches: T.length, nouvelles: nw, mission: cur ? (ch ? ch.n + ' ' : '') + cur : null, ouvertes: open.map(q => q.id), peuple: tribe, met, faune: Object.keys(s.fauna || {}).length, succ: +G.succession(s).toFixed(2), niv: G.xpInfo(s).lvl, gk: s.feves || 0 });
+  }
+  if (present(d) && s.yali) { // gestes de l’acte II : bouture, trogne, ruche
+    if (G.skillLevel(s, 'bouture') >= 1) { G.collectCuts(s); for (let i = 0; i < s.grid.length; i++) if (s.grid[i] && !s.grid[i].treille && G.boutureCheck(s, i).ok) { G.bouturer(s, i); break; } }
+    { const cm = G.chainCur(s); if ((cm === 'fab1' || cm === 'soin1') && !(s.mats.ortie > 0)) G.craft(s, 'ortie'); if (cm === 'soin1' && s.mats.ortie > 0) { const i = s.grid.findIndex(c => c && !c.treille); if (i >= 0) G.useOrtie(s, i); }
+      if (/^album/.test(cm || '')) { const k = Object.keys(s.fauna || {}).find(k => !(s.album && s.album[k] && s.album[k].n > 0)); if (k && G.shoot) G.shoot(s, 'animal', k, .7); }
+      if (cm === 'mush1') { const sp = G.mushSpots(s)[0]; if (sp) G.mushPick(s, sp.id); }
+      if (cm === 'feeder1' && !s.grid.some(c => c && c.furn === 'mangeoire') && !(s.mats.mangeoire > 0)) G.shopBuy(s, 'mangeoire'); if (s.mats.mangeoire > 0) { const fr = freeSpotCells(); if (fr.length) G.placeFurn(s, fr[0], 'mangeoire'); } }
+    const ks = Object.keys(s.trees || {}), kg = ks.find(k => G.treeGrown(s, k) && !s.trees[k].formed); if (kg != null) G.formTrogne(s, kg);
+    if (!s.grid.some(c => c && c.furn === 'ruche') && !(s.mats.ruche > 0) && s.maxPlantings >= 12 && s.feves >= 40) G.shopBuy(s, 'ruche');
+    if (s.mats.ruche > 0) { const fr = freeSpotCells(); if (fr.length) G.placeFurn(s, fr[0], 'ruche'); }
+    s.grid.forEach((c, i) => { if (c && c.furn === 'ruche' && G.honeyReady(s, i)) G.harvestHoney(s, i); });
   }
   const alive0 = s.grid.filter(c => c && !c.treille).length;
   s.grace = !present(d + 1) ? true : false; // absent demain : le jeu applique la grâce au rattrapage

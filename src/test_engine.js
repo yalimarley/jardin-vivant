@@ -321,7 +321,7 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
 { const sg = NG0(); sg.ggAll = false; const pc = G.P.find(p => p.id < 51 && G.sowable(p, G.dateOf(sg.day).m) && p.strate !== 'Arbre' && p.strate !== 'Grimpante'); sg.cards[pc.id] = 2; const ci = sg.grid.findIndex((c, i) => !c && G.isActive(sg, i)); const r1 = G.plant(sg, ci, pc.id); ok(r1.ok, 'herbe haute : on peut planter directement'); const b = G.blockOf(ci); const b2 = '99,99'; ok(G.blockTall(sg, b2), 'bloc libre haut au départ'); ok(G.mowBlock(sg, b2), 'faux : bloc fauché'); const bb = b;  ok(!G.mowBlock(sg, b2), 'bloc déjà fauché');  }
 /* --- Seed Keepers : nursery --- */
 {
-  const sn = NG0(); sn.ggAll = true; ok(sn.nurs === true && sn.mats.godet === 6, 'nouvelle partie en mode nursery avec 6 godets');
+  const sn = NG0(); sn.ggAll = true; ok(sn.nurs === true && sn.mats.godet >= 10, 'nouvelle partie en mode nursery avec au moins 10 godets');
   sn.day = 40; const c0 = G.openBooster(sn); const gifts = c0.filter(c => c.gift).length;
   const NG = sn.yali ? 5 : 2; ok(gifts === NG && Object.values(sn.cards).reduce((a, b) => a + b, 0) === NG, 'premier sachet : ' + NG + ' jeunes plants offerts (' + gifts + ')');
   if (sn.yali) { const st = c0.filter(c => c.gift).map(c => G.P[c.pid].strate); ok(st.includes('Arbre') && st.includes('Arbuste'), 'premier colis peuples : un arbre et un arbuste à planter tout de suite (' + st.join(', ') + ')'); }

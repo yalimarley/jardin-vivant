@@ -260,7 +260,7 @@ function make(P) {
   function isActive(s, i) { const d = dims(s); return (i % COLS) < d[0] && ((i / COLS) | 0) < d[1]; }
   function newGame() {
     const s = fixSave(blank());
-    s.plantings = 0; s.maxPlantings = 0; s.mats.paillage = 8; s.mats.compost = 3; s.nurs = true; s.seeds = {}; s.mats.godet = 6; yaliStart(s);
+    s.plantings = 0; s.maxPlantings = 0; s.mats.paillage = 8; s.mats.compost = 3; s.nurs = true; s.seeds = {}; s.mats.godet = 10; yaliStart(s);
     checkSkills(s, true);
     log(s, 'good', 'Ton jardin est vide : tout reste à planter. Guildéon t’attend pour commencer.');
     return s;
@@ -1027,9 +1027,9 @@ function make(P) {
       swap('Couvre-sol'); if (s.boosters % 2 === 1) swap('Arbuste');
     }
     const firstB = s.boosters === 0; let nGift = 0; for (const c of cards) { if (c.t === 'plant') { const woodY = s.yali && (P[c.pid].strate === 'Arbre' || (firstB && P[c.pid].strate === 'Arbuste')); if (s.nurs && (woodY || (firstB && nGift < (s.yali ? 3 : 2) && P[c.pid].strate !== 'Arbre' && P[c.pid].strate !== 'Arbuste'))) { if (!woodY) nGift++; c.gift = true; s.cards[c.pid] = (s.cards[c.pid] || 0) + 1; } else { c.seed = s.nurs ? seedKind(P[c.pid]) : null; addSeed(s, c.pid, 1); } } else { c.q = MAT_QTY[c.k] || 1; s.mats[c.k] = (s.mats[c.k] || 0) + c.q; } }
-    s.boosterDay = s.day; s.boosters++; gkGain(s, s.yali ? COLIS_GK : 2, 'colis'); bump(s);
+    s.boosterDay = s.day; s.boosters++; gkGain(s, s.yali ? COLIS_GK : 2, 'colis'); bump(s); if (s.yali && s.nurs) s.mats.godet = (s.mats.godet || 0) + 2; /* 2 godets glissés dans chaque colis */
     if (Object.values(s.cards).reduce((a, b) => a + b, 0) > 30) recycleDoubles(s);
-    log(s, 'good', (s.yali ? 'Colis ouvert : ' + cards.length + ' plantes, en jeunes plants ou en sachets de graines.' : 'Booster ouvert : ' + cards.length + (s.nurs ? ' sachets de graines et de noyaux.' : ' cartes.')));
+    log(s, 'good', (s.yali ? 'Colis ouvert : ' + cards.length + ' plantes, en jeunes plants ou en sachets de graines, et 2 godets pour la nursery.' : 'Booster ouvert : ' + cards.length + (s.nurs ? ' sachets de graines et de noyaux.' : ' cartes.')));
     return cards;
   }
 

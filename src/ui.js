@@ -2418,9 +2418,17 @@ async function accountAfterLogin() {
     modal('Quelle partie garder ?', '<p class="note-p">Une partie existe déjà sur ton compte (jour ' + (r.day || 0) + '). Ta partie sur cet appareil est au jour ' + (S.day || 0) + '.</p><div class="menu" style="gap:10px"><button type="button" class="btn primary" data-act="cloud-pull">Reprendre la partie en ligne</button><button type="button" class="btn" data-act="cloud-push">Garder cet appareil et l’envoyer en ligne</button></div>');
   } catch (e) { openAccount('Connecté, mais la sauvegarde en ligne est indisponible pour le moment : ' + esc(e.message)); }
 }
+/* Donner mon avis : formulaire Tally ; on joint peuple, jour, chapitre, niveau et type d’appareil (rien de personnel) */
+const AVIS_URL = 'https://tally.so/r/Nq0j0O';
+function openAvis() {
+  let ch = ''; try { const c = G.chainCur(S), o = c && G.chapterOf(c, S); ch = o ? (o.act ? 'Acte II ' : '') + o.n + ' ' + c : (S.act2Done ? 'fin acte II' : S.arcDone ? 'acte II en attente' : ''); } catch (e) {}
+  const q = { peuple: (S.chosenTrad || ''), jour: String(Math.max(0, (S.day || 0) - (S.born || 0))), chapitre: ch, niveau: String((G.xpInfo(S) || {}).lvl || ''), appareil: (PHONE() ? 'téléphone' : 'ordinateur ou tablette') + ' ' + innerWidth + 'x' + innerHeight };
+  const url = AVIS_URL + '?' + Object.keys(q).map(k => k + '=' + encodeURIComponent(q[k])).join('&');
+  const w = window.open(url, '_blank', 'noopener'); if (!w) location.href = url;
+}
 function openMenu() {
   const b = (act, icn, l) => '<button type="button" class="btn" data-act="' + act + '">' + (icn ? ico(icn) : '') + l + '</button>';
-  modal('Menu', '<div class="menu" style="gap:10px">' + b('herbier', 'leaf', 'Herbier') + b('journal', 'book', 'Carnet') + b('album', 'leaf', 'Album de la faune') + (isY() ? '' : b('mglist', 'leaf', 'Mini-jeux')) + (LIVE ? '' : b('time', 'clock', 'Temps')) + b('famille', 'leaf', isY() ? 'Peuples' : 'Famille') + b('compte', 'leaf', CLOUD.sess ? 'Mon compte' : 'Compte en ligne') + '</div><h3 style="margin:16px 0 6px">État du jardin</h3><div class="gauges" style="flex-wrap:wrap">' + $('gauges').innerHTML + '</div><div class="sep" style="height:1px;background:var(--line);margin:16px 0"></div><div class="menu" style="gap:10px">' + b('tuto-restart', '', 'Revoir le tutoriel') + b('g-reset', '', 'Nouvelle partie') + '</div>');
+  modal('Menu', '<div class="menu" style="gap:10px">' + b('avis', 'book', 'Donner mon avis') + b('herbier', 'leaf', 'Herbier') + b('journal', 'book', 'Carnet') + b('album', 'leaf', 'Album de la faune') + (isY() ? '' : b('mglist', 'leaf', 'Mini-jeux')) + (LIVE ? '' : b('time', 'clock', 'Temps')) + b('famille', 'leaf', isY() ? 'Peuples' : 'Famille') + b('compte', 'leaf', CLOUD.sess ? 'Mon compte' : 'Compte en ligne') + '</div><h3 style="margin:16px 0 6px">État du jardin</h3><div class="gauges" style="flex-wrap:wrap">' + $('gauges').innerHTML + '</div><div class="sep" style="height:1px;background:var(--line);margin:16px 0"></div><div class="menu" style="gap:10px">' + b('tuto-restart', '', 'Revoir le tutoriel') + b('g-reset', '', 'Nouvelle partie') + '</div>');
 }
 function applyHud() {
   const tl = document.querySelector('.tools'); if (tl) { tl.classList.toggle('shut', !ui.toolsOpen); tl.classList.toggle('act', !!ui.tool && ui.tool !== 'select'); }
@@ -3081,6 +3089,7 @@ document.addEventListener('click', e => {
     case 'meteo-ask': meteoAsk(); break;
     case 'profil': if (isY()) openGardener(); else openHouse('famille'); break;
     case 'table-open': openTable(); break;
+    case 'avis': openAvis(); break;
     case 'tribe-info': openTribe(a.dataset.p); break;
     case 'conseil-open': openConseil(); break;
     case 'conseil-set': { G.conseilSet(S, +a.dataset.i, a.dataset.j); save(); openConseil(); break; }

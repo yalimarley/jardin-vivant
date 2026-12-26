@@ -4,6 +4,14 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 27 décembre 2026 · branche `checkup` (non publiée)
+
+- Check-up complet : 8 simulations de 240 jours (4 peuples × assidu/week-end), partie sur téléphone et tablette avec 26 écrans ouverts : aucune erreur, aucun texte cassé.
+- Corrigé : un nichoir, une ruche ou un hôtel posé dans une guilde l'empêchait d'être complète (plus de bulle de vie, Mabu bloqué à 0 % après 240 jours). Maintenant 38 à 75 % à 240 jours.
+- Corrigé : colis trop pauvres en couvre-sols (0,1 par colis) et en arbustes ; un couvre-sol semable dans chaque colis, un arbuste un colis sur deux.
+- Corrigé : alerte météo « annoncée demain » ; fiche des arbres et arbustes « livré en pot : plantable toute l'année » ; message « Colis ouvert ».
+- À décider avec Yali : campagne finie vers le jour 35–40, beaucoup de sécheresses et de canicules, canicule dès le premier jour, bande orange vide dans Guildéon, visages ronds de la maison.
+
 ## 26 décembre 2026 · branche `beta` (non publiée)
 
 - Le jeu s'appelle **Seed Keepers** partout : titre de la page, cartes, colis (« Seed Revolution » ne reste que dans des commentaires du code).

@@ -13,6 +13,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Mabu : plus de pourcentage à l'écran. C'est la grande quête du corridor écologique, suivie chez Guildéon (pas sur 24), avec un message quand le corridor est relié.
 - Mission de saison dès l'arrivée (après le premier colis) : un peuple demande un geste de la saison en cours, renouvelé à chaque saison.
 - Méchants du climat : mission « prépare le jardin » avant chaque intempérie annoncée (canicule, sécheresse, gel, tempête, grêle) ; le gel peut emporter les jeunes plantes frileuses sans paillage ni serre ; risques un peu plus forts (simulation 180 j : 3 à 10 plantes perdues au lieu de 0 à 4).
+- Publié (e8e777d). Puis branche `allege` : personnages et bâtiments Tripo allégés (textures 512, sommets quantifiés, animations rééchantillonnées), même apparence, page 50 → 36 Mo. Essai low poly local (Zuri, maison des Semeurs) dans `docs/essais/`, pas encore dans le jeu.
 - Poids de la page : 50 Mo, dont environ 24 Mo de personnages Tripo (8 fichiers de 2,5 à 4 Mo, 15 000 sommets et 3 textures 1024 chacun) et 7 Mo de bâtiments. Plan proposé à Yali, rien de changé.
 
 ## 2026-12-24 (bouton Village, petits objets plus faciles à toucher) — Claude — branche `village2`

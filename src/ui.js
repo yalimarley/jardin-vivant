@@ -2107,7 +2107,7 @@ function openSerre(tab) {
   if (S.gq && S.gq.cnt) S.gq.cnt.serre = (S.gq.cnt.serre || 0) + 1;
   ui.serreTab = tab || ui.serreTab || (S.nurs ? 'semis' : 'pots'); const t = ui.serreTab, X = G.xpInfo(S), title = gTitle(X.lvl);
   const nR = G.semsReady(S) ? ' (' + G.semsReady(S) + ' prêt' + (G.semsReady(S) > 1 ? 's' : '') + ')' : '', tabL = S.nurs ? [['semis', 'Nursery' + nR], ['pots', 'Plants prêts' + (Object.keys(S.cards || {}).length ? ' (' + Object.values(S.cards).reduce((a, b) => a + b, 0) + ')' : '')]] : [['pots', 'Planter'], ['semis', 'Semis' + nR]];
-  let h = '<div class="sk-tabs" role="tablist">' + [].concat(tabL, [['bouture', 'Bouturage' + (G.cutsReady(S) ? ' (' + G.cutsReady(S) + ' prête' + (G.cutsReady(S) > 1 ? 's' : '') + ')' : '')], ['jardinier', 'Mon équipe']]).map(([k, n]) => '<button type="button" role="tab" aria-selected="' + (t === k) + '" class="sk-tab' + (t === k ? ' on' : '') + '" data-act="serre-tab" data-t="' + k + '">' + n + '</button>').join('') + '</div>';
+  let h = '<div class="sk-tabs" role="tablist">' + [].concat(tabL, [['bouture', 'Bouturage' + (G.cutsReady(S) ? ' (' + G.cutsReady(S) + ' prête' + (G.cutsReady(S) > 1 ? 's' : '') + ')' : '')], ['jardinier', S.yali ? 'Les Gardiens' : 'Mon équipe']]).map(([k, n]) => '<button type="button" role="tab" aria-selected="' + (t === k) + '" class="sk-tab' + (t === k ? ' on' : '') + '" data-act="serre-tab" data-t="' + k + '">' + n + '</button>').join('') + '</div>';
   h += roomImg('serre');
   if (t === 'pots') {
     const m = G.dateOf(S.day).m, ids = Object.keys(S.cards).map(Number).filter(pid => P[pid]), unl = G.unlocked(S);
@@ -2161,6 +2161,15 @@ function openSerre(tab) {
       if (!rows.length) h += '<p class="empty-f">Aucune vivace dans ta forêt pour l’instant : plante-en une, puis reviens quand elle aura grandi.</p>';
       else { rows.sort((a, b) => (b.ck.ok ? 1 : 0) - (a.ck.ok ? 1 : 0)); h += '<div class="cuts">' + rows.map(({ i, p, ck }) => '<div class="cut t-' + p.strate + (ck.ok ? '' : ' wait') + '"><span class="pa">' + cardArt(p) + '</span><b>' + esc(p.name) + '</b>' + (ck.ok ? '<button type="button" class="btn sm primary" data-act="serre-cut" data-i="' + i + '">Bouturer</button>' : '<small>' + esc(ck.msg) + '</small>') + '</div>').join('') + '</div>'; }
     }
+  } else if (S.yali) {
+    /* mode peuples : la nursery est celle des Gardiens du Noyau ; on y voit Mei et les Gardiens qui t’ont été confiés */
+    const M = G.MEI, D = G.TRADS.gardiens, I = G.TRIBE_INTRO && G.TRIBE_INTRO.gardiens, mine = (S.conseil || []).map((c, n) => ({ c, n })).filter(x => x.c.k === 'gardiens');
+    h += '<div class="fy-card" style="margin-top:10px">' + (portraitImg('mei', 96) || '') + '<div class="fy-id"><b>' + esc(M.n) + '</b><span>' + esc(M.t) + '</span><strong>' + esc(D.g) + '</strong></div></div>';
+    if (I && I.lead) h += '<p class="tr-lead">' + esc(I.lead) + '</p>';
+    h += '<p class="note-p">' + esc(M.d) + '</p>' + (M.tip ? '<p class="tr-tip">💡 ' + esc(M.tip) + '</p>' : '');
+    h += '<h3 style="margin:12px 0 6px">Les Gardiens à tes côtés</h3>';
+    if (mine.length) h += '<ul class="gl">' + mine.map(({ c }) => '<li><b>' + esc(c.n) + '</b> · ' + (c.job && G.CJOBS[c.job] ? 'chantier : ' + esc(G.CJOBS[c.job].t.toLowerCase()) + ' (' + esc(G.CJOBS[c.job].d) + ')' : 'sans chantier pour l’instant') + '</li>').join('') + '</ul><div class="acts" style="justify-content:flex-start"><button type="button" class="btn sm primary" data-act="conseil-open">Donner un chantier</button></div>';
+    else h += '<p class="note-p">Aucun Gardien ne travaille encore avec toi. Quand Guildéon te proposera la leçon de Mei, réponds-y : les Gardiens te confieront alors des membres pour semer, repiquer et veiller sur la nursery.</p>';
   } else {
     const o = S.outfit || {}, main = wAct(), sel = ui.teamSel || main, T = S.team || {};
     const nm = k => wName(k), role = k => k === 'guil' ? (k === main ? 'Compagnon au jardin' : 'Compagnon du jardin') : (k === 'f' ? 'Jardinière' : 'Jardinier') + (k === main ? ' · au jardin' : '');

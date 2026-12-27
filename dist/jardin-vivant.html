@@ -10581,8 +10581,8 @@ function openHab(r) {
   const btn = (act, label, pri, extra) => '<button type="button" class="btn sm' + (pri ? ' primary' : '') + '" data-act="' + act + '"' + (extra || '') + '>' + label + '</button>';
   const rdy = G.semsReady ? G.semsReady(S) : 0, mt = S.mats || {};
   const ACTS = {
-    gardiens: [btn('serre-open', 'Entrer dans la serre', 1), btn('gj-open', 'Actions du jardinier')],
-    semeurs: [btn('gj-spade', 'Poser une guilde', 1), btn('gj-open', 'Actions du jardinier')],
+    gardiens: [btn('serre-open', 'Entrer dans la serre', 1)],
+    semeurs: [btn('gj-spade', 'Poser une guilde', 1)],
     myceliens: [btn(isY() ? 'table-open' : 'house-open', isY() ? 'La Table d’Abondance' : 'Le cellier et les peuples', 1)].concat((mt.paillage > 0 ? [btn('mode-mat', 'Pailler', 0, ' data-k="paillage"')] : []), (mt.compost > 0 ? [btn('mode-mat', 'Composter', 0, ' data-k="compost"')] : [])),
     veilleurs: [btn('fauna', 'Les visiteurs du jardin', 1), btn('photos', 'Mes photos')]
   }[r] || [];
@@ -10591,11 +10591,22 @@ function openHab(r) {
   const fN = S.feuilles || 0, give = r === 'myceliens' && fN > 0 ? '<div class="acts" style="justify-content:center;margin:4px 0 10px">' + btn('leaf-give', '🍂 Donner ' + (fN > 1 ? 'tes ' + fN + ' brassées' : 'ta brassée') + ' de feuilles', 1) + '</div>' : '';
   modal(d.refuge, '<p class="note-p" style="text-align:center"><b>' + esc(d.g) + '</b>' + (T0 ? '<br><i>' + esc(T0.lead) + '</i>' : '') + '</p>' + give + who
     + '<p class="note-p">' + esc(d.d) + (sub ? ' ' + esc(sub) : '') + '</p>'
-    + habList(r, RES && RES[1].n)
+    + habList(r, RES && RES[1].n) + (isY() ? habWith(r) : '')
     + '<p class="note-p" style="text-align:center"><small>' + esc(st) + '</small></p>'
     + '<div class="acts" style="justify-content:center;flex-wrap:wrap">' + ACTS.join('') + '</div>'
-    + '<div class="acts" style="justify-content:center;flex-wrap:wrap">' + btn('tribe-info', 'À propos de ce peuple', 0, ' data-p="' + r + '"') + btn('famille', 'Les quatre peuples') + '</div>');
+    + '<div class="acts" style="justify-content:center;flex-wrap:wrap">' + btn('tribe-info', 'À propos de ce peuple', 0, ' data-p="' + r + '"') + btn('famille', 'Les quatre peuples') + btn('gj-open', actLabel()) + '</div>');
 }
+/* les membres d'un peuple qui travaillent avec le joueur (Conseil), même bloc dans les quatre habitations et la nursery */
+const LEAD_OF = { gardiens: 'Mei', semeurs: 'Zuri', myceliens: 'Indira', veilleurs: 'Yuna' };
+function habWith(r) {
+  const d = G.TRADS[r], mine = (S.conseil || []).filter(c => c.k === r), J = G.CJOBS || {};
+  let h = '<h3 style="margin:12px 0 6px">' + esc(d.g) + ' à tes côtés</h3>';
+  if (mine.length) h += '<ul class="gl">' + mine.map(c => '<li><b>' + esc(c.n) + '</b> · ' + (c.job && J[c.job] ? 'chantier : ' + esc(J[c.job].t.toLowerCase()) + ' (' + esc(J[c.job].d) + ')' : 'sans chantier pour l’instant') + '</li>').join('') + '</ul><div class="acts" style="justify-content:center"><button type="button" class="btn sm" data-act="conseil-open">Donner un chantier</button></div>';
+  else h += '<p class="note-p">Personne de ce peuple ne travaille encore avec toi. Quand Guildéon te proposera la leçon ' + (/^[AEIOU]/.test(LEAD_OF[r]) ? 'd’' : 'de ') + esc(LEAD_OF[r]) + ', réponds-y : ce peuple te confiera alors des membres pour t’aider au jardin.</p>';
+  return h;
+}
+const yFirst = () => (S && S.gardener && S.gardener.first) || '';
+const actLabel = () => !isY() ? 'Actions du jardinier' : yFirst() ? 'Actions de ' + yFirst() : 'Mes actions';
 /* les habitants d'un peuple, avec leur rôle et leur réplique */
 function habList(k, skip) { const H = G.HABITANTS; return '<div class="habl">' + G.TRADS[k].m.filter(n => n !== skip).map(n => { const h = H[n] || {}; return '<div class="habi"><b>' + esc(n) + '</b>' + (h.r ? '<span>' + esc(h.r) + '</span>' : '') + (h.q ? '<i>« ' + esc(h.q) + ' »</i>' : '') + '</div>'; }).join('') + '</div>'; }
 const habQ = n => { const h = G.HABITANTS[n]; return h ? '<p class="tr-tip">« ' + esc(h.q) + ' »</p>' : ''; };
@@ -12155,7 +12166,7 @@ function openSerre(tab) {
   if (S.gq && S.gq.cnt) S.gq.cnt.serre = (S.gq.cnt.serre || 0) + 1;
   ui.serreTab = tab || ui.serreTab || (S.nurs ? 'semis' : 'pots'); const t = ui.serreTab, X = G.xpInfo(S), title = gTitle(X.lvl);
   const nR = G.semsReady(S) ? ' (' + G.semsReady(S) + ' prêt' + (G.semsReady(S) > 1 ? 's' : '') + ')' : '', tabL = S.nurs ? [['semis', 'Nursery' + nR], ['pots', 'Plants prêts' + (Object.keys(S.cards || {}).length ? ' (' + Object.values(S.cards).reduce((a, b) => a + b, 0) + ')' : '')]] : [['pots', 'Planter'], ['semis', 'Semis' + nR]];
-  let h = '<div class="sk-tabs" role="tablist">' + [].concat(tabL, [['bouture', 'Bouturage' + (G.cutsReady(S) ? ' (' + G.cutsReady(S) + ' prête' + (G.cutsReady(S) > 1 ? 's' : '') + ')' : '')], ['jardinier', 'Mon équipe']]).map(([k, n]) => '<button type="button" role="tab" aria-selected="' + (t === k) + '" class="sk-tab' + (t === k ? ' on' : '') + '" data-act="serre-tab" data-t="' + k + '">' + n + '</button>').join('') + '</div>';
+  let h = '<div class="sk-tabs" role="tablist">' + [].concat(tabL, [['bouture', 'Bouturage' + (G.cutsReady(S) ? ' (' + G.cutsReady(S) + ' prête' + (G.cutsReady(S) > 1 ? 's' : '') + ')' : '')], ['jardinier', S.yali ? 'Les Gardiens' : 'Mon équipe']]).map(([k, n]) => '<button type="button" role="tab" aria-selected="' + (t === k) + '" class="sk-tab' + (t === k ? ' on' : '') + '" data-act="serre-tab" data-t="' + k + '">' + n + '</button>').join('') + '</div>';
   h += roomImg('serre');
   if (t === 'pots') {
     const m = G.dateOf(S.day).m, ids = Object.keys(S.cards).map(Number).filter(pid => P[pid]), unl = G.unlocked(S);
@@ -12165,7 +12176,7 @@ function openSerre(tab) {
       const rows = ids.map(pid => { const p = P[pid], ps = planSlots(pid), ok = ps.n > 0; return { pid, p, ok, ps }; }).sort((a, b) => (b.ok ? 1 : 0) - (a.ok ? 1 : 0) || a.p.name.localeCompare(b.p.name, 'fr'));
       h += '<div class="pots">' + rows.map(({ pid, p, ok, ps }) => '<button type="button" class="pot t-' + p.strate + (ok ? '' : ' wait') + '" data-act="gj-plant" data-pid="' + pid + '"><span class="pa">' + cardArt(p) + '</span><b>' + esc(p.name) + '</b><span class="ps">× ' + (S.cards[pid] || 1) + ' · ' + (ok ? '<em>' + ps.n + ' place' + (ps.n > 1 ? 's' : '') + '</em>' : 'à planter plus tard') + '</span></button>').join('') + '</div>';
     }
-    h += '<div class="acts" style="justify-content:flex-start;margin-top:10px"><button type="button" class="btn sm" data-act="gj-open">Actions du jardinier</button></div>';
+    h += '<div class="acts" style="justify-content:flex-start;margin-top:10px"><button type="button" class="btn sm" data-act="gj-open">' + esc(actLabel()) + '</button></div>';
   } else if (t === 'semis') {
     if (S.nurs) {
       const mx = G.semMax(S), sd = Object.keys(S.seeds || {}).map(Number).filter(pid => P[pid]).sort((a, b) => P[a].name.localeCompare(P[b].name, 'fr')), gd = S.mats.godet || 0;
@@ -12209,6 +12220,13 @@ function openSerre(tab) {
       if (!rows.length) h += '<p class="empty-f">Aucune vivace dans ta forêt pour l’instant : plante-en une, puis reviens quand elle aura grandi.</p>';
       else { rows.sort((a, b) => (b.ck.ok ? 1 : 0) - (a.ck.ok ? 1 : 0)); h += '<div class="cuts">' + rows.map(({ i, p, ck }) => '<div class="cut t-' + p.strate + (ck.ok ? '' : ' wait') + '"><span class="pa">' + cardArt(p) + '</span><b>' + esc(p.name) + '</b>' + (ck.ok ? '<button type="button" class="btn sm primary" data-act="serre-cut" data-i="' + i + '">Bouturer</button>' : '<small>' + esc(ck.msg) + '</small>') + '</div>').join('') + '</div>'; }
     }
+  } else if (S.yali) {
+    /* mode peuples : la nursery est celle des Gardiens du Noyau ; on y voit Mei et les Gardiens qui t’ont été confiés */
+    const M = G.MEI, D = G.TRADS.gardiens, I = G.TRIBE_INTRO && G.TRIBE_INTRO.gardiens;
+    h += '<div class="fy-card" style="margin-top:10px">' + (portraitImg('mei', 96) || '') + '<div class="fy-id"><b>' + esc(M.n) + '</b><span>' + esc(M.t) + '</span><strong>' + esc(D.g) + '</strong></div></div>';
+    if (I && I.lead) h += '<p class="tr-lead">' + esc(I.lead) + '</p>';
+    h += '<p class="note-p">' + esc(M.d) + '</p>' + (M.tip ? '<p class="tr-tip">💡 ' + esc(M.tip) + '</p>' : '');
+    h += habWith('gardiens');
   } else {
     const o = S.outfit || {}, main = wAct(), sel = ui.teamSel || main, T = S.team || {};
     const nm = k => wName(k), role = k => k === 'guil' ? (k === main ? 'Compagnon au jardin' : 'Compagnon du jardin') : (k === 'f' ? 'Jardinière' : 'Jardinier') + (k === main ? ' · au jardin' : '');
@@ -12375,7 +12393,7 @@ function openGardener() {
   const sow = Object.keys(S.cards).map(Number).filter(pid => P[pid] && G.plantSeason(S, P[pid], m) && G.unlocked(S).has(P[pid].strate)).slice(0, 8);
   const tr = []; for (let k = 0; k < G.TREE_N; k++) if (G.treeReady(S, k)) tr.push(k);
   const formed = S.trees.filter(t => t.formed).length, wood = S.wood || 0, days = Math.floor(wood / .5), busy = window.__gBusy && window.__gBusy();
-  let h = isY() ? '<div class="gj">' + ficheY() + '<details class="fy-more"><summary>Actions du jardinier</summary>' : '<div class="gj"><div class="sk-head">' + (portraitImg('gardener', 72) || gardenerPortrait()) + '<div class="sk-id"><b>Ton jardinier</b><span>' + GJ_SEASON[se][0] + ' · niveau ' + X.lvl + '</span></div></div>';
+  let h = isY() ? '<div class="gj">' + ficheY() + '<details class="fy-more"><summary>' + esc(actLabel()) + '</summary>' : '<div class="gj"><div class="sk-head">' + (portraitImg('gardener', 72) || gardenerPortrait()) + '<div class="sk-id"><b>Ton jardinier</b><span>' + GJ_SEASON[se][0] + ' · niveau ' + X.lvl + '</span></div></div>';
   if (!isY()) h += '<p class="note-p">' + GJ_SEASON[se][1] + '</p>';
   h += '<p class="note-p gj-state">' + (busy ? (isY() ? 'Au travail : la tâche en cours se termine avant la suivante.' : 'Il est à l’ouvrage. Il finit sa tâche avant de passer à la suivante.') : (isY() ? 'Touche une action : ton personnage y va, la fait et revient.' : 'Il attend tes ordres : touche une action, il y va, la fait et revient.')) + '</p>';
   h += '<h3 class="gj-h"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;fill:none;stroke:#1f1a0e;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M14 3l7 7-3 1-5-5zM13 7l4 4-6 6-3-1-1-3zM5 21l4-4"/></svg>Aménager</h3>';
@@ -12384,7 +12402,7 @@ function openGardener() {
   if (sow.length) h += sow.map(pid => { const ps = planSlots(pid); return '<button type="button" class="gj-row" data-act="gj-plant" data-pid="' + pid + '"><b>Planter : ' + P[pid].name + '</b><span>' + (ps.n ? ps.n + ' emplacement' + (ps.n > 1 ? 's' : '') + ' possible' + (ps.n > 1 ? 's' : '') + ' · ×' + S.cards[pid] : ps.why) + '</span></button>'; }).join('');
   else h += '<p class="note-p">Aucune carte de saison à planter. Ouvre un booster (missions de Guildéon) pour trouver des graines et des plants.</p>';
   const GK = /^(water|harv|mulch|heal|prune|trogne|mow|lawn|fleurs|honey|scare|cook|act-(sauvages|champignons|bois|glanage|feeder|bouquet))$/, GL = MC.list.filter(x => GK.test(x.key)), okL = GL.filter(x => x.ok), koL = GL.filter(x => !x.ok);
-  h += '<h3 class="gj-h">Actions du jardinier : ' + okL.length + ' possible' + (okL.length > 1 ? 's' : '') + '</h3>';
+  h += '<h3 class="gj-h">' + esc(actLabel()) + ' : ' + okL.length + ' possible' + (okL.length > 1 ? 's' : '') + '</h3>';
   h += gjRunBox(busy);
   h += okL.length ? okL.map(x => allT.filter(t => x.ids.includes(t.id)).map(t => { const pd = pendTrip(t.id), qi = busy && gEtas().find(e => e.id === t.id), cur = !!(qi && qi.cur) || (busy && GJ.cur && GJ.cur.id === t.id && !qi && !pd); if (qi && !cur) return '<div class="gj-row gj-pend"><i class="gj-cat">' + x.cat + ' · dans la file</i>' + gjHg() + '<b>' + t.label + '</b><span class="gj-clock">⏱ prêt dans <b data-gjeta="' + t.id + '">' + Math.ceil(qi.eta) + '</b> s</span></div>'; return (cur ? '<div class="gj-row gj-pend gj-cur">' : '<button type="button" class="gj-row' + (pd ? ' gj-pend' : '') + '" data-act="gj-task" data-id="' + t.id + '">') + '<i class="gj-cat">' + x.cat + (pd ? ' · en route' : '') + '</i>' + (cur ? gjHg() : '') + '<b>' + t.label + '</b><span>' + t.sub + '</span><span class="gj-rew">Résultat : ' + taskRew(t.id) + '</span>' + (cur ? gjClock() : '') + (cur ? '</div>' : '</button>'); }).join('')).join('') : '<p class="note-p">Tout est en ordre : le jardinier se repose.</p>';
   if (koL.length) h += '<h3 class="gj-h">Pas pour le moment</h3>' + koL.map(x => '<div class="gj-row gj-off"><i class="gj-cat">' + x.cat + '</i><b>' + x.label + (x.done ? ' · fait aujourd’hui' : '') + '</b><span>' + x.cond + '</span></div>').join('');
@@ -12430,7 +12448,7 @@ function openSkills() {
     h += c + '</div>';
   });
   h += '</div>';
-  modal('Mon jardinier', h, true);
+  modal(!isY() ? 'Mon jardinier' : yFirst() ? 'Compétences de ' + yFirst() : 'Mes compétences', h, true);
 }
 
 function openStock() { const e = EXTRA(); modal('Matériel', '<p class="note-p">Touche un objet pour le poser dans le jardin.</p><div class="items" style="display:flex;flex-wrap:wrap;gap:8px">' + e.h + '</div>'); }

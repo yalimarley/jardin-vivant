@@ -1138,10 +1138,11 @@ function portrait(who) {
   if (who === 'yuna') return portraitYuna();
   if (who === 'mei') return portraitMei();
   if (HAB3D[who]) return portraitHab(who);
+  if (who === 'gardener' && gY.st === 2 && gY.g && gY.k && gY.k !== 'yali' && A.S() && A.S().yali) { const ic = gY.g.userData.icon, iv = ic && ic.visible; if (ic) ic.visible = false; const u = portraitOf(gY); if (ic) ic.visible = iv; return u; }
   const W = 220, H = 250, sc = new T.Scene(); sc.add(new T.HemisphereLight(0xffffff, 0xb8c4a8, .8)); const dl = new T.DirectionalLight(0xffffff, .6); dl.position.set(1.5, 2.2, 3); sc.add(dl);
   let m, y0 = null; if (who === 'gardener' && gY.g && gY.st === 2 && A.S() && A.S().yali) { m = gY.g; y0 = { par: m.parent, p: m.position.clone(), r: m.rotation.y, v: m.visible, s: m.scale.clone() }; m.position.set(0, 0, 0); m.visible = true; y0.ic = m.userData.icon; y0.icv = y0.ic && y0.ic.visible; if (y0.ic) y0.ic.visible = false; m.updateMatrixWorld(true); }
   else if (who === 'gardener' && RIGS.ete) { m = humanR(outfitName(A.S().outfit), 'ete'); rigTick(m, 0, 0, 0); } else if (who === 'gardener') { m = humanG(outfitName(A.S().outfit)); const u = m.userData; u.armL.rotation.z = u.rzL || 0; u.armR.rotation.z = u.rzR || 0; } else { m = human(who === 'camille' ? 0 : 1); if (m.userData.rig) rigTick(m, 0, 0, 0); }
-  m.rotation.y = .3; sc.add(m); if (y0) m.updateMatrixWorld(true); const bx = new T.Box3().setFromObject(m), top = y0 ? 1.3 : bx.max.y, cam2 = new T.PerspectiveCamera(30, W / H, .1, 20);
+  m.rotation.y = .3; sc.add(m); if (y0) { m.updateMatrixWorld(true); m.traverse(q => { if (q.isSkinnedMesh && q.skeleton) q.skeleton.update(); }); } const bx = new T.Box3().setFromObject(m), top = y0 ? 1.3 : bx.max.y, cam2 = new T.PerspectiveCamera(30, W / H, .1, 20);
   const gz = who === 'gardener' ? (y0 ? [.5, 2.1] : [.66, 2.7]) : [.52, 2.1]; cam2.position.set(0, top - gz[0], gz[1]); cam2.lookAt(0, top - gz[0] - .02, 0);
   const rt = new T.WebGLRenderTarget(W * 2, H * 2); rt.texture.encoding = R.outputEncoding;
   const pr = R.getRenderTarget(), pc = R.getClearColor(new T.Color()), pa = R.getClearAlpha(), ps = R.shadowMap.enabled;
@@ -1154,7 +1155,7 @@ function portrait(who) {
 }
 function portraitIndira() {
   if (!gI.g || gI.st !== 2) return ''; const W = 220, H = 250, sc = new T.Scene(); sc.add(new T.HemisphereLight(0xffffff, 0xb8c4a8, .85)); const dl = new T.DirectionalLight(0xffffff, .6); dl.position.set(1.5, 2.2, 3); sc.add(dl);
-  const m = gI.g, o = { par: m.parent, p: m.position.clone(), r: m.rotation.y, v: m.visible }; m.position.set(0, 0, 0); m.rotation.y = .2; m.visible = true; sc.add(m); m.updateMatrixWorld(true);
+  const m = gI.g, o = { par: m.parent, p: m.position.clone(), r: m.rotation.y, v: m.visible }; m.position.set(0, 0, 0); m.rotation.y = .2; m.visible = true; sc.add(m); m.updateMatrixWorld(true); m.traverse(q => { if (q.isSkinnedMesh && q.skeleton) q.skeleton.update(); });
   const cam2 = new T.PerspectiveCamera(30, W / H, .1, 20); cam2.position.set(0, .82, 2.5); cam2.lookAt(0, .78, 0);
   const rt = new T.WebGLRenderTarget(W * 2, H * 2); rt.texture.encoding = R.outputEncoding; const pr = R.getRenderTarget(), pc = R.getClearColor(new T.Color()), pa = R.getClearAlpha(), ps = R.shadowMap.enabled;
   R.shadowMap.enabled = false; R.setRenderTarget(rt); R.setClearColor(0xe6efdc, 1); R.clear(); R.render(sc, cam2);
@@ -1166,7 +1167,7 @@ function portraitIndira() {
 }
 function portraitZuri() {
   if (!gZ.g || gZ.st !== 2) return ''; const W = 220, H = 250, sc = new T.Scene(); sc.add(new T.HemisphereLight(0xffffff, 0xb8c4a8, .85)); const dl = new T.DirectionalLight(0xffffff, .6); dl.position.set(1.5, 2.2, 3); sc.add(dl);
-  const m = gZ.g, o = { par: m.parent, p: m.position.clone(), r: m.rotation.y, v: m.visible }; m.position.set(0, 0, 0); m.rotation.y = .2; m.visible = true; sc.add(m); m.updateMatrixWorld(true);
+  const m = gZ.g, o = { par: m.parent, p: m.position.clone(), r: m.rotation.y, v: m.visible }; m.position.set(0, 0, 0); m.rotation.y = .2; m.visible = true; sc.add(m); m.updateMatrixWorld(true); m.traverse(q => { if (q.isSkinnedMesh && q.skeleton) q.skeleton.update(); });
   const cam2 = new T.PerspectiveCamera(30, W / H, .1, 20); cam2.position.set(0, .82, 2.5); cam2.lookAt(0, .78, 0);
   const rt = new T.WebGLRenderTarget(W * 2, H * 2); rt.texture.encoding = R.outputEncoding; const pr = R.getRenderTarget(), pc = R.getClearColor(new T.Color()), pa = R.getClearAlpha(), ps = R.shadowMap.enabled;
   R.shadowMap.enabled = false; R.setRenderTarget(rt); R.setClearColor(0xe6efdc, 1); R.clear(); R.render(sc, cam2);
@@ -1178,7 +1179,7 @@ function portraitZuri() {
 }
 function portraitYuna() {
   if (!gYu.g || gYu.st !== 2) return ''; const W = 220, H = 250, sc = new T.Scene(); sc.add(new T.HemisphereLight(0xffffff, 0xb8c4a8, .85)); const dl = new T.DirectionalLight(0xffffff, .6); dl.position.set(1.5, 2.2, 3); sc.add(dl);
-  const m = gYu.g, o = { par: m.parent, p: m.position.clone(), r: m.rotation.y, v: m.visible }; m.position.set(0, 0, 0); m.rotation.y = .2; m.visible = true; sc.add(m); m.updateMatrixWorld(true);
+  const m = gYu.g, o = { par: m.parent, p: m.position.clone(), r: m.rotation.y, v: m.visible }; m.position.set(0, 0, 0); m.rotation.y = .2; m.visible = true; sc.add(m); m.updateMatrixWorld(true); m.traverse(q => { if (q.isSkinnedMesh && q.skeleton) q.skeleton.update(); });
   const cam2 = new T.PerspectiveCamera(30, W / H, .1, 20); cam2.position.set(0, .82, 2.5); cam2.lookAt(0, .78, 0);
   const rt = new T.WebGLRenderTarget(W * 2, H * 2); rt.texture.encoding = R.outputEncoding; const pr = R.getRenderTarget(), pc = R.getClearColor(new T.Color()), pa = R.getClearAlpha(), ps = R.shadowMap.enabled;
   R.shadowMap.enabled = false; R.setRenderTarget(rt); R.setClearColor(0xe6efdc, 1); R.clear(); R.render(sc, cam2);
@@ -1192,7 +1193,7 @@ function portraitHab(k) { const o = habLoad(k); return o && o.st === 2 ? portrai
 function portraitMei() { return portraitOf(gM); }
 function portraitOf(gM) {
   if (!gM.g || gM.st !== 2) return ''; const W = 220, H = 250, sc = new T.Scene(); sc.add(new T.HemisphereLight(0xffffff, 0xb8c4a8, .85)); const dl = new T.DirectionalLight(0xffffff, .6); dl.position.set(1.5, 2.2, 3); sc.add(dl);
-  const m = gM.g, o = { par: m.parent, p: m.position.clone(), r: m.rotation.y, v: m.visible }; m.position.set(0, 0, 0); m.rotation.y = .2; m.visible = true; sc.add(m); m.updateMatrixWorld(true);
+  const m = gM.g, o = { par: m.parent, p: m.position.clone(), r: m.rotation.y, v: m.visible }; m.position.set(0, 0, 0); m.rotation.y = .2; m.visible = true; sc.add(m); m.updateMatrixWorld(true); m.traverse(q => { if (q.isSkinnedMesh && q.skeleton) q.skeleton.update(); });
   const cam2 = new T.PerspectiveCamera(30, W / H, .1, 20); cam2.position.set(0, .82, 2.5); cam2.lookAt(0, .78, 0);
   const rt = new T.WebGLRenderTarget(W * 2, H * 2); rt.texture.encoding = R.outputEncoding; const pr = R.getRenderTarget(), pc = R.getClearColor(new T.Color()), pa = R.getClearAlpha(), ps = R.shadowMap.enabled;
   R.shadowMap.enabled = false; R.setRenderTarget(rt); R.setClearColor(0xe6efdc, 1); R.clear(); R.render(sc, cam2);

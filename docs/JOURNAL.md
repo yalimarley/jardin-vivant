@@ -8,7 +8,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 - Choisir son peuple, c'est choisir son héros (choix de Yali) : Gardiens → Yali, Semeurs → Ren, Mycéliens → Amaru, Veilleurs → Elias. `HEROES`, `heroOf(s)`, champ `s.hero` (anciennes parties : Yali par défaut). Plus de saisie de prénom.
 - Écran de choix : « Choisis ton peuple et ton héros », portrait 3D, nom et rôle du héros sur chaque carte.
-- Monde 3D : seul le héros choisi se déplace ; les trois autres restent près de leur habitation (Yali près de Mei quand on ne le joue pas). Le héros d'un autre peuple reprend l'habitant déjà chargé (`heroFromHab`) ; parser une seconde fois le même GLB donnait un personnage géant.
+- Monde 3D : seul le héros choisi se déplace ; les trois autres restent près de leur habitation (Yali près de Mei quand on ne le joue pas). Le héros d'un autre peuple reprend l'habitant déjà chargé (`heroFromHab`) ; parser une seconde fois le même GLB donnait un personnage invisible. Portraits : squelette mis à jour avant le rendu (sinon portrait vide ou mal cadré selon le moment).
 - Textes : « Actions de … », « … est prêt », fiche avec la réplique du héros ; le Conseil ne confie jamais le héros joué comme membre ; les listes d'habitants retirent le héros joué.
 - Vérifié : tests, contrôle téléphone 34 panneaux sans erreur, portraits et marche de Ren, Amaru, Elias et Yali.
 

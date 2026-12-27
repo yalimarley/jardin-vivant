@@ -4,6 +4,12 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 28 décembre 2026 · branche `mes-parties` (non publiée)
+
+- Menu : bouton « Mes parties (3 emplacements) ». Les 3 emplacements (`MAXG`) existaient déjà, sauvegardés sur l'appareil et dans le compte en ligne (dans la même ligne `jv_saves`, aucun changement Supabase), mais aucun bouton n'y menait. « Nouvelle partie » devient « Recommencer cette partie ».
+- En mode peuples : « Partie 1/2/3 », héros, peuple, jour depuis le début, nombre de plantes ; une nouvelle partie passe par l'intro et le choix du héros.
+- Vérifié : partie 1 avec Elias, partie 2 avec Ren, retour à la partie 1 : le bon héros 3D revient. Tests, aucune erreur.
+
 ## 28 décembre 2026 · branche `heros-peuples` (non publiée)
 
 - Choisir son peuple, c'est choisir son héros (choix de Yali) : Gardiens → Yali, Semeurs → Ren, Mycéliens → Amaru, Veilleurs → Elias. `HEROES`, `heroOf(s)`, champ `s.hero` (anciennes parties : Yali par défaut). Plus de saisie de prénom.

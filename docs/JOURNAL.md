@@ -4,6 +4,14 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 28 décembre 2026 · branche `heros-peuples` (non publiée)
+
+- Choisir son peuple, c'est choisir son héros (choix de Yali) : Gardiens → Yali, Semeurs → Ren, Mycéliens → Amaru, Veilleurs → Elias. `HEROES`, `heroOf(s)`, champ `s.hero` (anciennes parties : Yali par défaut). Plus de saisie de prénom.
+- Écran de choix : « Choisis ton peuple et ton héros », portrait 3D, nom et rôle du héros sur chaque carte.
+- Monde 3D : seul le héros choisi se déplace ; les trois autres restent près de leur habitation (Yali près de Mei quand on ne le joue pas). Le héros d'un autre peuple reprend l'habitant déjà chargé (`heroFromHab`) ; parser une seconde fois le même GLB donnait un personnage géant.
+- Textes : « Actions de … », « … est prêt », fiche avec la réplique du héros ; le Conseil ne confie jamais le héros joué comme membre ; les listes d'habitants retirent le héros joué.
+- Vérifié : tests, contrôle téléphone 34 panneaux sans erreur, portraits et marche de Ren, Amaru, Elias et Yali.
+
 ## 27 décembre 2026 (fin) · branche `acte2` (non publiée)
 
 - Début de partie : 3 jours de calme (pas de canicule, gel, orage ni sécheresse). Journée ensoleillée réelle annoncée.

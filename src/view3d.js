@@ -923,6 +923,10 @@ const gY = { st: 0, g: null, orig: null };
 /* GLB embarqués : base64 d'un gzip, décompressé au chargement (garde la page sous la limite de publication) */
 /* modèles low poly : couleurs à plat par facette (pas de texture) ; normales recalculées pour l’éclairage */
 function lpFix(o, mt) { const g = o.geometry; if (!g || !g.attributes.color) return; mt.vertexColors = true; if (!g.attributes.normal) g.computeVertexNormals(); mt.needsUpdate = true; }
+function rawBuf(b64) { const b = atob(b64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
+/* le héros joué : celui du peuple choisi (Yali pour les anciennes parties) */
+const heroK = () => { const S = A.S(); return String((S && S.hero) || 'Yali').toLowerCase(); };
+const heroN = () => { const S = A.S(); return (S && S.gardener && S.gardener.first) || (S && S.hero) || 'Yali'; };
 function glbBuf(b64) { const b = atob(b64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }
 const GLB_I = '/*__INDIRA_GLB__*/';
 const gI = { st: 0, g: null, mix: null, acts: null, cur: null, t: 0 };
@@ -1045,6 +1049,7 @@ function meiTick(dt, t) {
 }
 /* Habitants des peuples (hors guides) : personnages Tripo animés, chacun près du refuge de son peuple. Un fichier src/chars/hab_<clé>.glb par habitant. */
 const HAB3D = {
+  yali: { n: 'Yali', glb: GLB_Y, raw: true, near: () => deco.mei, r: 5.5, roam: 3 },
   ren: { n: 'Ren', glb: '/*__HAB_REN_GLB__*/', near: () => V.atelierXZ(), r: 7, roam: 3.5 },
   amaru: { n: 'Amaru', glb: '/*__HAB_AMARU_GLB__*/', near: () => deco.indira, r: 5.5, roam: 3.5 },
   elias: { n: 'Elias', glb: '/*__HAB_ELIAS_GLB__*/', near: () => deco.yuna, r: 5.5, roam: 3 }
@@ -1053,7 +1058,7 @@ const gH = {};
 function habLoad(k) {
   const H = HAB3D[k], o = gH[k] = gH[k] || { st: 0, g: null, mix: null, acts: null, cur: null, t: Math.random() * 20, wp: null, greet: 0 };
   if (o.st || H.glb.length < 100 || !T.GLTFLoader) return o; o.st = 1;
-  try { glbBuf(H.glb).then(ab => {
+  try { (H.raw ? Promise.resolve(rawBuf(H.glb)) : glbBuf(H.glb)).then(ab => {
     new T.GLTFLoader().parse(ab, '', gl => { const g = new T.Group(), model = gl.scene; model.scale.setScalar(1.3);
       const mt = new T.MeshLambertMaterial({ side: T.DoubleSide }); mt.skinning = true;
       model.traverse(q => { if (q.isSkinnedMesh) { const old = q.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; q.material = mt; lpFix(q, mt); q.frustumCulled = false; q.castShadow = true; } });
@@ -1066,7 +1071,7 @@ function habPlay(o, n) { const a = o.acts && (o.acts[n] || o.acts.idle); if (!a 
 function habTick(dt) {
   const S = A.S();
   for (const k in HAB3D) {
-    const home = deco['h_' + k], o0 = gH[k]; if (!S || !S.yali || !home) { if (o0 && o0.g) o0.g.visible = false; continue; }
+    const o0 = gH[k]; if (o0 && o0.hero) continue; const home = deco['h_' + k]; if (!S || !S.yali || !home) { if (o0 && o0.g) o0.g.visible = false; continue; }
     const o = habLoad(k); if (!o.g) continue; const g = o.g; g.visible = true; if (!o.p) o.p = [home[0], home[1]];
     const gp = gardener ? gardener.position : null, near = gp && Math.hypot(gp.x - o.p[0], gp.z - o.p[1]) < 2.2;
     if (o.greet > 0 || near) { o.greet = Math.max(0, o.greet - dt); o.wp = null; if (gp) g.rotation.y = Math.atan2(gp.x - o.p[0], gp.z - o.p[1]); habPlay(o, o.greet > 0 ? 'wave_goodbye_02' : 'idle'); }
@@ -1086,11 +1091,18 @@ function humanY(gltf) {
   g.add(model);
   const mixer = new T.AnimationMixer(model), acts = {};
   gltf.animations.forEach(c => { /* en place : on retire le déplacement horizontal du bassin */
-    c.tracks.forEach(tr => { if (/Hips\.position$/.test(tr.name)) { const v = tr.values; for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; } } });
+    c.tracks.forEach(tr => { if (/(Hips|Hip)\.position$/.test(tr.name)) { const v = tr.values; for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; } } });
     acts[c.name] = mixer.clipAction(c); });
   const dummy = () => new T.Group(), can = dummy(), bask = dummy(), torch = dummy(); can.visible = bask.visible = torch.visible = false; g.add(can, bask, torch);
   g.userData = { rig: true, y: true, mixer, acts, cur: null, body: dummy(), head: dummy(), legL: dummy(), legR: dummy(), armL: dummy(), armR: dummy(), heading: 0, lx: Math.random() * 6, lz: 0, rzL: 0, rzR: 0, can, bask, torch, model: 'gardien', setModel() { }, ty: 0 };
   yPlay(g.userData, 'idle', 0); return g;
+}
+/* héros d'un autre peuple : on reprend l'habitant déjà chargé (même squelette et mêmes animations que Yali) */
+function heroFromHab(o) {
+  const g = o.g, dummy = () => new T.Group(), can = dummy(), bask = dummy(), torch = dummy(); can.visible = bask.visible = torch.visible = false; g.add(can, bask, torch);
+  if (o.cur && o.acts[o.cur]) o.acts[o.cur].stop();
+  g.userData = { rig: true, y: true, mixer: o.mix, acts: o.acts, cur: null, body: dummy(), head: dummy(), legL: dummy(), legR: dummy(), armL: dummy(), armR: dummy(), heading: 0, lx: Math.random() * 6, lz: 0, rzL: 0, rzR: 0, can, bask, torch, model: 'gardien', setModel() { }, ty: 0 };
+  o.hero = true; g.visible = false; yPlay(g.userData, 'idle', 0); return g;
 }
 function yPlay(u, name, fade) {
   const a = u.acts[name]; if (!a || u.cur === name) return; const prev = u.cur && u.acts[u.cur];
@@ -1104,7 +1116,10 @@ function yTick(g, dt, sp) {
 }
 function yaliSwap(S) { /* parties « Yali » : le Gardien remplace l'ancien jardinier dès que le personnage est chargé */
   if (!S) return; const isY = !!(S.yali && S.chosen && GLB_Y.length > 100 && T.GLTFLoader);
-  if (isY && gY.st === 0) { gY.st = 1; try { const b = atob(GLB_Y), ab = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) ab[i] = b.charCodeAt(i); new T.GLTFLoader().parse(ab.buffer, '', gl => { gY.g = humanY(gl); gChars.add(gY.g); gY.g.visible = false; gY.st = 2; }, () => { gY.st = 3; }); } catch (e) { gY.st = 3; } }
+  const hk = heroK(), HH = HAB3D[hk] || HAB3D.yali;
+  if (isY && gY.k && gY.k !== hk && gY.st !== 1) { if (gY.g && gardener === gY.g && gY.orig) { gW.m = gY.orig; swapTo(gY.orig); } if (gY.g) gChars.remove(gY.g); if (gY.k !== 'yali') delete gH[gY.k]; gY.g = null; gY.st = 0; }
+  if (isY && gY.st === 0 && hk === 'yali') { gY.st = 1; gY.k = hk; try { const b = atob(GLB_Y), ab = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) ab[i] = b.charCodeAt(i); new T.GLTFLoader().parse(ab.buffer, '', gl => { gY.g = humanY(gl); gChars.add(gY.g); gY.g.visible = false; gY.st = 2; }, () => { gY.st = 3; }); } catch (e) { gY.st = 3; } }
+  else if (isY && gY.st <= 1 && HAB3D[hk]) { gY.st = 1; gY.k = hk; const o = habLoad(hk); if (o.st === 3) gY.st = 3; else if (o.st === 2 && o.g) { gY.g = heroFromHab(o); gY.st = 2; } }
   if (isY && gY.st === 2 && gardener !== gY.g) { gY.orig = gW.m !== gY.g ? gW.m : gY.orig; swapTo(gY.g); gW.m = gY.g; }
   else if (!isY && gY.g && gardener === gY.g && gY.orig) { gW.m = gY.orig; swapTo(gY.orig); }
 }
@@ -2057,7 +2072,7 @@ function tap(cx, cy) {
   if (gardener && gardener.visible && A.openGardener && (!A.ui().tool || A.ui().tool === 'select') && !A.ui().mode) {
     const gp = gardener.position, sp = V.screenXZ(gp.x, gp.z), dd = Math.hypot(cx - sp[0], cy - (sp[1] - 26));
     if (dd < 34 || ray.intersectObject(gardener, true).length) {
-      if (A.S().yali && !V.inForest) { if (!heroSel) { heroSelect(true); A.toast && A.toast('Yali est prêt : touche un endroit ou un objet, il y va et s’en occupe. Touche Yali encore pour voir sa fiche.'); return; } heroSelect(false); }
+      if (A.S().yali && !V.inForest) { if (!heroSel) { heroSelect(true); A.toast && A.toast(heroN() + ' est prêt : touche un endroit ou un objet, il y va et s’en occupe. Touche ' + heroN() + ' encore pour voir sa fiche.'); return; } heroSelect(false); }
       A.openGardener(); return; }
   }
   const hit = ray.intersectObjects(pickRoots, true)[0]; if (!hit) return;
@@ -2573,7 +2588,7 @@ function syncDecor(S, sk) {
     if (S.yali) { const ax = V.atelierXZ(); const zp = vguide(ax, 6.5); deco.zuri = zp; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Zuri'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, zp[0], zp[1], 0, { t: 'deco', k: 'zuri' }); } else deco.zuri = null;
     if (S.yali) { const yp = vguide(vp, 7.5); deco.yuna = yp; deco.yunaH = 0; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Yuna'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, yp[0], yp[1], 0, { t: 'deco', k: 'yuna' }); } else deco.yuna = null;
     if (S.yali && deco.serre) { const sv = deco.serre; const mp = vguide(sv, 6); deco.mei = mp; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Mei'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, mp[0], mp[1], 0, { t: 'deco', k: 'mei' }); } else deco.mei = null;
-    for (const k in HAB3D) { const H = HAB3D[k], c = S.yali && H.near && H.near(); deco['h_' + k] = null; if (!c) continue; const taken = [deco.zuri, deco.mei, deco.indira, deco.yuna, gardener && [gardener.position.x, gardener.position.z]].concat(Object.keys(HAB3D).map(q => deco['h_' + q])).filter(Boolean); let hp = [c[0] + H.r, c[1]], hb = 1e9;
+    for (const k in HAB3D) { const H = HAB3D[k], c = S.yali && k !== heroK() && H.near && H.near(); deco['h_' + k] = null; if (!c) continue; const taken = [deco.zuri, deco.mei, deco.indira, deco.yuna, gardener && [gardener.position.x, gardener.position.z]].concat(Object.keys(HAB3D).map(q => deco['h_' + q])).filter(Boolean); let hp = [c[0] + H.r, c[1]], hb = 1e9;
       for (let a = 0; a < 24; a++) { const x = c[0] + Math.cos(a * .2618) * H.r, z = c[1] + Math.sin(a * .2618) * H.r, hs = [hAt(x, z), hAt(x + 1.3, z), hAt(x - 1.3, z), hAt(x, z + 1.3), hAt(x, z - 1.3)], v = Math.max(...hs) - Math.min(...hs) + taken.reduce((q, t0) => q + Math.max(0, 6 - Math.hypot(x - t0[0], z - t0[1])), 0) + [[hq[0], hq[1]], vp, V.atelierXZ(), deco.serre || vp, vpos('savoir'), vpos('table')].reduce((q, b0) => q + 3 * Math.max(0, 8 - Math.hypot(x - b0[0], z - b0[1])), 0); if (v < hb && Math.abs(x) < HW + 16 && Math.abs(z) < HH + 16) { hb = v; hp = [x, z]; } }
       deco['h_' + k] = hp; const o = gH[k] = gH[k] || { st: 0, g: null, mix: null, acts: null, cur: null, t: 0, wp: null, greet: 0 }; o.p = [hp[0], hp[1]]; o.wp = null;
       const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); add(hg, hp[0], hp[1], 0, { t: 'deco', k: 'hab', h: k }); o.hit = hg;
@@ -3025,7 +3040,7 @@ V.goVillage = to => {
   if (to === undefined ? V.atVillage() : !to) { const b = camBack || [0, 0, 30]; camGo = [b[0], b[1], b[2]]; camBack = null; return false; }
   camBack = [cam.tx, cam.tz, cam.dist]; const c = villageC(); camGo = [c[0], c[1], 40]; return true;
 };
-let selHinted = false; function selHint() { if (selHinted || !A.S().yali || V.inForest || (A.ui().tool && A.ui().tool !== 'select') || A.ui().mode) return; selHinted = true; A.toast && A.toast('Pour envoyer Yali quelque part, touche d’abord Yali, puis l’endroit ou l’objet.'); }
+let selHinted = false; function selHint() { if (selHinted || !A.S().yali || V.inForest || (A.ui().tool && A.ui().tool !== 'select') || A.ui().mode) return; selHinted = true; A.toast && A.toast('Pour envoyer ' + heroN() + ' quelque part, touche d’abord ' + heroN() + ', puis l’endroit ou l’objet.'); }
 V.heroSelect = heroSelect; V.heroSel = () => heroSel; V.decoXZ = k => deco[k] || null; V._tap = (cx, cy) => tap(cx, cy);
 /* feuilles mortes : le Relieur marche jusqu'au grand arbre, ramasse une brassée (geste de cueillette), puis le jeu la compte */
 function leafGo(i) {

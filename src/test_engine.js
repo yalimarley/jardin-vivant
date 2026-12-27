@@ -338,7 +338,7 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
 }
 
 { // Lot 1 : nouveau départ de Yali
-  const y = NG0(); ok(y.yali === true && y.gardener.first === '' && !y.chosen, 'départ : aucun héros imposé, choix en attente'); ok(G.chooseCommunity(y, 'Léa', 'gardiens').ok && y.gardener.first === 'Léa' && y.chosen, 'choix : prénom et communauté enregistrés');
+  const y = NG0(); ok(y.yali === true && y.gardener.first === '' && !y.chosen, 'départ : aucun héros imposé, choix en attente'); ok(G.chooseCommunity(y, 'Léa', 'gardiens').ok && y.gardener.first === 'Yali' && y.hero === 'Yali' && y.chosen, 'choix : les Gardiens jouent Yali');
   ok(y.family.length === 4 && y.family.every(f => f.role === 'Peuple'), 'départ : quatre peuples à la place de la famille');
   ok(G.famNeed(y) === 4000 && G.famCount(y) === 2, 'besoins des communautés = 4000 kcal (équilibre inchangé)');
   ok(y.trad.gardiens === 1 && y.trad.semeurs === 0 && y.trad.myceliens === 0 && y.trad.veilleurs === 0, 'le joueur commence avec la tradition choisie seulement');
@@ -396,8 +396,8 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
   const rh = G.sowSeed(y, herb.id); ok(rh.ok, 'herbacée : se sème directement'); const ch = G.semsOf(y)[G.semsOf(y).length - 1]; ok(ch.rt - Date.now() <= 60000 * 2.1 && ch.rt - Date.now() > 60000 * 1, 'levée d’une herbacée : environ 2 minutes');
 }
 { // Choix de communauté
-  for (const k of G.TRAD_KEYS) { const s = NG0(), g0 = JSON.stringify([s.mats.compost, s.mats.paillage, s.mats.godet, s.feves]); const r = G.chooseCommunity(s, '  Ama<b>  ', k); ok(r.ok && s.trad[k] === 1 && s.met[k] === 1 && G.TRAD_KEYS.filter(x => x !== k).every(x => !s.trad[x]), 'choix ' + k + ' : seule cette tradition est connue'); ok(JSON.stringify([s.mats.compost, s.mats.paillage, s.mats.godet, s.mats.nichoir]) !== JSON.stringify([JSON.parse(g0)[0], JSON.parse(g0)[1], JSON.parse(g0)[2], undefined]), 'choix ' + k + ' : cadeau de départ reçu'); ok(s.gardener.first === 'Amab', 'choix ' + k + ' : prénom nettoyé'); }
-  const s2 = NG0(); G.chooseCommunity(s2, '', 'semeurs'); ok(s2.gardener.first === 'Yali', 'choix : prénom par défaut (Yali)'); ok(!G.chooseCommunity(s2, 'X', 'veilleurs').ok && s2.trad.veilleurs === 0, 'choix : on ne choisit qu’une fois');
+  for (const k of G.TRAD_KEYS) { const s = NG0(), g0 = JSON.stringify([s.mats.compost, s.mats.paillage, s.mats.godet, s.feves]); const r = G.chooseCommunity(s, '  Ama<b>  ', k); ok(r.ok && s.trad[k] === 1 && s.met[k] === 1 && G.TRAD_KEYS.filter(x => x !== k).every(x => !s.trad[x]), 'choix ' + k + ' : seule cette tradition est connue'); ok(JSON.stringify([s.mats.compost, s.mats.paillage, s.mats.godet, s.mats.nichoir]) !== JSON.stringify([JSON.parse(g0)[0], JSON.parse(g0)[1], JSON.parse(g0)[2], undefined]), 'choix ' + k + ' : cadeau de départ reçu'); ok(s.gardener.first === G.HEROES[k] && s.hero === G.HEROES[k], 'choix ' + k + ' : le héros du peuple'); }
+  const s2 = NG0(); G.chooseCommunity(s2, '', 'semeurs'); ok(s2.gardener.first === 'Ren' && s2.hero === 'Ren', 'choix : les Semeurs jouent Ren'); ok(!G.chooseCommunity(s2, 'X', 'veilleurs').ok && s2.trad.veilleurs === 0, 'choix : on ne choisit qu’une fois');
 }
 { // Succession écologique, source, quêtes de Yali
   const s = NG0(); G.chooseCommunity(s, 'Ama', 'gardiens');

@@ -6567,6 +6567,31 @@ function rebuildLife(L) {
   const pts = new T.Points(pg, new T.PointsMaterial({ color: 0xfff3a8, size: .16, transparent: true, opacity: .85, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
   g.add(tf, fl, pts); scene.add(g); LIFE.g = g; LIFE.motes = pts; LIFE.base = mb.slice(0, m * 2);
 }
+/* ---------- corridor écologique : une bande verte lumineuse suit les haies qui relient les guildes, puis file vers la porte de la forêt de Mabu ---------- */
+const CORR = { key: '', m: null, gate: null };
+function ribbonGeo(lines, w) {
+  const pos = [], idx = [];
+  for (const L of lines) {
+    if (L.length < 2) continue; const pts = [];
+    for (let i = 0; i < L.length - 1; i++) { const a = L[i], b = L[i + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .5)); for (let k = 0; k < n; k++) pts.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
+    pts.push(L[L.length - 1]); const base = pos.length / 3;
+    pts.forEach((p, i) => { const q = pts[Math.min(i + 1, pts.length - 1)], o = pts[Math.max(i - 1, 0)], dx = q[0] - o[0], dz = q[1] - o[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l * w / 2, nz = dx / l * w / 2;
+      pos.push(p[0] + nx, hAt(p[0] + nx, p[1] + nz) + .13, p[1] + nz, p[0] - nx, hAt(p[0] - nx, p[1] - nz) + .13, p[1] - nz); if (i) { const k = base + i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g;
+}
+function corrMesh(lines, w, op) { const m = new T.Mesh(ribbonGeo(lines, w), new T.MeshBasicMaterial({ color: 0x3fcf4f, transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide, fog: false })); m.renderOrder = 3; return m; }
+function corrDrop() { [CORR.m, CORR.gate].forEach(o => { if (o) { scene.remove(o); o.geometry.dispose(); o.material.dispose(); } }); CORR.m = CORR.gate = null; }
+function syncCorr(S, on) {
+  const net = on && A.G.corridorNet ? A.G.corridorNet(S) : null, N = net ? net.nodes : [], key = net && net.h ? JSON.stringify([N.filter(n => n.on).map(n => [n.id, n.x.toFixed(1), n.z.toFixed(1)]), net.edges]) : '';
+  if (key === CORR.key) return; CORR.key = key; corrDrop(); if (!key) return;
+  const lines = [], end = (n, o) => { let bd = 1e9, bp = null; for (const a of n.d) for (const b of o.d) { const g = Math.hypot(a[0] - b[0], a[1] - b[1]) - a[2] - b[2]; if (g < bd) { bd = g; bp = [a, b]; } } return bp; }, edgePt = (n, a, b) => { if (n.k === 'h') return [a[0], a[1]]; const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [a[0] + dx / l * a[2], a[1] + dz / l * a[2]]; };
+  N.forEach(n => { if (n.on && n.k === 'h') lines.push(n.d.map(q => [q[0], q[1]])); });
+  net.edges.forEach(([i, j]) => { const A1 = N[i], B1 = N[j], bp = end(A1, B1); if (bp) lines.push([edgePt(A1, bp[0], bp[1]), edgePt(B1, bp[1], bp[0])]); });
+  CORR.m = corrMesh(lines, .6, .75); scene.add(CORR.m);
+  const gt = FGATE(); let bd = 1e9, st = null; N.forEach(n => { if (n.on) n.d.forEach(q => { const d = Math.hypot(q[0] - gt[0], q[1] - gt[1]); if (d < bd) { bd = d; st = q; } }); });
+  if (st) { CORR.gate = corrMesh([[[st[0], st[1]], [gt[0], gt[1]]]], .45, .4); scene.add(CORR.gate); }
+}
 function syncHalos(S) {
   const on = !!(S && S.yali && A.G.lifeHalos), L = on ? A.G.lifeHalos(S) : [], seen = new Set();
   L.forEach(h => { seen.add(h.id); let o = HALO.m.get(h.id); if (!o) { o = { m: haloMesh(), r: 0 }; HALO.m.set(h.id, o); } o.x = h.x; o.z = h.z; o.tr = h.r; });
@@ -6575,6 +6600,7 @@ function syncHalos(S) {
   if (key !== HALO.key) { HALO.key = key; HALO.paint = L.map(h => [h.x, h.z, h.r]); HALO.prog = on ? A.G.mabuProgress(S) : 0; if (typeof tg !== 'undefined' && tg) paintTerrain(); rebuildLife(HALO.paint); }
   HALO.prog = on ? A.G.mabuProgress(S) : 0;
   if (on && !HALO.mabu) HALO.mabu = buildMabu(); if (HALO.mabu) HALO.mabu.g.visible = on;
+  syncCorr(S, on);
 }
 function haloTick(dt, t) {
   HALO.m.forEach((o, id) => {
@@ -6583,6 +6609,7 @@ function haloTick(dt, t) {
     o.m.visible = o.r > .05; o.m.scale.set(o.r, o.r, 1); o.m.position.set(o.x, hAt(o.x, o.z) + .08, o.z); o.m.material.opacity = .82 + Math.sin(t * 1.3 + id) * .1;
   });
   if (LIFE.motes) { const a = LIFE.motes.geometry.attributes.position, b = LIFE.base; for (let k = 0; k < a.count; k++) { a.array[k * 3 + 1] = b[k * 2] + .3 + (Math.sin(t * .7 + b[k * 2 + 1]) * .5 + .5) * 1.6; a.array[k * 3] += Math.sin(t * .5 + b[k * 2 + 1] * 3) * dt * .12; } a.needsUpdate = true; }
+  if (CORR.m) CORR.m.material.opacity = .68 + Math.sin(t * 1.6) * .12; if (CORR.gate) CORR.gate.material.opacity = .3 + .5 * HALO.prog + Math.sin(t * 1.6 + 1) * .08;
   if (HALO.mabu && HALO.mabu.g.visible) { const k = .14 + .14 * HALO.prog + Math.sin(t * .8) * .02; HALO.mabu.dome.material.opacity = k; HALO.mabu.rim.material.opacity = k * .5; }
 }
 
@@ -9660,8 +9687,11 @@ function make(P) {
     }
     return out;
   }
-  /* part du chemin vers la forêt de Mabu : somme des tailles de guildes complètes (petite 1, moyenne 2, grande 3) pondérée par leur santé */
-  function mabuProgress(s) { let w = 0; for (const h of lifeHalos(s)) w += (HALO_W[h.n] || 1) * h.v; return Math.min(1, w / MABU_CIBLE); }
+  /* ancienne règle (avant les haies) : toutes les guildes complètes comptaient ; gardée une fois pour conserver les pas déjà gagnés */
+  function mabuOld(s) { let w = 0; for (const h of lifeHalos(s)) w += (HALO_W[h.n] || 1) * h.v; return Math.min(1, w / MABU_CIBLE); }
+  /* part du chemin vers la forêt de Mabu : le plus grand réseau de guildes complètes reliées par des haies vivantes
+     (petite guilde 1 pas, moyenne 2, grande 3, chaque haie 1 pas, pondérés par la santé). Une guilde sans haie ne compte plus. */
+  function mabuProgress(s) { if (!s) return 0; if (s.mabuKeep == null && s.spots) s.mabuKeep = +mabuOld(s).toFixed(3); return Math.min(1, Math.max(s.mabuKeep || 0, corridorNet(s).w / MABU_CIBLE)); }
 
   // ----- Guildéon : objectifs, guildes, bonus -----
   const GSTR = ['Arbuste', 'Herbacée', 'Racine', 'Grimpante', 'Couvre-sol'];
@@ -10022,8 +10052,34 @@ function make(P) {
     if (sp.t === 'single') return sp.f ? { g: 1, r: 0, gel: 0, ev: 1 } : { g: .6, r: -.35, gel: -3, ev: 1.25 };
     const pl = sp.cells.filter(j => s.grid[j] && !s.grid[j].treille && P[s.grid[j].pid]), n = sp.cells.length, gr = new Set(pl.map(j => { const st = P[s.grid[j].pid].strate; return st === 'Herbacée' || st === 'Racine' || st === 'Couvre-sol' ? 'bas' : st; }));
     if (sp.b) return { g: 1.2, r: -.05, gel: -1, ev: .88 };
-    if (sp.t === 'hedge') { const q = Math.min(1, pl.length / n); return { g: 1.05 + .25 * q, r: .1 + .3 * q, gel: .5 + 1.5 * q, ev: .95 - .1 * q }; }
-    const q = Math.min(1, .55 * pl.length / Math.max(3, n * .75) + .45 * gr.size / 4); return { g: (1.3 + .7 * q) * (voie(s, 'semeurs', 10) ? 1.1 : 1), r: .3 + .4 * q, gel: 2 + 3 * q, ev: .9 - .2 * q };
+    if (sp.t === 'hedge') { const q = Math.min(1, pl.length / n), late = sp.hs === 0 && s.day - (sp.d0 || 0) < 120 ? .8 : 1; return { g: (1.05 + .25 * q) * late, r: .1 + .3 * q, gel: .5 + 1.5 * q, ev: .95 - .1 * q }; }
+    const q = Math.min(1, .55 * pl.length / Math.max(3, n * .75) + .45 * gr.size / 4), hb = hedgeBorder(s, sp); return { g: (1.3 + .7 * q) * (voie(s, 'semeurs', 10) ? 1.1 : 1), r: .3 + .4 * q + (hb ? .12 : 0), gel: 2 + 3 * q + (hb ? 1.5 : 0), ev: (.9 - .2 * q) * (hb ? .9 : 1), hb };
+  }
+  /* ----- haies : elles bordent les guildes, coupent le vent, abritent la faune et relient les guildes en corridor vers Mabu ----- */
+  const HEDGE_LINK = 3.2; /* écart maximal entre deux bords pour qu'une haie touche une guilde ou une autre haie */
+  const hedgeSeason = m => m >= 10 || m <= 2; /* plantation des haies champêtres : de novembre à mars */
+  function hgPair(a, b) { return (a.t === 'hedge' && !a.b && b.t === 'guild') || (b.t === 'hedge' && !b.b && a.t === 'guild'); }
+  /* la haie se pose contre le bord de la guilde la plus proche, tangente à son cercle, du côté où l'on a touché */
+  function hedgeSnap(s, x, z) {
+    let best = null, bd = 1e9; for (const o of s.spots || []) { if (o.t !== 'guild' || !SPOT_R[o.n]) continue; const d = Math.hypot(x - o.x, z - o.z) - SPOT_R[o.n]; if (d < bd) { bd = d; best = o; } }
+    if (!best || bd > 5) return null; let ux = x - best.x, uz = z - best.z; const L = Math.hypot(ux, uz); if (L < .01) { ux = 0; uz = 1; } else { ux /= L; uz /= L; }
+    const D = SPOT_R[best.n] + .85 + .9; return { id: best.id, x: best.x + ux * D, z: best.z + uz * D, a: Math.atan2(ux, -uz) };
+  }
+  function discGap(A, B) { let g = 1e9; for (const a of A) for (const b of B) g = Math.min(g, Math.hypot(a[0] - b[0], a[1] - b[1]) - a[2] - b[2]); return g; }
+  /* une haie compte quand au moins 4 de ses 6 places sont plantées ; sa valeur suit la santé des arbustes */
+  function hedgeLive(s, sp) { if (sp.t !== 'hedge' || sp.b) return 0; let n = 0, h = 0; for (const i of sp.cells) { const c = s.grid[i]; if (c && !c.treille && P[c.pid]) { n++; h += Math.max(0, Math.min(100, c.health)); } } return n >= 4 ? h / n / 100 : 0; }
+  /* guilde bordée par une haie vivante : coupe-vent */
+  function hedgeBorder(s, sp) { if (sp.t !== 'guild' || !SPOT_R[sp.n]) return false; const me = discsOf(sp); return (s.spots || []).some(o => o.t === 'hedge' && !o.b && hedgeLive(s, o) > 0 && discGap(me, discsOf(o)) <= HEDGE_LINK); }
+  /* réseau du corridor : guildes complètes (îlots) et haies vivantes (chemins). Seules les haies relient ; on garde le plus grand réseau. */
+  function corridorNet(s) {
+    const nodes = []; for (const h of lifeHalos(s)) { const sp = s.spots.find(o => o.id === h.id); nodes.push({ id: h.id, k: 'g', x: h.x, z: h.z, w: (HALO_W[h.n] || 1) * h.v, d: discsOf(sp) }); }
+    for (const sp of s.spots || []) { const v = hedgeLive(s, sp); if (v > 0) nodes.push({ id: sp.id, k: 'h', x: sp.x, z: sp.z, w: v, d: discsOf(sp) }); }
+    const par = nodes.map((_, i) => i), f = i => par[i] === i ? i : (par[i] = f(par[i])), edges = [];
+    for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) { if (nodes[i].k === 'g' && nodes[j].k === 'g') continue; if (discGap(nodes[i].d, nodes[j].d) <= HEDGE_LINK) { edges.push([i, j]); par[f(i)] = f(j); } }
+    const comp = {}; nodes.forEach((n, i) => { const r = f(i); (comp[r] = comp[r] || { w: 0, h: 0, g: 0, m: [] }); comp[r].w += n.w; comp[r][n.k]++; comp[r].m.push(i); });
+    let best = null; for (const k in comp) { const c = comp[k]; if (c.h && (!best || c.w > best.w)) best = c; }
+    const inB = new Set(best ? best.m : []);
+    return { nodes: nodes.map((n, i) => ({ id: n.id, k: n.k, x: n.x, z: n.z, on: inB.has(i), d: n.d.map(q => [q[0], q[1], q[2]]) })), edges: edges.filter(e => inB.has(e[0])), w: best ? best.w : 0, g: best ? best.g : 0, h: best ? best.h : 0 };
   }
   function cleanFurnSpots(s) { if (!s.spots) return; s.spots = s.spots.filter(o => !o.f || s.grid[o.cells[0]] || (s.pq || []).some(q => q.i === o.cells[0])); }
   function addSpot(s, t, n, x, z, a, bounds) {
@@ -10032,14 +10088,15 @@ function make(P) {
     const used = new Set(); s.spots.forEach(o => o.cells.forEach(j => used.add(j))); (s.pq || []).forEach(q => used.add(q.i));
     const cells = []; for (let i = 0; i < NCELL && cells.length < want; i++) if (isActive(s, i) && !s.grid[i] && !used.has(i)) cells.push(i);
     if (cells.length < want) return { ok: false, msg: 'Plus assez de terrain libre : agrandis le jardin.' };
-    const sp = { id: (s.sid = (s.sid || 0) + 1), t, n: t === 'guild' ? n : want, x, z, a: a || 0, cells }; if (isB) sp.b = 1; if (t === 'single' && bounds && bounds.f) { sp.f = 1; if (bounds.r) sp.r = bounds.r; bounds = bounds.b; }
+    const sp = { id: (s.sid = (s.sid || 0) + 1), t, n: t === 'guild' ? n : want, x, z, a: a || 0, cells }; if (isB) sp.b = 1;
+    if (t === 'hedge' && !isB) { const m = dateOf(s.day).m; sp.d0 = s.day; sp.hs = hedgeSeason(m) ? 1 : 0; const gd = hedgeSnap(s, x, z); if (gd) { sp.x = gd.x; sp.z = gd.z; sp.a = gd.a; sp.g = gd.id; } } if (t === 'single' && bounds && bounds.f) { sp.f = 1; if (bounds.r) sp.r = bounds.r; bounds = bounds.b; }
     for (let it = 0; it < 8; it++) {
       let moved = false; const mine = discsOf(sp);
-      for (const o of s.spots) for (const d2 of discsOf(o)) for (const d1 of mine) { const dx = d1[0] - d2[0], dz = d1[1] - d2[1], dd = Math.hypot(dx, dz), need = d1[2] + d2[2] + (sp.f || o.f ? .8 : 1.6); if (dd < need) { const u = dd > .01 ? 1 / dd : 1; sp.x += (dd > .01 ? dx * u : 1) * (need - dd); sp.z += (dd > .01 ? dz * u : 0) * (need - dd); moved = true; break; } }
+      for (const o of s.spots) for (const d2 of discsOf(o)) for (const d1 of mine) { const dx = d1[0] - d2[0], dz = d1[1] - d2[1], dd = Math.hypot(dx, dz), need = d1[2] + d2[2] + (sp.f || o.f || hgPair(sp, o) ? .8 : 1.6); if (dd < need) { const u = dd > .01 ? 1 / dd : 1; sp.x += (dd > .01 ? dx * u : 1) * (need - dd); sp.z += (dd > .01 ? dz * u : 0) * (need - dd); moved = true; break; } }
       if (bounds) { const R = spotRadius(sp) + .3, nx = Math.max(-bounds[0] + R, Math.min(bounds[0] - R, sp.x)), nz = Math.max(-bounds[1] + R, Math.min(bounds[1] - R, sp.z)); if (nx !== sp.x || nz !== sp.z) { sp.x = nx; sp.z = nz; moved = true; } }
       if (!moved) break;
     }
-    for (const o of s.spots) for (const d2 of discsOf(o)) for (const d1 of discsOf(sp)) if (Math.hypot(d1[0] - d2[0], d1[1] - d2[1]) < d1[2] + d2[2] + (sp.f || o.f ? .5 : 1.3)) return { ok: false, msg: 'Pas la place ici : choisis un endroit plus dégagé.' };
+    for (const o of s.spots) for (const d2 of discsOf(o)) for (const d1 of discsOf(sp)) if (Math.hypot(d1[0] - d2[0], d1[1] - d2[1]) < d1[2] + d2[2] + (sp.f || o.f || hgPair(sp, o) ? .5 : 1.3)) return { ok: false, msg: 'Pas la place ici : choisis un endroit plus dégagé.' };
     if (bitBlocked(s, discsOf(sp))) return { ok: false, msg: 'Le sol est bitumé ici (un vieux parking) : rien ne peut y pousser. Débitume d’abord cette zone (mission de Guildéon).' };
     s.spots.push(sp); bump(s); return { ok: true, spot: sp };
   }
@@ -10065,7 +10122,7 @@ function make(P) {
       s.spots.push({ id: (s.sid = (s.sid || 0) + 1), t: 'guild', n: want, x: ((idx % 4) - 1.5) * 5.2, z: (((idx / 4) | 0) - 1) * 5.2, a: 0, cells: cs }); });
   }
   return { GRAZ, CHEESE, milkInfo, makeCheese, releaseCoop, MACRO, macroPer100, macroGroup, macroStats, balanceOf, spotCands, TF, tfOptions, tfSlots, startJob, jobsReady, collectJobs, useCellar, OUTFIT, dailySeeds, scores, faunaShield, FAUNA, setRhythm(b) { RHYTHM = !!b; }, targetDays, discsOf, spotFx, cleanFurnSpots, adoptLegacy, addSpot, removeSpot, spotOf, cellPos, slotsOf, spotRadius, gkOf, gcells, GW, setGuild(s, k, x, z) { s.free = true; (s.gpos = s.gpos || {})[k] = [x, z]; }, guildEmpty(s, k) { return gcells(k).every(j => !s.grid[j]) && !(s.pq || []).some(q => gkOf(q.i) === k); }, XPM, gainXp, levelOf, xpNeed, xpInfo, skillState, skillUp, advList, advUp, advState, hasAdv, ADV, queuePlant, cancelPlant, finishPlant, flushPlantQueue, plantSpeed, forecastInfo, buildPoulailler, buildGrazer, henInfo, compostInfo, SKILLS, RECIPES, skillLevel, skillList, boutureCheck, bouturer, cutsOf, cutsReady, SEM_MAX, semsOf, semsReady, semisCheck, semer, collectSem, collectSems, collectCut, collectCuts, CUT_DAYS, CUT_MAX, craft, greffeCheck, greffer, takeNotes, SHOP, RECYCLE, shopInfo, shopBuy, shoot, mgToday, mgFinish, mgInfo, quiz, quizInfo, quizResult, pochetteInfo, pochetteBuy, recycleCards, recycleDoubles, recycleValue, hamacOk, useOrtie, usePrele, placeNichoir, useOya, useMycor, useCuve, buildAtelier, installSechoir, useSavoir, preserve, guildPlan, hasGS, isExo, MAT_UNLOCK, guildOf, moveCheck, movePlant, guilds, guildAt, quests, claimQuest, guildeon, P, byName, COLS, ROWS, NCELL, MONTHS, newGame, demo, nextDay, skip, plant, placeTreille, mulch, compost, remove, waterCells, harvest, mow, openBooster, cook, learn, tips,
-    lifeHalos, mabuProgress, slotsOf, hasAtelier: hasAtel, BOOSTER_SIZE, VOIES, voieInfo, ARCS, ARCS2, ACT2_INTRO, HEROES, heroOf, LESSONS, CJOBS, arcInfo, arcTick, arcLevel, lessonAnswer, conseilSet, conseilJoy, BITUME, bitZones, plantSeason, setRealWx, canFormTrogne, bitStart, bitCheck, sendInfo, sendParcel, sendPick, SEND_MIN, SEND_MAX, SEND_GAP, livreUpdate, laboNotes, laboRecord, livreClaim, LIVRE_PALIERS, INDIRA, ZURI, YUNA, MEI, HABITANTS, needsStrat, fridgeOf, fridgeMax, fridgeReady, fridgeReadyCount, fridgePut, stratFree, stratMins, germMins, STRAT_DAYS, questPeuple, TRIBE_INTRO, ginkgoStage, ginkgoGrow, ginkgoRate, ginkgoStock, ginkgoNext, sowGinkgo, harvestGinkgo, puitsState, puitsCheck, puitsStart, litterLeft, takeLitter, LEAF_N, leafReady, leafWait, leafTake, leafGive, takeAllLitter, recycleLitter, treeSown, treeGrowth, treeGrown, sowTrogne, seedNoyau, LITTER_N, chainCur, chapterOf, semReady, succession, revolution, CHAPTERS, sowSeed, seedKind, germDays, addSeed, seedsTotal, semMax, blockOf, cellTall, blockTall, mowBlock, harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, grassOf, grassStage, grassRate, MOWT, MOW_USE, SOLAR_COST, activeMowTool, buySolar, mowToolsOf, buyMowTool, setMowTool, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, famCount, parcelArrive, parcelOpen, PARCEL_MSGS, TRADS, INDIRA, TRAD_KEYS, communities, learnTrad, chooseCommunity, TRAD_GIFT, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, useCalendar, weather, climate, warmOf, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
+    lifeHalos, mabuProgress, corridorNet, hedgeSeason, slotsOf, hasAtelier: hasAtel, BOOSTER_SIZE, VOIES, voieInfo, ARCS, ARCS2, ACT2_INTRO, HEROES, heroOf, LESSONS, CJOBS, arcInfo, arcTick, arcLevel, lessonAnswer, conseilSet, conseilJoy, BITUME, bitZones, plantSeason, setRealWx, canFormTrogne, bitStart, bitCheck, sendInfo, sendParcel, sendPick, SEND_MIN, SEND_MAX, SEND_GAP, livreUpdate, laboNotes, laboRecord, livreClaim, LIVRE_PALIERS, INDIRA, ZURI, YUNA, MEI, HABITANTS, needsStrat, fridgeOf, fridgeMax, fridgeReady, fridgeReadyCount, fridgePut, stratFree, stratMins, germMins, STRAT_DAYS, questPeuple, TRIBE_INTRO, ginkgoStage, ginkgoGrow, ginkgoRate, ginkgoStock, ginkgoNext, sowGinkgo, harvestGinkgo, puitsState, puitsCheck, puitsStart, litterLeft, takeLitter, LEAF_N, leafReady, leafWait, leafTake, leafGive, takeAllLitter, recycleLitter, treeSown, treeGrowth, treeGrown, sowTrogne, seedNoyau, LITTER_N, chainCur, chapterOf, semReady, succession, revolution, CHAPTERS, sowSeed, seedKind, germDays, addSeed, seedsTotal, semMax, blockOf, cellTall, blockTall, mowBlock, harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, grassOf, grassStage, grassRate, MOWT, MOW_USE, SOLAR_COST, activeMowTool, buySolar, mowToolsOf, buyMowTool, setMowTool, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, famCount, parcelArrive, parcelOpen, PARCEL_MSGS, TRADS, INDIRA, TRAD_KEYS, communities, learnTrad, chooseCommunity, TRAD_GIFT, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, useCalendar, weather, climate, warmOf, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
 }
 const api = { make, MONTHS, COLS, ROWS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
@@ -10242,13 +10299,13 @@ function mabuChip() {
   if (!el) { if (!on) return; el = document.createElement('div'); el.id = 'mabuchip'; document.body.appendChild(el); }
   if (!on) { el.style.display = 'none'; return; }
   el.style.display = 'none'; /* plus de pourcentage à l’écran : Mabu est la grande quête du corridor, suivie chez Guildéon */
-  if (G.mabuProgress(S) >= 1 && !S.mabuOk) { S.mabuOk = S.day; G.bump && G.bump(S); modal('Le corridor est relié', '<p class="note-p"><b>Tes guildes forment maintenant un chemin vivant jusqu’à la forêt de Mabu.</b> Les oiseaux, les insectes et les graines circulent entre ton jardin et la dernière forêt vivante : c’est un corridor écologique.</p><p class="note-p">Le halo bleu de Mabu s’ouvre pour toi. Garde tes guildes en bonne santé : si elles dépérissent, le corridor se rompt.</p><p class="note-p"><i>D’autres aventures t’attendent au-delà : elles arrivent bientôt.</i></p>'); }
+  if (G.mabuProgress(S) >= 1 && !S.mabuOk) { S.mabuOk = S.day; G.bump && G.bump(S); modal('Le corridor est relié', '<p class="note-p"><b>Tes guildes et tes haies forment maintenant un chemin vivant jusqu’à la forêt de Mabu.</b> Les oiseaux, les insectes et les graines circulent entre ton jardin et la dernière forêt vivante : c’est un corridor écologique.</p><p class="note-p">Le halo bleu de Mabu s’ouvre pour toi. Garde tes guildes en bonne santé : si elles dépérissent, le corridor se rompt.</p><p class="note-p"><i>D’autres aventures t’attendent au-delà : elles arrivent bientôt.</i></p>'); }
 }
 /* la grande quête : relier le jardin à la forêt de Mabu par un corridor écologique (chaque guilde vivante est un pas) */
 function mabuBlock() {
   if (!(S && S.yali && S.chosen && G.mabuProgress)) return '';
-  const p = G.mabuProgress(S), pas = Math.min(24, Math.floor(p * 24 + 1e-6)), n = G.lifeHalos(S).length, done = p >= 1 || S.mabuOk;
-  return '<div class="gobj mabuq"><div class="chap">La grande quête · Le corridor vers Mabu</div><p class="gqs">' + (done ? 'Le corridor est relié : ton jardin et la forêt de Mabu ne font plus qu’un seul grand espace vivant. Garde tes guildes en bonne santé pour qu’il tienne.' : 'Loin au-delà du désert, survit Mabu, la dernière forêt vivante. Relie ton jardin à elle par un corridor écologique : chaque guilde complète et en bonne santé fait avancer le chemin (petite guilde 1 pas, moyenne 2, grande 3).') + '</p><div class="gqb"><i style="width:' + Math.round(Math.min(1, p) * 100) + '%"></i></div><p class="gqs" style="margin-top:4px"><b>' + pas + ' pas sur 24</b>' + (n ? ' · ' + n + (n > 1 ? ' guildes vivantes' : ' guilde vivante') : ' · pas encore de guilde complète') + '</p></div>';
+  const p = G.mabuProgress(S), pas = Math.min(24, Math.floor(p * 24 + 1e-6)), net = G.corridorNet(S), n = net.g, nh = net.h, done = p >= 1 || S.mabuOk;
+  return '<div class="gobj mabuq"><div class="chap">La grande quête · Le corridor vers Mabu</div><p class="gqs">' + (done ? 'Le corridor est relié : ton jardin et la forêt de Mabu ne font plus qu’un seul grand espace vivant. Garde tes guildes en bonne santé pour qu’il tienne.' : 'Loin au-delà du désert, survit Mabu, la dernière forêt vivante. Relie ton jardin à elle par un corridor écologique : plante des haies le long de tes guildes pour les relier entre elles. Chaque guilde complète reliée par une haie fait avancer le chemin (petite guilde 1 pas, moyenne 2, grande 3), et chaque haie plantée ajoute 1 pas.') + '</p><div class="gqb"><i style="width:' + Math.round(Math.min(1, p) * 100) + '%"></i></div><p class="gqs" style="margin-top:4px"><b>' + pas + ' pas sur 24</b>' + (nh ? ' · ' + n + (n > 1 ? ' guildes reliées' : ' guilde reliée') + ' par ' + nh + (nh > 1 ? ' haies' : ' haie') : ' · pas encore de haie plantée le long d’une guilde') + ((S.mabuKeep || 0) * 24 > net.w + .01 ? ' · tes pas déjà gagnés sont gardés' : '') + '</p></div>';
 }
 setInterval(mabuChip, 4000);
 window.addEventListener('pagehide', () => { try { flushTasks(); save(); } catch (e) {} if (CLOUD.sess && CLOUD.timer) cloudPush(); });
@@ -11482,7 +11539,7 @@ const SPADE = [
   { t: 'guild', n: 3, nm: 'Petite guilde', d: '3 strates : 1 arbre, 1 arbuste et 3 petites plantes (herbacées, racines ou couvre-sol). 5 plantes sur environ 10 m².' },
   { t: 'guild', n: 5, nm: 'Guilde moyenne', d: '5 strates : 1 arbre, 1 arbuste, 1 liane, 3 herbacées ou racines et 2 couvre-sols. 8 plantes sur environ 16 m². Idéale pour démarrer.' },
   { t: 'guild', n: 7, nm: 'Grande guilde', d: 'La forêt dense : 1 arbre, 2 arbustes, 1 liane, 5 herbacées ou racines et 3 couvre-sols. 12 plantes sur environ 22 m² : la densité d’un jardin-forêt.' },
-  { t: 'hedge', n: 6, nm: 'Haie comestible', d: 'Une ligne de 6 arbustes, arbres ou lianes. Tu peux la tourner avec deux doigts.' },
+  { t: 'hedge', n: 6, nm: 'Haie comestible', d: 'Une ligne de 6 arbustes, arbres ou lianes, posée contre le bord de la guilde la plus proche. Coupe-vent et abri : la guilde bordée craint moins le gel, le vent et les lapins. Les haies relient tes guildes en corridor vers la forêt de Mabu. Saison idéale : de novembre à mars.' },
   { t: 'single', n: 1, nm: 'Plante isolée', d: 'Une seule plante sur environ 11 m² : elle prend beaucoup de place, pousse plus lentement, demande plus d’arrosage et résiste moins aux aléas.' }
 ];
 const spadeName = sp => sp.t === 'guild' ? (sp.n === 3 ? 'Petite guilde' : sp.n === 5 ? 'Guilde moyenne' : 'Grande guilde') : sp.b ? 'Butte potager' : sp.t === 'hedge' ? 'Haie comestible' : 'Plante isolée';
@@ -11497,7 +11554,7 @@ function openSpade() {
 function spadeTap(x, z, a, bounds) {
   if (!ui.spade) { openSpade(); return; }
   const r = G.addSpot(S, ui.spade.t, ui.spade.n, x, z, a, bounds); if (!r.ok) { toast(r.msg); return; }
-  ui.hedgeSel = r.spot.t === 'hedge' ? r.spot.id : null; ui.tool = 'select'; ui.spade = null; ui.sel = -1; save(); render(); toast(spadeName(r.spot) + ' posée : choisis maintenant ses plantes.' + (r.spot.t === 'hedge' ? ' Tu pourras la tourner ensuite avec deux doigts.' : '')); openSpot(r.spot.id);
+  ui.hedgeSel = r.spot.t === 'hedge' ? r.spot.id : null; ui.tool = 'select'; ui.spade = null; ui.sel = -1; save(); render(); toast(spadeName(r.spot) + ' posée' + (r.spot.t === 'hedge' && !r.spot.b ? (r.spot.g ? ' le long de la guilde' : '') + ' : choisis maintenant ses arbustes.' + (r.spot.hs ? ' Bonne saison pour planter une haie.' : ' Hors saison (une haie se plante de novembre à mars) : elle reprendra plus lentement les premiers mois.') : ' : choisis maintenant ses plantes.' + (r.spot.t === 'hedge' ? ' Tu pourras la tourner ensuite avec deux doigts.' : ''))); openSpot(r.spot.id);
 }
 function rotSpot(id, da, fin) { const sp = (S.spots || []).find(o => o.id === id); if (!sp) return; sp.a = (sp.a || 0) + da; if (fin) { save(); render(); } else if (window.V3D && V3D.sync) V3D.sync(); }
 function furnTap(x, z, bounds) {
@@ -11533,7 +11590,7 @@ function openSpot(id) {
     h += '<div class="gslot"><b>Libre</b><span>' + prLb(sl[k][2]) + '</span></div>';
   });
   h += '</div>';
-  const fx = G.spotFx(S, sp.cells[0]); h += '<p class="note-p">' + (sp.t === 'single' ? 'Plante isolée : elle occupe environ 11 m² pour une seule plante, croît ' + Math.abs(Math.round((fx.g - 1) * 100)) + ' % moins vite, demande plus d’arrosage et craint davantage le gel, la chaleur et les tempêtes. Une guilde fait mieux sur moins de place.' : (sp.t === 'hedge' ? 'Haie' : 'Guilde') + ' : pousse ×' + fx.g.toFixed(1).replace('.', ',') + ' (' + (fx.g >= 1 ? '+' : '') + Math.round((fx.g - 1) * 100) + ' %), résistance aux aléas ' + (fx.r >= 0 ? '+' : '') + Math.round(fx.r * 100) + ' %' + (sp.t === 'guild' ? ' (plus la guilde est complète et variée, plus c’est fort).' : '.')) + '</p>';
+  const fx = G.spotFx(S, sp.cells[0]); h += '<p class="note-p">' + (sp.t === 'single' ? 'Plante isolée : elle occupe environ 11 m² pour une seule plante, croît ' + Math.abs(Math.round((fx.g - 1) * 100)) + ' % moins vite, demande plus d’arrosage et craint davantage le gel, la chaleur et les tempêtes. Une guilde fait mieux sur moins de place.' : (sp.t === 'hedge' ? 'Haie' : 'Guilde') + ' : pousse ×' + fx.g.toFixed(1).replace('.', ',') + ' (' + (fx.g >= 1 ? '+' : '') + Math.round((fx.g - 1) * 100) + ' %), résistance aux aléas ' + (fx.r >= 0 ? '+' : '') + Math.round(fx.r * 100) + ' %' + (sp.t === 'guild' ? ' (plus la guilde est complète et variée, plus c’est fort).' + (fx.hb ? ' Bordée par une haie : protégée du vent et du gel.' : ' Une haie plantée le long de son bord la protégerait du vent et la relierait au corridor.') : sp.t === 'hedge' && !sp.b ? '. Elle relie les guildes qu’elle touche au corridor vers Mabu dès que 4 de ses 6 arbustes sont plantés.' + (sp.hs === 0 ? ' Plantée hors saison : reprise plus lente les premiers mois.' : '') : '.')) + '</p>';
   const need = new Set(), miss = []; sp.cells.forEach((i, k) => { if (!S.grid[i] && !(S.pq || []).some(q => q.i === i) && sl[k][2]) { sl[k][2].forEach(s => need.add(s)); miss.push(prLb(sl[k][2]).toLowerCase()); } });
   const mc = {}; miss.forEach(x => { mc[x] = (mc[x] || 0) + 1; });
   if (sp.t === 'guild' && miss.length) h += '<p class="note-p">Il manque : <b>' + Object.keys(mc).map(x => (mc[x] > 1 ? mc[x] + ' ' : '') + x + (mc[x] > 1 ? 's' : '')).join(', ') + '</b>.</p>';

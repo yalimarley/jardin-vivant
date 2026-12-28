@@ -549,12 +549,13 @@ function openHab(r) {
     + '<div class="acts" style="justify-content:center;flex-wrap:wrap">' + btn('tribe-info', 'À propos de ce peuple', 0, ' data-p="' + r + '"') + btn('famille', 'Les quatre peuples') + btn('gj-open', actLabel()) + '</div>');
 }
 /* les membres d'un peuple qui travaillent avec le joueur (Conseil), même bloc dans les quatre habitations et la nursery */
-const LEAD_OF = { gardiens: 'Mei', semeurs: 'Zuri', myceliens: 'Indira', veilleurs: 'Yuna' };
+const LEAD_OF0 = { gardiens: 'Mei', semeurs: 'Zuri', myceliens: 'Indira', veilleurs: 'Yuna' };
+const leadOf = r => G.leadName(S, LEAD_OF0[r]);
 function habWith(r) {
   const d = G.TRADS[r], mine = (S.conseil || []).filter(c => c.k === r), J = G.CJOBS || {};
   let h = '<h3 style="margin:12px 0 6px">' + esc(d.g) + ' à tes côtés</h3>';
   if (mine.length) h += '<ul class="gl">' + mine.map(c => '<li><b>' + esc(c.n) + '</b> · ' + (c.job && J[c.job] ? 'chantier : ' + esc(J[c.job].t.toLowerCase()) + ' (' + esc(J[c.job].d) + ')' : 'sans chantier pour l’instant') + '</li>').join('') + '</ul><div class="acts" style="justify-content:center"><button type="button" class="btn sm" data-act="conseil-open">Donner un chantier</button></div>';
-  else h += '<p class="note-p">Personne de ce peuple ne travaille encore avec toi. Quand Guildéon te proposera la leçon ' + (/^[AEIOU]/.test(LEAD_OF[r]) ? 'd’' : 'de ') + esc(LEAD_OF[r]) + ', réponds-y : ce peuple te confiera alors des membres pour t’aider au jardin.</p>';
+  else h += '<p class="note-p">Personne de ce peuple ne travaille encore avec toi. Quand Guildéon te proposera la leçon ' + (/^[AEIOU]/.test(leadOf(r)) ? 'd’' : 'de ') + esc(leadOf(r)) + ', réponds-y : ce peuple te confiera alors des membres pour t’aider au jardin.</p>';
   return h;
 }
 const yFirst = () => (S && S.gardener && S.gardener.first) || '';
@@ -586,11 +587,11 @@ function openIndira() {
     + '<p class="note-p">' + (on ? esc(pName()) + ' connaît déjà la tradition des Mycéliens.' : 'Tu la connaîtras mieux en nourrissant le sol : paillage, compost, champignons.') + '</p>');
 }
 function openZuri() {
-  const I = G.ZURI, d = G.TRADS.semeurs, on = ((S.trad || {}).semeurs || 0) > 0;
+  const alt = G.leadAlt(S, 'Zuri'), I = alt || G.ZURI, nN = I.n, d = G.TRADS.semeurs, on = ((S.trad || {}).semeurs || 0) > 0;
   const img = portraitImg('zuri', 118);
-  modal('Zuri', habQ('Zuri') + '<div class="fy-card">' + (img || '') + '<div class="fy-id"><b>' + esc(I.n) + '</b><span>' + esc(I.t) + '</span><strong>' + esc(d.n) + '</strong><small class="sk-xp">Refuge : ' + esc(d.refuge.toLowerCase()) + '</small></div></div>'
+  modal(nN, habQ(nN) + '<div class="fy-card">' + (img || '') + '<div class="fy-id"><b>' + esc(I.n) + '</b><span>' + esc(I.t) + '</span><strong>' + esc(d.n) + '</strong><small class="sk-xp">Refuge : ' + esc(d.refuge.toLowerCase()) + '</small></div></div>'
     + '<p class="fy-role">' + esc(I.d) + '</p><p class="note-p"><b>Son conseil :</b> ' + esc(I.tip) + '</p>'
-    + '<p class="note-p">' + (on ? esc(pName()) + ' connaît déjà la tradition des Semeurs.' : 'Tu la connaîtras mieux en plantant et en semant avec elle.') + '</p>');
+    + '<p class="note-p">' + (on ? esc(pName()) + ' connaît déjà la tradition des Semeurs.' : (alt ? 'Tu le connaîtras mieux en plantant et en semant avec lui.' : 'Tu la connaîtras mieux en plantant et en semant avec elle.')) + '</p>');
 }
 function openMei() {
   const I = G.MEI, d = G.TRADS.gardiens, on = ((S.trad || {}).gardiens || 0) > 0;
@@ -605,11 +606,11 @@ function openHabitant(n) {
   modal(n, habQ(n) + '<div class="fy-card">' + (img || '<div class="tr-ico">' + ((G.TRIBE_INTRO[h.k] || {}).ico || '') + '</div>') + '<div class="fy-id"><b>' + esc(n) + '</b><span>' + esc(h.r) + '</span><strong>' + esc(d.n) + '</strong><small class="sk-xp">Refuge : ' + esc(d.refuge.toLowerCase()) + '</small></div></div>');
 }
 function openYuna() {
-  const I = G.YUNA, d = G.TRADS.veilleurs, on = ((S.trad || {}).veilleurs || 0) > 0;
+  const alt = G.leadAlt(S, 'Yuna'), I = alt || G.YUNA, nN = I.n, d = G.TRADS.veilleurs, on = ((S.trad || {}).veilleurs || 0) > 0;
   const img = portraitImg('yuna', 118);
-  modal('Yuna', habQ('Yuna') + '<div class="fy-card">' + (img || '') + '<div class="fy-id"><b>' + esc(I.n) + '</b><span>' + esc(I.t) + '</span><strong>' + esc(d.n) + '</strong><small class="sk-xp">Refuge : ' + esc(d.refuge.toLowerCase()) + '</small></div></div>'
+  modal(nN, habQ(nN) + '<div class="fy-card">' + (img || '') + '<div class="fy-id"><b>' + esc(I.n) + '</b><span>' + esc(I.t) + '</span><strong>' + esc(d.n) + '</strong><small class="sk-xp">Refuge : ' + esc(d.refuge.toLowerCase()) + '</small></div></div>'
     + '<p class="fy-role">' + esc(I.d) + '</p><p class="note-p"><b>Son conseil :</b> ' + esc(I.tip) + '</p>'
-    + '<p class="note-p">' + (on ? esc(pName()) + ' connaît déjà la tradition des Veilleurs.' : 'Tu la connaîtras mieux en observant le vivant avec elle.') + '</p>');
+    + '<p class="note-p">' + (on ? esc(pName()) + ' connaît déjà la tradition des Veilleurs.' : (alt ? 'Tu le connaîtras mieux en observant le vivant avec lui.' : 'Tu la connaîtras mieux en observant le vivant avec elle.')) + '</p>');
 }
 function openFamily() { if (isY()) { modal('Les peuples', harmonyHtml() + familyHtml() + (S.arcV ? '<h3 class="gh">Le Conseil</h3>' + conseilHtml() : '') + tradHtml()); return; } modal('La famille', harmonyHtml() + familyHtml() + '<p class="note-p" style="margin-top:10px">Camille et Léa vivent dans la maison. Ils sortent dans la cour de 10 h à 11 h et de 16 h à 17 h (heure de ton appareil), soit 2 h par jour.</p>'); }
 function EXTRA() { const m = S.mats, mode = ui.mode && ui.mode.type === 'mat' ? ui.mode.k : null; const mat = k => (m[k] > 0) ? '<button type="button" class="pill mat ' + (mode === k ? 'on' : '') + '" data-act="mode-mat" data-k="' + k + '">' + MATS[k].n + ' ' + (m[k] || 0) + '</button>' : ''; const h = ''  + mat('treille') + mat('pergola') + mat('serre') + mat('mare') + mat('ruche') + mat('hamac') + mat('prairie') + mat('hotel') + mat('banc') + mat('mangeoire') + mat('boismort') + mat('pierres') + mat('grandeserre') + mat('ortie') + mat('prele') + mat('nichoir') + mat('oya') + mat('cuve') + mat('mycor') + mat('plan') + mat('savoir') + mat('atelier') + mat('poulailler') + mat('sechoir') + mat('bocaux') + (S.atelier ? '<button type="button" class="pill mat" data-act="atelier">Atelier</button>' : '') + mat('trogne') + mat('canard') ; return { h, n: (h.match(/class="pill mat/g) || []).length }; }
@@ -1612,14 +1613,14 @@ function sowGinkgoUI() {
   if (sowGinkgoUI.busy) return true;
   const sp = window.V3D && V3D.gkSpot && V3D.gkSpot(), eta = S.yali && sp && V3D.on && V3D.errand ? V3D.errand('semeurs', [sp], 'plant') : 0;
   if (!eta) { fin(); return true; }
-  sowGinkgoUI.busy = true; toast('Zuri part planter le ginkgo.');
+  sowGinkgoUI.busy = true; toast(G.leadName(S, 'Zuri') + ' part planter le ginkgo.');
   setTimeout(() => { sowGinkgoUI.busy = false; try { fin(); } catch (e) {} }, Math.round(eta * 1000));
   return true;
 }
 function yunaGo(i, fn) {
   if (!(S.yali && window.V3D && V3D.on && V3D.errand) || i == null || i < 0 || yunaGo.busy) return false;
   const eta = V3D.errand('veilleurs', [i], 'watch'); if (!eta) return false;
-  yunaGo.busy = true; toast('Yuna y va.');
+  yunaGo.busy = true; toast(G.leadName(S, 'Yuna') + ' y va.');
   setTimeout(() => { yunaGo.busy = false; try { fn(); } catch (e) {} }, Math.round(eta * 1000));
   return true;
 }
@@ -2733,12 +2734,12 @@ function renderTuto() {
 }
 /* ---------- Campagne des quatre peuples (nouvelles parties) : arrivée d'un peuple, leçon, Conseil ---------- */
 const ARC_LEAD = { gardiens: ['mei', null], semeurs: ['zuri', null], myceliens: ['indira', null], veilleurs: ['yuna', null] };
-function arcLead(k) { const L = ARC_LEAD[k]; if (!L) return null; const I = k === 'gardiens' ? G.MEI : k === 'semeurs' ? G.ZURI : k === 'myceliens' ? G.INDIRA : k === 'veilleurs' ? G.YUNA : L[1]; return { img: L[0] ? portraitImg(L[0], 96) : '', n: I.n, t: I.t }; }
+function arcLead(k) { const L = ARC_LEAD[k]; if (!L) return null; const I = (k === 'semeurs' && G.leadAlt(S, 'Zuri')) || (k === 'veilleurs' && G.leadAlt(S, 'Yuna')) || (k === 'gardiens' ? G.MEI : k === 'semeurs' ? G.ZURI : k === 'myceliens' ? G.INDIRA : k === 'veilleurs' ? G.YUNA : L[1]); return { img: L[0] ? portraitImg(L[0], 96) : '', n: I.n, t: I.t }; }
 function arcSceneMaybe() {
   if (!S || !S.arcV || !S.arcNew || S.demo || !S.chosen || $('layer').innerHTML || (S.tuto && !S.tuto.done && S.tuto.step != null && S.tuto.step < 99)) return;
   const k = S.arcNew; S.arcNew = null; save();
   if (/^acte2-/.test(k)) { const i = +k.slice(6), A2 = G.ARCS2[i], L2 = A2.k ? arcLead(A2.k) : null;
-    modal((i === 0 ? 'Acte II · La forêt nourricière' : 'Acte II') + ' · Chapitre ' + A2.n, (L2 ? '<div class="fy-card">' + L2.img + '<div class="fy-id"><b>' + esc(L2.n) + '</b><span>' + esc(L2.t) + '</span><strong>' + esc(G.TRADS[A2.k].g) + '</strong></div></div>' : '') + '<p class="tr-lead">' + esc(A2.t) + '</p><p class="note-p">' + esc(G.ACT2_INTRO[A2.k || 'fete']) + '</p>' + (i === 0 ? '<p class="note-p"><small>L’acte I a réuni les quatre peuples. Dans l’acte II, chacun te transmet un savoir plus profond : multiplier, récupérer l’eau, soigner, accueillir les pollinisateurs, puis la fête des récoltes.</small></p>' : '') + '<button type="button" class="btn pri" data-act="close">Commencer le chapitre</button>'); return; }
+    modal((i === 0 ? 'Acte II · La forêt nourricière' : 'Acte II') + ' · Chapitre ' + A2.n, (L2 ? '<div class="fy-card">' + L2.img + '<div class="fy-id"><b>' + esc(L2.n) + '</b><span>' + esc(L2.t) + '</span><strong>' + esc(G.TRADS[A2.k].g) + '</strong></div></div>' : '') + '<p class="tr-lead">' + esc(A2.t) + '</p><p class="note-p">' + esc(G.swapTxt(S, G.ACT2_INTRO[A2.k || 'fete'])) + '</p>' + (i === 0 ? '<p class="note-p"><small>L’acte I a réuni les quatre peuples. Dans l’acte II, chacun te transmet un savoir plus profond : multiplier, récupérer l’eau, soigner, accueillir les pollinisateurs, puis la fête des récoltes.</small></p>' : '') + '<button type="button" class="btn pri" data-act="close">Commencer le chapitre</button>'); return; }
   const inf = G.arcInfo(S), A = G.ARCS[Math.max(0, inf.chap - 1)];
   if (k === 'conseil') { modal('Chapitre ' + A.n + ' · ' + A.t, '<p class="note-p" style="text-align:center"><i>« Quatre peuples, une terre, une même table. »</i></p><p class="note-p">Les Gardiens, les Semeurs, les Mycéliens et les Veilleurs se retrouvent à la Table d’Abondance. Chacun t’a confié des membres : à toi de les répartir sur les chantiers du jardin. C’est maintenant toi qui relies les quatre peuples.</p><p class="note-p"><b>Ce qui change :</b> les membres du Conseil travaillent chaque jour, même quand tu n’es pas là. Un membre est deux fois plus efficace dans la spécialité de son peuple, et son peuple en est plus heureux.</p><div class="acts" style="justify-content:center"><button type="button" class="btn primary" data-act="conseil-open">Réunir le Conseil</button></div>'); return; }
   const T0 = G.TRIBE_INTRO[k], d = G.TRADS[k], L = arcLead(k); if (!T0) return; S.tribeSeen = S.tribeSeen || {}; S.tribeSeen[k] = true;
@@ -2768,7 +2769,7 @@ function savoirDo(k) {
 }
 function lessonOpen(k) {
   const L = G.LESSONS[k]; if (!L) return; if ((S.lessons || {})[k] != null) { toast('Tu as déjà répondu à cette question.'); return; }
-  modal('La leçon ' + (k === 'gardiens' ? 'd’' : 'de ') + L.who, '<p class="note-p"><b>' + esc(L.q) + '</b></p><div class="acts" style="flex-direction:column;align-items:stretch">' + L.a.map((x, i) => '<button type="button" class="btn" data-act="lesson-ans" data-k="' + k + '" data-i="' + i + '">' + esc(x) + '</button>').join('') + '</div>');
+  modal('La leçon ' + (k === 'gardiens' ? 'd’' : 'de ') + G.swapTxt(S, L.who), '<p class="note-p"><b>' + esc(L.q) + '</b></p><div class="acts" style="flex-direction:column;align-items:stretch">' + L.a.map((x, i) => '<button type="button" class="btn" data-act="lesson-ans" data-k="' + k + '" data-i="' + i + '">' + esc(x) + '</button>').join('') + '</div>');
 }
 function lessonAns(k, i) {
   const r = G.lessonAnswer(S, k, i); if (!r.ok) return; save(); const L = G.LESSONS[k];
@@ -2784,7 +2785,7 @@ function openConseil() { modal('Le Conseil des quatre peuples', conseilHtml(), t
 function firstAnimalMaybe() {
   if (!S || !S.yali || !S.firstAnimal || S.firstAnimalSeen || S.demo) return; S.firstAnimalSeen = 1; save();
   const a = G.FAUNA.find(f => f.id === S.firstAnimal.id) || { n: 'un animal', d: '' };
-  setTimeout(() => { try { if ($('layer').innerHTML) { S.firstAnimalSeen = 0; return; } modal('Le vivant revient', '<p class="note-p" style="text-align:center"><i>« Regarde, là ! Ne bouge pas… »</i> — Yuna, des Veilleurs du Vivant</p><p class="note-p">Pour la première fois depuis l’Ère de l’Épuisement, un animal revient dans le jardin : <b>' + a.n.toLowerCase() + '</b>. ' + (a.d || '') + '</p><p class="note-p">La terre se régénère. Chaque nouvelle plante, chaque poignée de paillage rendra la place à d’autres habitants : ils reviendront un par un.</p><p class="note-p" style="text-align:center"><small>Un bonus d’expérience · à retrouver dans l’encyclopédie du vivant</small></p>'); } catch (e) { } }, 1200);
+  setTimeout(() => { try { if ($('layer').innerHTML) { S.firstAnimalSeen = 0; return; } modal('Le vivant revient', '<p class="note-p" style="text-align:center"><i>« Regarde, là ! Ne bouge pas… »</i> — ' + esc(G.leadName(S, 'Yuna')) + ', des Veilleurs du Vivant</p><p class="note-p">Pour la première fois depuis l’Ère de l’Épuisement, un animal revient dans le jardin : <b>' + a.n.toLowerCase() + '</b>. ' + (a.d || '') + '</p><p class="note-p">La terre se régénère. Chaque nouvelle plante, chaque poignée de paillage rendra la place à d’autres habitants : ils reviendront un par un.</p><p class="note-p" style="text-align:center"><small>Un bonus d’expérience · à retrouver dans l’encyclopédie du vivant</small></p>'); } catch (e) { } }, 1200);
 }
 function render() { setTimeout(firstAnimalMaybe, 0); setTimeout(arcSceneMaybe, 400); setTimeout(voieMaybe, 1600); if (S && S.yali && S.chosen && !S.demo && !S.parcel && ((S.prog && S.prog.seen && S.prog.seen.intro) || S.maxPlantings > 0 || S.boosters > 0) && G.boosterReady(S) && G.parcelArrive(S)) { try { save(); } catch (e) { } } applyHud(); mabuChip(); G.cleanFurnSpots(S); const nt = G.takeNotes(S); if (nt.length) setTimeout(() => toast(nt.join(' ')), 900); renderTop(); renderGarden(); if (window.V3D && V3D.on) { V3D.sync(); if (V3D.setWorker) V3D.setWorker(wAct()); } applyView(); renderTools(); renderStr(); renderGuil(); mountChars(); renderRes(); renderToday(); renderTray(); renderFiche(); renderFoot(); renderTuto(); renderHL(); save(); wantPhotos(); }
 function advance(n) {

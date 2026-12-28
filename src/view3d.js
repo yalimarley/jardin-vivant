@@ -926,6 +926,8 @@ function lpFix(o, mt) { const g = o.geometry; if (!g || !g.attributes.color) ret
 function rawBuf(b64) { const b = atob(b64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
 /* le héros joué : celui du peuple choisi (Yali pour les anciennes parties) */
 const heroK = () => { const S = A.S(); return String((S && S.hero) || 'Yali').toLowerCase(); };
+/* quand on joue Zuri ou Yuna, Ren ou Elias prend sa place de chef : son modèle remplace celui de la cheffe au village */
+const LEAD_SUB = { zuri: 'ren', yuna: 'elias' }, leadSub = () => LEAD_SUB[heroK()] || null;
 const heroN = () => { const S = A.S(); return (S && S.gardener && S.gardener.first) || (S && S.hero) || 'Yali'; };
 function glbBuf(b64) { const b = atob(b64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }
 const GLB_I = '/*__INDIRA_GLB__*/';
@@ -956,13 +958,15 @@ function indiraTick(dt, t) {
 const GLB_Z = '/*__ZURI_GLB__*/';
 const gZ = { st: 0, g: null, mix: null, acts: null, cur: null, t: 0 };
 function zuriLoad() {
-  if (gZ.st || GLB_Z.length < 100 || !T.GLTFLoader) return; gZ.st = 1;
-  try { glbBuf(GLB_Z).then(ab => {
+  const want = heroK() === 'zuri' ? 'ren' : 'zuri'; if (gZ.who && gZ.who !== want && gZ.st !== 1) { if (gZ.g) gChars.remove(gZ.g); Object.assign(gZ, { st: 0, g: null, mix: null, acts: null, cur: null, er: null }); }
+  const src = want === 'zuri' ? GLB_Z : HAB3D.ren.glb;
+  if (gZ.st || src.length < 100 || !T.GLTFLoader) return; gZ.st = 1; gZ.who = want;
+  try { glbBuf(src).then(ab => {
     new T.GLTFLoader().parse(ab, '', gl => { const g = new T.Group(), model = gl.scene; model.scale.setScalar(1.3);
       const mt = new T.MeshLambertMaterial({ side: T.DoubleSide }); mt.skinning = true;
       model.traverse(o => { if (o.isSkinnedMesh) { const old = o.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; o.material = mt; lpFix(o, mt); o.frustumCulled = false; o.castShadow = true; } });
       g.add(model); const mix = new T.AnimationMixer(model), acts = {};
-      gl.animations.forEach(c => { c.tracks.forEach(tr => { if (/Hips\.position$/.test(tr.name)) { const v = tr.values; for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; } } }); acts[c.name] = mix.clipAction(c); });
+      gl.animations.forEach(c => { c.tracks.forEach(hipFix); acts[c.name] = mix.clipAction(c); }); if (!acts['plantes un arbre'] && acts.dig) acts['plantes un arbre'] = acts.dig;
       gZ.g = g; gZ.mix = mix; gZ.acts = acts; g.visible = false; gChars.add(g); gZ.st = 2; }, () => { gZ.st = 3; }); }).catch(() => { gZ.st = 3; }); } catch (e) { gZ.st = 3; }
 }
 function zuriPlay(n) { const a = gZ.acts && gZ.acts[n]; if (!a || gZ.cur === n) return; const p = gZ.cur && gZ.acts[gZ.cur]; a.reset().play(); if (p) a.crossFadeFrom(p, .4, false); gZ.cur = n; }
@@ -1001,13 +1005,15 @@ V.errand = function (peuple, cells, kind) {
 const GLB_YU = '/*__YUNA_GLB__*/';
 const gYu = { st: 0, g: null, mix: null, acts: null, cur: null, t: 0 };
 function yunaLoad() {
-  if (gYu.st || GLB_YU.length < 100 || !T.GLTFLoader) return; gYu.st = 1;
-  try { glbBuf(GLB_YU).then(ab => {
+  const want = heroK() === 'yuna' ? 'elias' : 'yuna'; if (gYu.who && gYu.who !== want && gYu.st !== 1) { if (gYu.g) gChars.remove(gYu.g); Object.assign(gYu, { st: 0, g: null, mix: null, acts: null, cur: null, er: null }); }
+  const src = want === 'yuna' ? GLB_YU : HAB3D.elias.glb;
+  if (gYu.st || src.length < 100 || !T.GLTFLoader) return; gYu.st = 1; gYu.who = want;
+  try { glbBuf(src).then(ab => {
     new T.GLTFLoader().parse(ab, '', gl => { const g = new T.Group(), model = gl.scene; model.scale.setScalar(1.3);
       const mt = new T.MeshLambertMaterial({ side: T.DoubleSide }); mt.skinning = true;
       model.traverse(o => { if (o.isSkinnedMesh) { const old = o.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; o.material = mt; lpFix(o, mt); o.frustumCulled = false; o.castShadow = true; } });
       g.add(model); const mix = new T.AnimationMixer(model), acts = {};
-      gl.animations.forEach(c => { c.tracks.forEach(tr => { if (/Hips\.position$/.test(tr.name)) { const v = tr.values; for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; } } }); acts[c.name] = mix.clipAction(c); });
+      gl.animations.forEach(c => { c.tracks.forEach(hipFix); acts[c.name] = mix.clipAction(c); }); if (!acts['plantes un arbre'] && acts.dig) acts['plantes un arbre'] = acts.dig;
       gYu.g = g; gYu.mix = mix; gYu.acts = acts; g.visible = false; gChars.add(g); gYu.st = 2; }, () => { gYu.st = 3; }); }).catch(() => { gYu.st = 3; }); } catch (e) { gYu.st = 3; }
 }
 function yunaPlay(n) { const a = gYu.acts && gYu.acts[n]; if (!a || gYu.cur === n) return; const p = gYu.cur && gYu.acts[gYu.cur]; a.reset().play(); if (p) a.crossFadeFrom(p, .4, false); gYu.cur = n; }
@@ -1052,7 +1058,9 @@ const HAB3D = {
   yali: { n: 'Yali', glb: GLB_Y, raw: true, near: () => deco.mei, r: 5.5, roam: 3 },
   ren: { n: 'Ren', glb: '/*__HAB_REN_GLB__*/', near: () => V.atelierXZ(), r: 7, roam: 3.5 },
   amaru: { n: 'Amaru', glb: '/*__HAB_AMARU_GLB__*/', near: () => deco.indira, r: 5.5, roam: 3.5 },
-  elias: { n: 'Elias', glb: '/*__HAB_ELIAS_GLB__*/', near: () => deco.yuna, r: 5.5, roam: 3 }
+  elias: { n: 'Elias', glb: '/*__HAB_ELIAS_GLB__*/', near: () => deco.yuna, r: 5.5, roam: 3 },
+  zuri: { n: 'Zuri', glb: GLB_Z, hero: true },
+  yuna: { n: 'Yuna', glb: GLB_YU, hero: true }
 };
 const gH = {};
 function habLoad(k) {
@@ -1142,8 +1150,8 @@ function dressSync() { if (gW.m) gW.m.userData.setModel(outfitName(A.S().outfit)
 function portrait(who) {
   if (!R) return '';
   if (who === 'indira') return portraitIndira();
-  if (who === 'zuri') return portraitZuri();
-  if (who === 'yuna') return portraitYuna();
+  if (who === 'zuri' || (who === 'ren' && leadSub() === 'ren')) { zuriLoad(); return portraitZuri(); }
+  if (who === 'yuna' || (who === 'elias' && leadSub() === 'elias')) { yunaLoad(); return portraitYuna(); }
   if (who === 'mei') return portraitMei();
   if (HAB3D[who]) return portraitHab(who);
   if (who === 'gardener' && gY.st === 2 && gY.g && gY.k && gY.k !== 'yali' && A.S() && A.S().yali) { const ic = gY.g.userData.icon, iv = ic && ic.visible; if (ic) ic.visible = false; const u = portraitOf(gY); if (ic) ic.visible = iv; return u; }
@@ -2624,7 +2632,7 @@ function syncDecor(S, sk) {
     if (S.yali) { const ax = V.atelierXZ(); const zp = vguide(ax, 6.5); deco.zuri = zp; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Zuri'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, zp[0], zp[1], 0, { t: 'deco', k: 'zuri' }); } else deco.zuri = null;
     if (S.yali) { const yp = vguide(vp, 7.5); deco.yuna = yp; deco.yunaH = 0; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Yuna'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, yp[0], yp[1], 0, { t: 'deco', k: 'yuna' }); } else deco.yuna = null;
     if (S.yali && deco.serre) { const sv = deco.serre; const mp = vguide(sv, 6); deco.mei = mp; const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); const lb = refugeLabel('Mei'); lb.position.set(0, 3.1, 0); hg.add(lb); add(hg, mp[0], mp[1], 0, { t: 'deco', k: 'mei' }); } else deco.mei = null;
-    for (const k in HAB3D) { const H = HAB3D[k], c = S.yali && k !== heroK() && H.near && H.near(); deco['h_' + k] = null; if (!c) continue; const taken = [deco.zuri, deco.mei, deco.indira, deco.yuna, gardener && [gardener.position.x, gardener.position.z]].concat(Object.keys(HAB3D).map(q => deco['h_' + q])).filter(Boolean); let hp = [c[0] + H.r, c[1]], hb = 1e9;
+    for (const k in HAB3D) { const H = HAB3D[k], c = S.yali && k !== heroK() && k !== leadSub() && H.near && H.near(); deco['h_' + k] = null; if (!c) continue; const taken = [deco.zuri, deco.mei, deco.indira, deco.yuna, gardener && [gardener.position.x, gardener.position.z]].concat(Object.keys(HAB3D).map(q => deco['h_' + q])).filter(Boolean); let hp = [c[0] + H.r, c[1]], hb = 1e9;
       for (let a = 0; a < 24; a++) { const x = c[0] + Math.cos(a * .2618) * H.r, z = c[1] + Math.sin(a * .2618) * H.r, hs = [hAt(x, z), hAt(x + 1.3, z), hAt(x - 1.3, z), hAt(x, z + 1.3), hAt(x, z - 1.3)], v = Math.max(...hs) - Math.min(...hs) + taken.reduce((q, t0) => q + Math.max(0, 6 - Math.hypot(x - t0[0], z - t0[1])), 0) + [[hq[0], hq[1]], vp, V.atelierXZ(), deco.serre || vp, vpos('savoir'), vpos('table')].reduce((q, b0) => q + 3 * Math.max(0, 8 - Math.hypot(x - b0[0], z - b0[1])), 0); if (v < hb && Math.abs(x) < HW + 16 && Math.abs(z) < HH + 16) { hb = v; hp = [x, z]; } }
       deco['h_' + k] = hp; const o = gH[k] = gH[k] || { st: 0, g: null, mix: null, acts: null, cur: null, t: 0, wp: null, greet: 0 }; o.p = [hp[0], hp[1]]; o.wp = null;
       const hit = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 2.4, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; const hg = new T.Group(); hg.add(hit); add(hg, hp[0], hp[1], 0, { t: 'deco', k: 'hab', h: k }); o.hit = hg;

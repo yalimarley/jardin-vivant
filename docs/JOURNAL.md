@@ -4,7 +4,15 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
-## 28 décembre 2026 · branche `haies-corridor` (non publiée)
+## 28 décembre 2026 · branche `heroines` (non publiée)
+
+- Deux héroïnes et deux héros au choix : Yali (Gardiens), Zuri (Semeurs), Amaru (Mycéliens), Yuna (Veilleurs). Choix de Yali : échanger les rôles.
+- Quand on joue Zuri, Ren devient chef de la Grange des Semeurs ; quand on joue Yuna, Elias devient chef de l'Arbre des Veilleurs. Le modèle 3D du chef remplace celui de la cheffe au village (courses, guidage, portrait) ; missions, leçons, intros de chapitre, cadeaux et messages passent au nouveau chef (`leadName`, `leadAlt`, `swapTxt` dans `src/engine.js`). Fiches des chefs écrites pour Ren et Elias (`LEAD_ALT`).
+- Le Conseil ne propose ni le héros joué ni le chef remplaçant.
+- Anciennes parties : un héros déjà choisi (Ren, Elias…) reste le même, et Zuri et Yuna y restent cheffes.
+- Vérifié : écran de choix, Zuri et Yuna jouées (marche et course au sol), Ren et Elias en chefs (docs/essais/heroines_zuri_yuna.png), 5 nouveaux tests, contrôle téléphone.
+
+## 28 décembre 2026 · branche `haies-corridor` (publiée)
 
 - La haie se pose contre le bord de la guilde la plus proche (tangente à son cercle, du côté touché) ; elle peut encore être tournée. Écart réduit entre une haie et une guilde (elle la borde).
 - Utilité : une guilde bordée par une haie vivante (au moins 4 arbustes sur 6) résiste mieux au gel (+1,5), aux aléas (+12 %) et sèche moins vite (−10 %). Les lapins restaient déjà à distance des haies.

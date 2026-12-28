@@ -397,7 +397,11 @@ const lr = G.learn(d); ok(lr && lr.pid >= 0, 'savoir du jour : ' + G.P[lr.pid].n
 }
 { // Choix de communauté
   for (const k of G.TRAD_KEYS) { const s = NG0(), g0 = JSON.stringify([s.mats.compost, s.mats.paillage, s.mats.godet, s.feves]); const r = G.chooseCommunity(s, '  Ama<b>  ', k); ok(r.ok && s.trad[k] === 1 && s.met[k] === 1 && G.TRAD_KEYS.filter(x => x !== k).every(x => !s.trad[x]), 'choix ' + k + ' : seule cette tradition est connue'); ok(JSON.stringify([s.mats.compost, s.mats.paillage, s.mats.godet, s.mats.nichoir]) !== JSON.stringify([JSON.parse(g0)[0], JSON.parse(g0)[1], JSON.parse(g0)[2], undefined]), 'choix ' + k + ' : cadeau de départ reçu'); ok(s.gardener.first === G.HEROES[k] && s.hero === G.HEROES[k], 'choix ' + k + ' : le héros du peuple'); }
-  const s2 = NG0(); G.chooseCommunity(s2, '', 'semeurs'); ok(s2.gardener.first === 'Ren' && s2.hero === 'Ren', 'choix : les Semeurs jouent Ren'); ok(!G.chooseCommunity(s2, 'X', 'veilleurs').ok && s2.trad.veilleurs === 0, 'choix : on ne choisit qu’une fois');
+  const s2 = NG0(); G.chooseCommunity(s2, '', 'semeurs'); ok(s2.gardener.first === 'Zuri' && s2.hero === 'Zuri' && s2.gardener.g === 'f', 'choix : les Semeurs jouent Zuri');
+  { const z = NG0(); z.yali = true; z.arcV = 1; G.chooseCommunity(z, '', 'semeurs'); ok(G.leadName(z, 'Zuri') === 'Ren' && G.leadName(z, 'Yuna') === 'Yuna' && G.leadAlt(z, 'Zuri').n === 'Ren', 'héroïne : quand on joue Zuri, Ren devient chef des Semeurs');
+    ok(G.swapTxt(z, 'La leçon de Zuri') === 'La leçon de Ren' && G.swapTxt(z, 'Yuna arrive') === 'Yuna arrive', 'héroïne : les répliques de Zuri passent à Ren');
+    const y = NG0(); y.yali = true; G.chooseCommunity(y, '', 'veilleurs'); ok(y.hero === 'Yuna' && G.leadName(y, 'Yuna') === 'Elias' && G.swapTxt(y, 'Yuna t’offre') === 'Elias t’offre', 'héroïne : quand on joue Yuna, Elias devient chef des Veilleurs');
+    const o = NG0(); o.yali = true; o.chosen = true; o.hero = 'Ren'; ok(G.heroOf(o) === 'Ren' && G.leadName(o, 'Zuri') === 'Zuri', 'héroïne : une ancienne partie avec Ren garde Ren et Zuri cheffe'); } ok(!G.chooseCommunity(s2, 'X', 'veilleurs').ok && s2.trad.veilleurs === 0, 'choix : on ne choisit qu’une fois');
 }
 { // Succession écologique, source, quêtes de Yali
   const s = NG0(); G.chooseCommunity(s, 'Ama', 'gardiens');

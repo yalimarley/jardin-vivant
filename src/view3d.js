@@ -2025,6 +2025,31 @@ function rebuildLife(L) {
   const pts = new T.Points(pg, new T.PointsMaterial({ color: 0xfff3a8, size: .16, transparent: true, opacity: .85, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
   g.add(tf, fl, pts); scene.add(g); LIFE.g = g; LIFE.motes = pts; LIFE.base = mb.slice(0, m * 2);
 }
+/* ---------- corridor écologique : une bande verte lumineuse suit les haies qui relient les guildes, puis file vers la porte de la forêt de Mabu ---------- */
+const CORR = { key: '', m: null, gate: null };
+function ribbonGeo(lines, w) {
+  const pos = [], idx = [];
+  for (const L of lines) {
+    if (L.length < 2) continue; const pts = [];
+    for (let i = 0; i < L.length - 1; i++) { const a = L[i], b = L[i + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .5)); for (let k = 0; k < n; k++) pts.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
+    pts.push(L[L.length - 1]); const base = pos.length / 3;
+    pts.forEach((p, i) => { const q = pts[Math.min(i + 1, pts.length - 1)], o = pts[Math.max(i - 1, 0)], dx = q[0] - o[0], dz = q[1] - o[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l * w / 2, nz = dx / l * w / 2;
+      pos.push(p[0] + nx, hAt(p[0] + nx, p[1] + nz) + .13, p[1] + nz, p[0] - nx, hAt(p[0] - nx, p[1] - nz) + .13, p[1] - nz); if (i) { const k = base + i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g;
+}
+function corrMesh(lines, w, op) { const m = new T.Mesh(ribbonGeo(lines, w), new T.MeshBasicMaterial({ color: 0x3fcf4f, transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide, fog: false })); m.renderOrder = 3; return m; }
+function corrDrop() { [CORR.m, CORR.gate].forEach(o => { if (o) { scene.remove(o); o.geometry.dispose(); o.material.dispose(); } }); CORR.m = CORR.gate = null; }
+function syncCorr(S, on) {
+  const net = on && A.G.corridorNet ? A.G.corridorNet(S) : null, N = net ? net.nodes : [], key = net && net.h ? JSON.stringify([N.filter(n => n.on).map(n => [n.id, n.x.toFixed(1), n.z.toFixed(1)]), net.edges]) : '';
+  if (key === CORR.key) return; CORR.key = key; corrDrop(); if (!key) return;
+  const lines = [], end = (n, o) => { let bd = 1e9, bp = null; for (const a of n.d) for (const b of o.d) { const g = Math.hypot(a[0] - b[0], a[1] - b[1]) - a[2] - b[2]; if (g < bd) { bd = g; bp = [a, b]; } } return bp; }, edgePt = (n, a, b) => { if (n.k === 'h') return [a[0], a[1]]; const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [a[0] + dx / l * a[2], a[1] + dz / l * a[2]]; };
+  N.forEach(n => { if (n.on && n.k === 'h') lines.push(n.d.map(q => [q[0], q[1]])); });
+  net.edges.forEach(([i, j]) => { const A1 = N[i], B1 = N[j], bp = end(A1, B1); if (bp) lines.push([edgePt(A1, bp[0], bp[1]), edgePt(B1, bp[1], bp[0])]); });
+  CORR.m = corrMesh(lines, .6, .75); scene.add(CORR.m);
+  const gt = FGATE(); let bd = 1e9, st = null; N.forEach(n => { if (n.on) n.d.forEach(q => { const d = Math.hypot(q[0] - gt[0], q[1] - gt[1]); if (d < bd) { bd = d; st = q; } }); });
+  if (st) { CORR.gate = corrMesh([[[st[0], st[1]], [gt[0], gt[1]]]], .45, .4); scene.add(CORR.gate); }
+}
 function syncHalos(S) {
   const on = !!(S && S.yali && A.G.lifeHalos), L = on ? A.G.lifeHalos(S) : [], seen = new Set();
   L.forEach(h => { seen.add(h.id); let o = HALO.m.get(h.id); if (!o) { o = { m: haloMesh(), r: 0 }; HALO.m.set(h.id, o); } o.x = h.x; o.z = h.z; o.tr = h.r; });
@@ -2033,6 +2058,7 @@ function syncHalos(S) {
   if (key !== HALO.key) { HALO.key = key; HALO.paint = L.map(h => [h.x, h.z, h.r]); HALO.prog = on ? A.G.mabuProgress(S) : 0; if (typeof tg !== 'undefined' && tg) paintTerrain(); rebuildLife(HALO.paint); }
   HALO.prog = on ? A.G.mabuProgress(S) : 0;
   if (on && !HALO.mabu) HALO.mabu = buildMabu(); if (HALO.mabu) HALO.mabu.g.visible = on;
+  syncCorr(S, on);
 }
 function haloTick(dt, t) {
   HALO.m.forEach((o, id) => {
@@ -2041,6 +2067,7 @@ function haloTick(dt, t) {
     o.m.visible = o.r > .05; o.m.scale.set(o.r, o.r, 1); o.m.position.set(o.x, hAt(o.x, o.z) + .08, o.z); o.m.material.opacity = .82 + Math.sin(t * 1.3 + id) * .1;
   });
   if (LIFE.motes) { const a = LIFE.motes.geometry.attributes.position, b = LIFE.base; for (let k = 0; k < a.count; k++) { a.array[k * 3 + 1] = b[k * 2] + .3 + (Math.sin(t * .7 + b[k * 2 + 1]) * .5 + .5) * 1.6; a.array[k * 3] += Math.sin(t * .5 + b[k * 2 + 1] * 3) * dt * .12; } a.needsUpdate = true; }
+  if (CORR.m) CORR.m.material.opacity = .68 + Math.sin(t * 1.6) * .12; if (CORR.gate) CORR.gate.material.opacity = .3 + .5 * HALO.prog + Math.sin(t * 1.6 + 1) * .08;
   if (HALO.mabu && HALO.mabu.g.visible) { const k = .14 + .14 * HALO.prog + Math.sin(t * .8) * .02; HALO.mabu.dome.material.opacity = k; HALO.mabu.rim.material.opacity = k * .5; }
 }
 

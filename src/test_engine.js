@@ -521,10 +521,18 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
   fill(r3.spot); const h3 = G.lifeHalos(sh); ok(h3.length === 1 && h3[0].n === 3, 'halos : une petite guilde complète donne un halo');
   fill(r5.spot); fill(r7.spot); const hs = G.lifeHalos(sh).sort((a, b) => a.n - b.n);
   ok(hs.length === 3 && hs[0].r < hs[1].r && hs[1].r < hs[2].r, 'halos : plus la guilde est grande, plus le halo est grand');
-  const pr1 = G.mabuProgress(sh); ok(pr1 > 0 && pr1 < 1, 'halos : la progression vers Mabu augmente avec les guildes complètes');
+  ok(G.mabuProgress(sh) === 0, 'corridor : des guildes complètes sans haie ne font pas avancer le chemin');
+  const rh = G.addSpot(sh, 'hedge', 6, 4.6, 1.2); ok(rh.ok && rh.spot.g === r5.spot.id && Math.abs(Math.hypot(rh.spot.x, rh.spot.z) - (2.25 + .85 + .9)) < .05, 'haie : elle se pose contre le bord de la guilde la plus proche');
+  ok(typeof rh.spot.hs === 'number' && rh.spot.d0 === sh.day, 'haie : on note si elle est plantée en saison (novembre à mars)');
+  ok(G.corridorNet(sh).w === 0, 'corridor : une haie pas encore plantée ne relie rien');
+  fill(rh.spot); const net = G.corridorNet(sh); ok(net.h === 1 && net.g === 2 && net.edges.length === 2, 'corridor : la haie plantée relie la guilde moyenne et la petite');
+  ok(G.spotFx(sh, r5.spot.cells[0]).hb && G.spotFx(sh, r5.spot.cells[0]).gel > G.spotFx(sh, r7.spot.cells[0]).gel, 'haie : coupe-vent, la guilde bordée résiste mieux au gel');
+  const pr1 = G.mabuProgress(sh); ok(pr1 > 0 && pr1 < 1 && Math.abs(pr1 - 4 / 24) < .01, 'corridor : guilde moyenne 2 pas + petite 1 + haie 1, sur 24');
+  { const o = G.newGame(); delete o.bitume; o.spots = []; const a1 = G.addSpot(o, 'guild', 7, 0, 0); a1.spot.cells.forEach(i => { o.grid[i] = { pid, health: 100 }; }); ok(G.mabuProgress(o) === 3 / 24 && o.mabuKeep === .125, 'corridor : une ancienne partie garde les pas déjà gagnés'); }
   const c7 = r7.spot.cells[2]; sh.grid[c7].health = 20; const hw = G.lifeHalos(sh).find(h => h.n === 7); ok(hw && hw.r < hs[2].r, 'halos : le halo recule quand les plantes souffrent');
   sh.grid[c7] = { treille: true, furn: 'nichoir' }; ok(G.lifeHalos(sh).some(h => h.n === 7), 'halos : un nichoir posé dans la guilde ne l’empêche pas d’être complète');
-  sh.grid[c7] = null; ok(G.lifeHalos(sh).every(h => h.n !== 7) && G.mabuProgress(sh) < pr1, 'halos : une plante morte fait disparaître le halo de la guilde');
+  sh.grid[c7] = null; ok(G.lifeHalos(sh).every(h => h.n !== 7), 'halos : une plante morte fait disparaître le halo de la guilde');
+  sh.grid[r3.spot.cells[1]] = null; ok(G.mabuProgress(sh) < pr1, 'corridor : une guilde reliée qui perd une plante fait reculer le chemin');
 }
 
 /* --- mode peuples : un arbre dans chaque colis, plantable toute l'année --- */

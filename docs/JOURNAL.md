@@ -4,12 +4,22 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
-## 28 décembre 2026 · branche `heros-sol` (non publiée)
+## 28 décembre 2026 · branche `haies-corridor` (non publiée)
+
+- La haie se pose contre le bord de la guilde la plus proche (tangente à son cercle, du côté touché) ; elle peut encore être tournée. Écart réduit entre une haie et une guilde (elle la borde).
+- Utilité : une guilde bordée par une haie vivante (au moins 4 arbustes sur 6) résiste mieux au gel (+1,5), aux aléas (+12 %) et sèche moins vite (−10 %). Les lapins restaient déjà à distance des haies.
+- Saison : novembre à mars. Plantée hors saison, la haie pousse 20 % moins vite pendant 120 jours (`sp.hs`, `sp.d0` ; anciennes haies considérées en saison).
+- Corridor vers Mabu (`corridorNet`) : réseau des guildes complètes reliées par des haies vivantes ; seules les haies relient. Le plus grand réseau compte : guilde petite 1 pas, moyenne 2, grande 3, haie 1, pondérés par la santé, sur 24. Une guilde isolée ne compte plus.
+- Anciennes parties : les pas déjà gagnés sont gardés (`mabuKeep`, calculé une fois avec l'ancienne règle).
+- 3D : bande verte lumineuse le long des haies reliées et jusqu'aux guildes, puis ligne vers la porte de la forêt, plus vive à mesure que le corridor avance (docs/essais/haie_corridor.png).
+- Vérifié : 8 nouveaux tests, tous les tests passent, contrôle téléphone 34 écrans sans erreur.
+
+## 28 décembre 2026 · branche `heros-sol` (publiée)
 
 - Ren, Amaru, Elias (et Mei) s'enfonçaient dans le sol en marchant et sautillaient : leur squelette Tripo a le bassin (« Hip ») tourné, l'avancée de l'animation se répartit sur les trois axes ; on ne bloquait que x et z. Nouvelle fonction `hipFix` dans `src/view3d.js` : pour « Hip », dérive retirée sur chaque axe (balancement gardé) ; pour « Hips » (Mixamo : Yali, Zuri, Indira, Yuna), comportement inchangé.
 - Écran de choix : portraits des héros agrandis (124×150, cadrés sur le personnage).
 - Vérifié : marche et course de Ren, Amaru, Elias filmées au ras du sol (docs/essais/heros_marche_au_sol.png), tests, contrôle téléphone.
-- Haie et corridor vers Mabu : proposition faite à Yali, en attente de sa réponse.
+- Haie et corridor vers Mabu : proposition acceptée par Yali, faite sur la branche `haies-corridor`.
 
 ## 28 décembre 2026 · branche `mes-parties` (non publiée)
 

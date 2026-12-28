@@ -2573,7 +2573,7 @@ function choiceShow() {
   ui.chK = null; choicePortraits(0);
 }
 /* portraits 3D des quatre héros sur l’écran de choix (chargés en arrière-plan) */
-function choicePortraits(n) { let miss = 0; document.querySelectorAll('.chp[data-h]').forEach(e => { if (e.firstChild) return; let u = ''; try { u = window.V3D && V3D.portrait ? V3D.portrait(e.dataset.h) : ''; } catch (x) { u = ''; } if (u) e.innerHTML = '<img src="' + u + '" alt="" width="64" height="72">'; else miss++; }); if (miss && n < 40 && document.querySelector('.chp[data-h]')) setTimeout(() => choicePortraits(n + 1), 500); }
+function choicePortraits(n) { let miss = 0; document.querySelectorAll('.chp[data-h]').forEach(e => { if (e.firstChild) return; let u = ''; try { u = window.V3D && V3D.portrait ? V3D.portrait(e.dataset.h) : ''; } catch (x) { u = ''; } if (u) e.innerHTML = '<img src="' + u + '" alt="Portrait de ' + e.dataset.h + '" width="132" height="150">'; else miss++; }); if (miss && n < 40 && document.querySelector('.chp[data-h]')) setTimeout(() => choicePortraits(n + 1), 500); }
 function choiceGo() {
   const k = ui.chK; if (!k) return; const inp = $('chname'), r = G.chooseCommunity(S, inp ? inp.value : '', k); if (!r.ok) return; S.voieSeen = 1;
   save(); closeModal(); render(); setTimeout(introScene5, 6500);

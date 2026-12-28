@@ -1032,7 +1032,7 @@ function meiLoad() {
       const mt = new T.MeshLambertMaterial({ side: T.DoubleSide }); mt.skinning = true;
       model.traverse(o => { if (o.isSkinnedMesh) { const old = o.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; o.material = mt; lpFix(o, mt); o.frustumCulled = false; o.castShadow = true; } });
       g.add(model); const mix = new T.AnimationMixer(model), acts = {};
-      gl.animations.forEach(c => { c.tracks.forEach(tr => { if (/(Hips|Hip)\.position$/.test(tr.name)) { const v = tr.values; for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; } } }); acts[c.name] = mix.clipAction(c); });
+      gl.animations.forEach(c => { c.tracks.forEach(hipFix); acts[c.name] = mix.clipAction(c); });
       gM.g = g; gM.mix = mix; gM.acts = acts; g.visible = false; gChars.add(g); gM.st = 2; }, () => { gM.st = 3; }); }).catch(() => { gM.st = 3; }); } catch (e) { gM.st = 3; }
 }
 function meiPlay(n) { const a = gM.acts && (gM.acts[n] || (n === 'plantes un arbre' && gM.acts.dig)); if (!a || gM.cur === n) return; const p = gM.cur && gM.acts[gM.cur]; a.reset().play(); if (p && p !== a) a.crossFadeFrom(p, .4, false); gM.cur = n; }
@@ -1063,9 +1063,17 @@ function habLoad(k) {
       const mt = new T.MeshLambertMaterial({ side: T.DoubleSide }); mt.skinning = true;
       model.traverse(q => { if (q.isSkinnedMesh) { const old = q.material; mt.map = old.map; if (mt.map) mt.map.encoding = T.sRGBEncoding; q.material = mt; lpFix(q, mt); q.frustumCulled = false; q.castShadow = true; } });
       g.add(model); const mix = new T.AnimationMixer(model), acts = {};
-      gl.animations.forEach(c => { c.tracks.forEach(tr => { if (/(Hips|Hip)\.position$/.test(tr.name)) { const v = tr.values; for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; } } }); acts[c.name] = mix.clipAction(c); });
+      gl.animations.forEach(c => { c.tracks.forEach(hipFix); acts[c.name] = mix.clipAction(c); });
       o.g = g; o.mix = mix; o.acts = acts; g.visible = false; gChars.add(g); o.st = 2; }, () => { o.st = 3; }); }).catch(() => { o.st = 3; }); } catch (e) { o.st = 3; }
   return o;
+}
+/* Bassin pendant la marche. Squelette Mixamo (Yali) : axes droits, on bloque x et z. Squelette Tripo (« Hip », Ren, Amaru, Elias…) :
+   le bassin est tourné, l’avancée se répartit sur les trois axes ; on retire la dérive du début à la fin de l’animation sur chaque axe
+   et on garde le balancement : le personnage marche sur place, sans s’enfoncer dans le sol ni sautiller. */
+function hipFix(tr) {
+  const v = tr.values, t = tr.times, n = t.length;
+  if (/(^|[.:\/])Hip\.position$/.test(tr.name)) { if (n < 2) return; const T0 = t[0], T1 = t[n - 1] - T0 || 1; for (let a = 0; a < 3; a++) { const d = v[(n - 1) * 3 + a] - v[a]; for (let i = 0; i < n; i++) v[i * 3 + a] -= d * (t[i] - T0) / T1; } }
+  else if (/Hips\.position$/.test(tr.name)) for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; }
 }
 function habPlay(o, n) { const a = o.acts && (o.acts[n] || o.acts.idle); if (!a || o.cur === n) return; const p = o.cur && o.acts[o.cur]; a.reset().play(); if (p && p !== a) a.crossFadeFrom(p, .4, false); o.cur = n; }
 function habTick(dt) {
@@ -1091,7 +1099,7 @@ function humanY(gltf) {
   g.add(model);
   const mixer = new T.AnimationMixer(model), acts = {};
   gltf.animations.forEach(c => { /* en place : on retire le déplacement horizontal du bassin */
-    c.tracks.forEach(tr => { if (/(Hips|Hip)\.position$/.test(tr.name)) { const v = tr.values; for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; } } });
+    c.tracks.forEach(hipFix);
     acts[c.name] = mixer.clipAction(c); });
   const dummy = () => new T.Group(), can = dummy(), bask = dummy(), torch = dummy(); can.visible = bask.visible = torch.visible = false; g.add(can, bask, torch);
   g.userData = { rig: true, y: true, mixer, acts, cur: null, body: dummy(), head: dummy(), legL: dummy(), legR: dummy(), armL: dummy(), armR: dummy(), heading: 0, lx: Math.random() * 6, lz: 0, rzL: 0, rzR: 0, can, bask, torch, model: 'gardien', setModel() { }, ty: 0 };

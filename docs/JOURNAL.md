@@ -4,6 +4,13 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 28 décembre 2026 · branche `heros-sol` (non publiée)
+
+- Ren, Amaru, Elias (et Mei) s'enfonçaient dans le sol en marchant et sautillaient : leur squelette Tripo a le bassin (« Hip ») tourné, l'avancée de l'animation se répartit sur les trois axes ; on ne bloquait que x et z. Nouvelle fonction `hipFix` dans `src/view3d.js` : pour « Hip », dérive retirée sur chaque axe (balancement gardé) ; pour « Hips » (Mixamo : Yali, Zuri, Indira, Yuna), comportement inchangé.
+- Écran de choix : portraits des héros agrandis (124×150, cadrés sur le personnage).
+- Vérifié : marche et course de Ren, Amaru, Elias filmées au ras du sol (docs/essais/heros_marche_au_sol.png), tests, contrôle téléphone.
+- Haie et corridor vers Mabu : proposition faite à Yali, en attente de sa réponse.
+
 ## 28 décembre 2026 · branche `mes-parties` (non publiée)
 
 - Menu : bouton « Mes parties (3 emplacements) ». Les 3 emplacements (`MAXG`) existaient déjà, sauvegardés sur l'appareil et dans le compte en ligne (dans la même ligne `jv_saves`, aucun changement Supabase), mais aucun bouton n'y menait. « Nouvelle partie » devient « Recommencer cette partie ».

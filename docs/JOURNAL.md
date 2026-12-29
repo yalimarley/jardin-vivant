@@ -4,6 +4,16 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 29 décembre 2026 · Claude · branche `mesure-premiers-pas` (non publiée)
+
+- Demande de Yali : mesurer le funnel des 7 étapes des premiers pas.
+- `src/ftue.js` (`ftMesure`, `ftmSend`) : envoie chaque étape atteinte (1 à 7), 8 = parcours fini, 9 = « Passer ». Contenu : numéro tiré au hasard, étape, « telephone » ou « ordinateur ». Ni compte, ni prénom, ni sauvegarde.
+- Nouvel emplacement local `jv-ftue-mesure`, hors sauvegarde, effacé à la fin du parcours. Actif seulement sur games.jflab.earth, et pas si le navigateur refuse le suivi.
+- **Table à créer avant de publier, avec l'accord de Yali** : `supabase/jv_ftue.sql` (ajout seul, aucune lecture depuis le jeu). Lecture du funnel : `supabase/jv_ftue_lecture.sql`.
+- Vérifié : tests du moteur ; droits de la table sur un Postgres local ; parcours complet avec réseau coupé puis rechargement, « Passer », refus de suivi, sans erreur (envois interceptés).
+- Non vérifié : envoi réel vers Supabase (table non créée), vrai téléphone.
+- Supabase non touché, rien poussé ni publié.
+
 ## 29 décembre 2026 · Claude · branche `ftue-premiers-pas` (publiée)
 
 - Demande de Yali : analyser la page Notion du jeu et faire l'expérience des premières minutes (FTUE).

@@ -13035,8 +13035,35 @@ function ftDo(k) {
   else if (k === 'semis') ftSemisOpen();
   else if (k === 'ginkgo') { sowGinkgoUI(); render(); }
 }
+/* ---------- Mesure anonyme du parcours ----------
+   Pour savoir où l'on décroche : étapes 1 à 7 atteintes, 8 = parcours fini, 9 = « Passer ».
+   Envoyé : un numéro tiré au hasard, l'étape, « telephone » ou « ordinateur ». Jamais le compte, le prénom ni la partie.
+   Le numéro vit dans son propre emplacement local, hors de la sauvegarde (qui, elle, est liée au compte), et il est effacé à la fin.
+   Seulement sur le site en ligne, et pas si le navigateur demande à ne pas être suivi. Un échec d'envoi ne gêne jamais le jeu. */
+const FTM = { K: 'jv-ftue-mesure', busy: false, on: LIVE && location.hostname === 'games.jflab.earth' && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1' };
+const ftmGet = () => { try { return JSON.parse(localStorage.getItem(FTM.K) || 'null'); } catch (e) { return null; } };
+const ftmSet = m => { try { if (m) localStorage.setItem(FTM.K, JSON.stringify(m)); else localStorage.removeItem(FTM.K); } catch (e) {} };
+function ftMesure(n) {
+  if (!FTM.on || !window.crypto || !crypto.randomUUID) return;
+  let m = ftmGet(); if (n === 1 && (!m || m.max > 1)) m = { r: crypto.randomUUID(), max: 0, q: [] };
+  if (!m || m.max >= n) return; /* parcours commencé avant la mesure, ou étape déjà comptée */
+  if (n === 9) m.q.push(9); else for (let k = m.max + 1; k <= n; k++) m.q.push(k);
+  m.max = n; ftmSet(m); ftmSend();
+}
+async function ftmSend() {
+  if (FTM.busy) return; FTM.busy = true;
+  try {
+    for (let m = ftmGet(); m && m.q.length; m = ftmGet()) {
+      const r = await fetch(CLOUD.url + '/rest/v1/jv_ftue', { method: 'POST', keepalive: true, headers: { apikey: CLOUD.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ run: m.r, step: m.q[0], device: PHONE() ? 'telephone' : 'ordinateur' }) });
+      if (!r.ok && r.status !== 409) break; /* 409 : déjà reçu. Autre erreur : on réessaiera à l'étape suivante */
+      const c = ftmGet(); if (!c || c.r !== m.r) continue; c.q.shift(); ftmSet(c.max >= 8 && !c.q.length ? null : c);
+    }
+  } catch (e) {}
+  FTM.busy = false;
+}
 /* fin du parcours : les objectifs déjà réussis sont validés d'un coup, puis Guildéon reprend la main */
 function ftEnd(skip) {
+  ftMesure(skip ? 9 : 8);
   S.ftue = 0; S.tuto = { done: true }; ui.tool = 'select'; ui.spade = null; FT.cur = null; if (!skip && S.arcNew === 'gardiens') S.arcNew = null;
   const got = []; if (!skip) for (let k = 0; k < 12; k++) { const q = G.quests(S).find(x => x.chain && x.done && !x.claimed); if (!q || !G.claimQuest(S, q.id).ok) break; got.push(q.t); }
   save(); render(); if (skip) { toast('Touche Guildéon quand tu veux : il garde ton prochain objectif.'); return; }
@@ -13053,7 +13080,7 @@ function renderFtue() {
   if (!el) { el = document.createElement('aside'); el.id = 'ftue'; el.setAttribute('aria-live', 'polite'); el.setAttribute('aria-label', 'Premiers pas avec Guildéon'); document.body.appendChild(el); }
   const busy = !!$('layer').innerHTML; if (busy) { el.hidden = true; return; }
   const st = ftStep(); if (!st) { ftEnd(false); return; }
-  if (FT.cur !== st.id) { FT.cur = st.id; if (st.id !== 'guilde' && ui.tool === 'spade') { ui.tool = 'select'; ui.spade = null; } if (st.on) st.on(); }
+  if (FT.cur !== st.id) { FT.cur = st.id; ftMesure(FTUE.indexOf(st) + 1); if (st.id !== 'guilde' && ui.tool === 'spade') { ui.tool = 'select'; ui.spade = null; } if (st.on) st.on(); }
   else if (st.id === 'guilde' && ui.tool !== 'spade') { ui.spade = SPADE[0]; ui.tool = 'spade'; }
   const k = FTUE.indexOf(st), b = typeof st.b === 'function' ? st.b() : st.b, img = document.querySelector('#gmasc img');
   const h = '<div class="ftb"><img src="" alt="Guildéon"><p>' + st.x() + '</p></div><div class="ftf"><span class="ftd" role="img" aria-label="Étape ' + (k + 1) + ' sur ' + FTUE.length + '">' + FTUE.map((_, j) => '<i class="' + (j < k ? 'ok' : j === k ? 'on' : '') + '"></i>').join('') + '</span><button type="button" class="fts" data-act="ftue-skip">Passer</button>' + (b ? '<button type="button" class="btn primary" data-act="ftue-do" data-k="' + b[1] + '">' + b[0] + '</button>' : '') + '</div>';

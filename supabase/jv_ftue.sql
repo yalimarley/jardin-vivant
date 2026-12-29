@@ -1,4 +1,4 @@
--- Mesure anonyme des premiers pas (src/ftue.js). À exécuter seulement avec l'accord de Yali.
+-- Mesure anonyme des premiers pas (src/ftue.js). Exécuté le 29/12/2026 avec l'accord de Yali : ne pas relancer.
 -- Une ligne par étape atteinte : 1 à 7 = étapes, 8 = parcours fini, 9 = « Passer ».
 -- Aucun lien avec auth.users ni avec les autres tables. Le jeu peut ajouter des lignes, jamais les lire, les modifier ni les effacer.
 -- Limite connue : la clé du jeu est publique, quelqu'un pourrait donc envoyer de fausses lignes.

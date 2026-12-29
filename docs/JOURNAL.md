@@ -4,7 +4,14 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
-## 28 décembre 2026 · branche `heroines` (non publiée)
+## 29 décembre 2026 · branche `missions-go` (non publiée)
+
+- Demande de Yali : pour « Transforme les déchets en pots », on ne savait pas où aller. Chaque mission de Guildéon a maintenant un bouton qui mène à l'action.
+- `src/ui.js` : table `GOT` (destination → libellé + action) et `GOMIS` (mission → destination) pour les missions écrites sans destination. Une destination lance la bonne tâche quand elle est possible (déchets, pots, débitumage, puits, arrosage, récolte, paillage, soins, mangeoire, affût…), sinon ouvre le bon écran (pelle, nursery, cuisine, boutique, album, herbier, quiz, Conseil…) ou explique ce qui manque (« il faut 2 déchets pour un pot », « pose d'abord une guilde »…).
+- `src/engine.js` : les missions générées (défi du jour, missions de saison, demandes des peuples, défense météo) portent leur destination (`go: 'c-<compteur>'`).
+- Vérifié : aucune mission sans destination (contrôle automatique), les 47 destinations cliquées dans le jeu sans erreur, tests, contrôle téléphone (docs/essais/missions_boutons.png).
+
+## 28 décembre 2026 · branche `heroines` (publiée)
 
 - Deux héroïnes et deux héros au choix : Yali (Gardiens), Zuri (Semeurs), Amaru (Mycéliens), Yuna (Veilleurs). Choix de Yali : échanger les rôles.
 - Quand on joue Zuri, Ren devient chef de la Grange des Semeurs ; quand on joue Yuna, Elias devient chef de l'Arbre des Veilleurs. Le modèle 3D du chef remplace celui de la cheffe au village (courses, guidage, portrait) ; missions, leçons, intros de chapitre, cadeaux et messages passent au nouveau chef (`leadName`, `leadAlt`, `swapTxt` dans `src/engine.js`). Fiches des chefs écrites pour Ren et Elias (`LEAD_ALT`).

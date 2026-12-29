@@ -2141,7 +2141,7 @@ function make(P) {
       s.req = { w, list };
     }
     const left = 7 - ageD(s) % 7;
-    return s.req.list.map(r => { const have = Math.min(r.n, Math.max(0, reqCnt(s, r.c) - r.base)), claimed = !!s.gq.claimed[r.id]; const rw = { compost: 1 }; return { id: r.id, req: r.k, t: TRADS[r.k].g + ' : ' + r.t, say: r.why + ' (' + left + ' jour' + (left > 1 ? 's' : '') + ' pour le faire.)', have, need: r.n, done: have >= r.n, claimed, rw, label: rwLabel(rw), daily: false, go: '', chain: false }; });
+    return s.req.list.map(r => { const have = Math.min(r.n, Math.max(0, reqCnt(s, r.c) - r.base)), claimed = !!s.gq.claimed[r.id]; const rw = { compost: 1 }; return { id: r.id, req: r.k, t: TRADS[r.k].g + ' : ' + r.t, say: r.why + ' (' + left + ' jour' + (left > 1 ? 's' : '') + ' pour le faire.)', have, need: r.n, done: have >= r.n, claimed, rw, label: rwLabel(rw), daily: false, go: 'c-' + r.c, chain: false }; });
   }
   /* Les « méchants » du climat : quand une intempérie est annoncée, Guildéon propose de préparer le jardin avant son arrivée.
      Réussie à temps, elle rapporte du paillage ; l’intempérie passée, elle disparaît. */
@@ -2150,7 +2150,7 @@ function make(P) {
     if (!s.yali || !s.chosen || !(s.boosters > 0)) return null; const f = forecastInfo(s);
     if (f && WXDEF[f.kind] && f.days >= 1 && (!s.wxd || s.wxd.day !== s.day + f.days || s.wxd.ev !== f.kind)) { const D = WXDEF[f.kind]; s.wxd = { ev: f.kind, day: s.day + f.days, c: D.c, n: D.n, base: reqCnt(s, D.c) }; }
     if (!s.wxd || s.day > s.wxd.day) return null; const D = WXDEF[s.wxd.ev], id = 'w_' + s.wxd.ev + '_' + s.wxd.day, have = Math.min(s.wxd.n, Math.max(0, reqCnt(s, s.wxd.c) - s.wxd.base)), rw = { paillage: 2 }, left = s.wxd.day - s.day;
-    return { id, t: D.t, say: D.why + (left > 0 ? ' (' + left + ' jour' + (left > 1 ? 's' : '') + ' avant son arrivée.)' : ' (C’est aujourd’hui !)'), have, need: s.wxd.n, done: have >= s.wxd.n, claimed: !!s.gq.claimed[id], rw, label: rwLabel(rw), daily: false, go: '', chain: false, wx: s.wxd.ev };
+    return { id, t: D.t, say: D.why + (left > 0 ? ' (' + left + ' jour' + (left > 1 ? 's' : '') + ' avant son arrivée.)' : ' (C’est aujourd’hui !)'), have, need: s.wxd.n, done: have >= s.wxd.n, claimed: !!s.gq.claimed[id], rw, label: rwLabel(rw), daily: false, go: 'c-' + D.c, chain: false, wx: s.wxd.ev };
   }
   /* Mission de saison (mode peuples, pendant la campagne) : dès l’arrivée, un peuple déjà rencontré demande un geste de la saison en cours ;
      une nouvelle demande à chaque saison du jeu. Pas de pénalité si on la manque : elle est simplement remplacée. */
@@ -2165,7 +2165,7 @@ function make(P) {
       s.smis = { key, k: pk.k, c: pk.x.c, n: pk.x.n, t: pk.x.t, why: pk.x.why, base: reqCnt(s, pk.x.c), sn: SAISON_N[si] };
     }
     const r = s.smis, id = 's_' + r.key, have = Math.min(r.n, Math.max(0, reqCnt(s, r.c) - r.base)), rw = { compost: 1, paillage: 2 };
-    return { id, t: 'Mission ' + (r.sn === 'été' ? 'de l’été' : r.sn === 'automne' ? 'de l’automne' : r.sn === 'hiver' ? 'de l’hiver' : 'du printemps') + ' · ' + TRADS[r.k].g + ' : ' + r.t, say: r.why, have, need: r.n, done: have >= r.n, claimed: !!s.gq.claimed[id], rw, label: rwLabel(rw), daily: false, go: '', chain: false, season: r.sn };
+    return { id, t: 'Mission ' + (r.sn === 'été' ? 'de l’été' : r.sn === 'automne' ? 'de l’automne' : r.sn === 'hiver' ? 'de l’hiver' : 'du printemps') + ' · ' + TRADS[r.k].g + ' : ' + r.t, say: r.why, have, need: r.n, done: have >= r.n, claimed: !!s.gq.claimed[id], rw, label: rwLabel(rw), daily: false, go: 'c-' + r.c, chain: false, season: r.sn };
   }
   const CHAIN = ['faux1', 'spot1', 'plant1', 'plant2', 'serre0', 'semis1', 'plant3', 'paille1', 'wild1', 'mush1', 'skill1', 'terreau1', 'cut1', 'booster', 'shop1', 'guilde1'];
   const CHAIN_Y = ['plant1', 'gink1'].concat(CHAIN.filter(id => id !== 'plant1' && id !== 'faux1' && id !== 'wild1' && id !== 'mush1'));
@@ -2195,7 +2195,7 @@ function make(P) {
     const feas = x => x.k === 'water' ? cl.filter(c => c.water < 60).length + (dcd.water || 0) >= x.need : x.k === 'harvest' ? cl.filter(c => c.ready).length + (dcd.harvest || 0) >= x.need : (s.mats.paillage > 0 || (dcd.mulch || 0) > 0) && cl.length >= x.need;
     let di = s.day % DAILY.length; for (let t = 0; t < DAILY.length && !feas(DAILY[di]) && !(dcd[DAILY[di].k] > 0); t++) di = (di + 1) % DAILY.length;
     const d = DAILY[di], okD = feas(d) || dcd[d.k] > 0, dc = s.gq.dc.day === s.day ? (s.gq.dc[d.k] || 0) : 0, did = 'j' + s.day;
-    if (okD && (s.day % 3 === 0 || dc > 0) || s.gq.claimed[did]) out.push({ id: did, t: d.t, say: d.say, have: Math.min(d.need, dc), need: d.need, done: dc >= d.need, claimed: !!s.gq.claimed[did], rw: d.rw, label: rwLabel(d.rw), daily: true });
+    if (okD && (s.day % 3 === 0 || dc > 0) || s.gq.claimed[did]) out.push({ id: did, t: d.t, say: d.say, have: Math.min(d.need, dc), need: d.need, done: dc >= d.need, claimed: !!s.gq.claimed[did], rw: d.rw, label: rwLabel(d.rw), daily: true, go: 'c-' + d.k });
     out.forEach(q => { if (s.yali) { q.fv = 0; return; } q.fv = q.daily ? (s.succV === 2 ? 2 : 3) : Math.max(s.succV === 2 ? 3 : 5, Math.round((s.succV === 2 ? 3 : 5) + ((q.rw && q.rw.boost) || 0) * (s.succV === 2 ? .3 : .5))); q.label = (q.label ? q.label + ' + ' : '') + q.fv + ' ginkgos'; });
     return s.yali && LEAD_SWAP[heroOf(s)] ? out.map(q => Object.assign({}, q, { t: swapTxt(s, q.t), say: swapTxt(s, q.say) })) : out;
   }

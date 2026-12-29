@@ -516,6 +516,10 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
   const o = NG0(); o.yali = false; const f1 = o.feves || 0; G.mgFinish(o, G.mgToday(o)[0], 3); ok((o.feves || 0) > f1, 'ginkgos : les anciennes parties hors peuples gardent les mini-jeux');
 }
 
+{ const f = G.newGame(); f.wood = 5; const h0 = f.mats.hotel || 0, r = G.fabWood(f, 'hotel'); ok(r.ok && f.wood === 2 && f.mats.hotel === h0 + 1, 'fabrication : 3 bûches font un hôtel à insectes');
+  ok(!G.fabWood(f, 'hotel').ok && f.wood === 2, 'fabrication : sans assez de bûches, rien ne se fabrique'); const p0 = f.mats.paillage; ok(G.fabWood(f, 'broyat').ok && f.mats.paillage === p0 + 3, 'fabrication : le broyat de branches donne du paillage');
+  f.dechets = 5; const g0 = f.mats.godet || 0; ok(G.recycleLitter(f) === 2 && f.dechets === 1 && f.mats.godet === g0 + 2, 'fabrication : 4 déchets font 2 godets'); }
+
 { /* bulles de vie : halo par guilde complète, proportionnel à la taille choisie, qui recule si une plante meurt */
   const sh = G.newGame(); delete sh.bitume; sh.spots = sh.spots || [];
   const r5 = G.addSpot(sh, 'guild', 5, 0, 0), r3 = G.addSpot(sh, 'guild', 3, 9, 0), r7 = G.addSpot(sh, 'guild', 7, -9, 0);

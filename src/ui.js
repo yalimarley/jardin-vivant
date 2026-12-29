@@ -534,7 +534,7 @@ function openHab(r) {
   const rdy = G.semsReady ? G.semsReady(S) : 0, mt = S.mats || {};
   const ACTS = {
     gardiens: [btn('serre-open', 'Entrer dans la serre', 1)],
-    semeurs: [btn('gj-spade', 'Poser une guilde', 1)],
+    semeurs: [btn('gj-spade', 'Poser une guilde', 1), btn('fab-open', 'Atelier de fabrication')],
     myceliens: [btn(isY() ? 'table-open' : 'house-open', isY() ? 'La Table d’Abondance' : 'Le cellier et les peuples', 1)].concat((mt.paillage > 0 ? [btn('mode-mat', 'Pailler', 0, ' data-k="paillage"')] : []), (mt.compost > 0 ? [btn('mode-mat', 'Composter', 0, ' data-k="compost"')] : [])),
     veilleurs: [btn('fauna', 'Les visiteurs du jardin', 1), btn('photos', 'Mes photos')]
   }[r] || [];
@@ -1946,6 +1946,7 @@ function openAtelier() {
   const fresh = {}, kept = {}; S.stock.forEach(it => { const o = it.keep ? kept : fresh; o[it.pid] = (o[it.pid] || 0) + it.kg; });
   const dried = S.dryDay === S.day ? S.dryKg : 0, jars = S.mats.bocaux || 0, fid = Object.keys(fresh).map(Number).filter(id => fresh[id] > .03), kid = Object.keys(kept).map(Number).filter(id => kept[id] > .03);
   let h = '<p class="note-p">Ici tu transformes la récolte fraîche pour la garder longtemps. <b>Bocaux</b> : ' + jars + ' en réserve (un bocal = ' + fmt(JKG, 1) + ' kg, se garde plus d’un an). <b>Séchoir</b> : ' + (S.sechoir ? fmt(Math.max(0, DCAP - dried), 1) + ' kg libres aujourd’hui sur ' + DCAP + ' kg.' : 'pas encore installé.') + '</p>';
+  h += '<div class="acts" style="justify-content:flex-start"><button type="button" class="btn sm" data-act="fab-open">Atelier de fabrication : godets, purins, abris ›</button></div>';
   if (!S.sechoir) h += S.mats.sechoir > 0 ? '<div class="acts" style="justify-content:flex-start"><button type="button" class="btn sm primary" data-act="inst-sechoir">Installer le séchoir</button></div>' : '<p class="note-p">Achète un séchoir à la boutique pour sécher herbes et fruits.</p>';
   { const jb = S.jobs || [], rd = G.jobsReady(S).length, opt = G.tfOptions(S);
     h += '<h3 style="margin:10px 0 6px">En préparation <span class="k">· ' + G.tfUsed(S) + ' / ' + G.tfSlots(S) + ' places</span></h3>' + (jb.length ? '<div class="cuts">' + jb.map(j => { const I = G.jobInfo(j), left = j.ready - S.day, rdy = left <= 0, tot = Math.max(1, j.ready - j.day), pc = Math.max(4, Math.min(100, Math.round((S.day - j.day) / tot * 100))); return '<div class="cut' + (rdy ? ' ok' : ' grow') + '"><span class="pa" style="font-size:26px">' + I.e + '</span><b>' + I.n + '</b><small>' + esc(j.name) + (j.kg ? ' · ' + fmt(j.kg, 2) + ' kg' : '') + '</small>' + (rdy ? '<small><b>Prêt !</b></small>' : '<div class="bar"><i style="width:' + pc + '%"></i></div><small>⏱ prêt dans ' + left + ' jour' + (left > 1 ? 's' : '') + '</small>') + '</div>'; }).join('') + '</div>' + (rd ? '<div class="acts" style="justify-content:flex-start"><button type="button" class="btn sm primary" data-act="collect">Ranger au cellier (' + rd + ')</button></div>' : '<p class="note-p">Reviens dans quelques jours : une icône apparaîtra au-dessus de l’atelier quand c’est prêt.</p>') : '<p class="empty-f">Rien en cours. Lance une confiture, un sirop, des pickles, un dessert ou une tisane.</p>');
@@ -2051,6 +2052,23 @@ const SKILL_SVG = {
   cuisine: '<path d="M16 38h48l-4 26H20z" fill="#7a8a96"/><path d="M12 38h56" stroke="#5f6e79" stroke-width="5" stroke-linecap="round"/><path d="M30 28q-4-8 0-14M42 28q-4-8 0-14M54 28q-4-8 0-14" stroke="#c9d3d8" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M8 46h8M64 46h8" stroke="#5f6e79" stroke-width="4" stroke-linecap="round"/>'
 };
 const SKILL_ART = k => ({ trogne: MATS.trogne.svg, fabrication: MATS.ortie.svg, sechage: MATS.sechoir.svg, transformation: MATS.bocaux.svg })[k] || SKILL_SVG[k];
+/* ---------- Atelier de fabrication : recyclage, soins du jardin et aménagements, tout au même endroit ---------- */
+const RECIPE_D = { ortie: 'Engrais et fortifiant : remet d’aplomb une plante faible.', prele: 'Prévient les maladies des feuilles (champignons).', nichoir: 'Accueille les mésanges, qui mangent les chenilles.', oya: 'Pot en terre enterré qui arrose doucement les racines.', cuve: 'Récupère l’eau de pluie du toit.' };
+function openFabrique() {
+  const mt = S.mats || {}, d = S.dechets || 0, nl = G.litterLeft ? G.litterLeft(S) : 0, lv = G.skillLevel(S, 'fabrication'), wood = S.wood || 0;
+  const cost = r => [r.paillage ? r.paillage + ' paillage' + (r.paillage > 1 ? 's' : '') : '', r.compost ? r.compost + ' compost' : ''].filter(Boolean).join(' + ');
+  let h = '<p class="note-p">Ici, rien ne se jette : les déchets, le bois et les restes du jardin deviennent des outils pour la forêt.</p>';
+  h += '<p class="note-p"><b>En réserve :</b> ' + d + ' déchet' + (d > 1 ? 's' : '') + ' · ' + fmt(wood, 1) + ' bûche' + (wood >= 2 ? 's' : '') + ' · ' + (mt.paillage || 0) + ' paillage' + ((mt.paillage || 0) > 1 ? 's' : '') + ' · ' + (mt.compost || 0) + ' compost · ' + (mt.godet || 0) + ' godet' + ((mt.godet || 0) > 1 ? 's' : '') + '</p>';
+  const row = (t, sub, btn) => '<div class="tf-row"><div class="tf-h"><b>' + t + '</b> <span class="k">· ' + sub + '</span></div>' + btn + '</div>';
+  const bt = (act, k, l, dis) => '<div class="acts" style="justify-content:flex-start;margin:4px 0 8px"><button type="button" class="btn sm' + (dis ? '' : ' primary') + '" data-act="' + act + '"' + (k ? ' data-k="' + k + '"' : '') + (dis ? ' disabled title="' + esc(dis) + '"' : '') + '>' + l + '</button>' + (dis ? ' <small class="k">' + esc(dis) + '</small>' : '') + '</div>';
+  h += '<h3 style="margin:12px 0 6px">♻ Recyclage</h3>' + row('Godets de récupération', '2 déchets = 1 godet pour tes semis', bt('fab-pots', '', d >= 2 ? 'Transformer ' + (d - d % 2) + ' déchets en ' + Math.floor(d / 2) + ' godet' + (d >= 4 ? 's' : '') : 'Transformer en godets', d >= 2 ? '' : (nl > 0 ? 'Il faut 2 déchets : ramasse ceux du terrain.' : 'Il faut 2 déchets.')))
+    + (nl > 0 ? '<div class="acts" style="justify-content:flex-start;margin:0 0 8px"><button type="button" class="btn sm" data-act="task" data-id="dechets">Ramasser les déchets du terrain (' + nl + ')</button></div>' : '');
+  const rc = k => { const r = G.RECIPES[k], why = lv < r.lvl ? (lv < 1 ? 'Apprends d’abord la compétence Fabrication (Compétences, possible après ' + G.SKILLS.fabrication.req + ' plantations).' : 'Il faut le niveau ' + r.lvl + ' en Fabrication.') : (r.paillage || 0) > (mt.paillage || 0) ? 'Il te manque du paillage.' : (r.compost || 0) > (mt.compost || 0) ? 'Il te manque du compost.' : ''; return row(RECIPE_N[k], cost(r) + ' · ' + (RECIPE_D[k] || ''), bt('fab-craft', k, 'Fabriquer', why)); };
+  h += '<h3 style="margin:12px 0 6px">🌿 Soins du jardin</h3>' + (lv < 1 ? '<div class="acts" style="justify-content:flex-start"><button type="button" class="btn sm" data-act="skills">Voir les compétences ›</button></div>' : '') + ['ortie', 'prele'].map(rc).join('');
+  h += '<h3 style="margin:12px 0 6px">🪵 Aménagements et abris</h3>' + Object.keys(G.FAB_BOIS).map(k => { const r = G.FAB_BOIS[k]; return row(r.n, r.wood + ' bûches · ' + r.d, bt('fab-wood', k, 'Fabriquer', wood < r.wood ? 'Il te faut ' + r.wood + ' bûches : ramasse du bois mort en forêt ou taille une trogne.' : '')); }).join('') + ['nichoir', 'oya', 'cuve'].map(rc).join('');
+  h += '<p class="note-p"><small>Ce que tu fabriques rejoint ta barre de ressources : touche-le ensuite pour le poser au jardin. Les fabrications font progresser la compétence Fabrication (niveau ' + lv + ').</small></p>';
+  modal('Atelier de fabrication', h);
+}
 const RECIPE_N = { ortie: 'Purin d’ortie', prele: 'Prêle', nichoir: 'Nichoir à mésanges', oya: 'Oya', cuve: 'Cuve' };
 const SK_CAT = { plantation: 'culture', bouture: 'culture', greffe: 'culture', tonte: 'entretien', trogne: 'entretien', fabrication: 'entretien', cuisine: 'expertise', sechage: 'expertise', transformation: 'expertise', observation: 'expertise', herboristerie: 'expertise' };
 const SK_ORDER = ['plantation', 'tonte', 'trogne', 'bouture', 'greffe', 'fabrication', 'sechage', 'transformation', 'cuisine', 'observation', 'herboristerie'];
@@ -2448,7 +2466,7 @@ function openAvis() {
 }
 function openMenu() {
   const b = (act, icn, l) => '<button type="button" class="btn" data-act="' + act + '">' + (icn ? ico(icn) : '') + l + '</button>';
-  modal('Menu', '<div class="menu" style="gap:10px">' + b('avis', 'book', 'Donner mon avis') + b('herbier', 'leaf', 'Herbier') + b('journal', 'book', 'Carnet') + b('album', 'leaf', 'Album de la faune') + (isY() ? '' : b('mglist', 'leaf', 'Mini-jeux')) + (LIVE ? '' : b('time', 'clock', 'Temps')) + b('famille', 'leaf', isY() ? 'Peuples' : 'Famille') + b('compte', 'leaf', CLOUD.sess ? 'Mon compte' : 'Compte en ligne') + '</div><h3 style="margin:16px 0 6px">État du jardin</h3><div class="gauges" style="flex-wrap:wrap">' + $('gauges').innerHTML + '</div><div class="sep" style="height:1px;background:var(--line);margin:16px 0"></div><div class="menu" style="gap:10px">' + b('gardens', '', 'Mes parties (' + MAXG + ' emplacements)') + b('tuto-restart', '', 'Revoir le tutoriel') + b('g-reset', '', 'Recommencer cette partie') + '</div>');
+  modal('Menu', '<div class="menu" style="gap:10px">' + b('avis', 'book', 'Donner mon avis') + b('fab-open', 'leaf', 'Atelier de fabrication') + b('herbier', 'leaf', 'Herbier') + b('journal', 'book', 'Carnet') + b('album', 'leaf', 'Album de la faune') + (isY() ? '' : b('mglist', 'leaf', 'Mini-jeux')) + (LIVE ? '' : b('time', 'clock', 'Temps')) + b('famille', 'leaf', isY() ? 'Peuples' : 'Famille') + b('compte', 'leaf', CLOUD.sess ? 'Mon compte' : 'Compte en ligne') + '</div><h3 style="margin:16px 0 6px">État du jardin</h3><div class="gauges" style="flex-wrap:wrap">' + $('gauges').innerHTML + '</div><div class="sep" style="height:1px;background:var(--line);margin:16px 0"></div><div class="menu" style="gap:10px">' + b('gardens', '', 'Mes parties (' + MAXG + ' emplacements)') + b('tuto-restart', '', 'Revoir le tutoriel') + b('g-reset', '', 'Recommencer cette partie') + '</div>');
 }
 function applyHud() {
   const tl = document.querySelector('.tools'); if (tl) { tl.classList.toggle('shut', !ui.toolsOpen); tl.classList.toggle('act', !!ui.tool && ui.tool !== 'select'); }
@@ -2703,10 +2721,10 @@ const GOT = {
   'c-feuillesD': ['Ramasser des feuilles', () => fireGo('feuilles')],
   'c-gardiens': ['Les Gardiens', () => openRefuge('gardiens')], 'c-semeurs': ['Les Semeurs', () => openRefuge('semeurs')], 'c-myceliens': ['Les Mycéliens', () => openRefuge('myceliens')], 'c-veilleurs': ['Les Veilleurs', () => openRefuge('veilleurs')],
   dechets: ['Ramasser', () => goTask(['dechets'], 'Le terrain est propre : il n’y a plus de déchets à ramasser.')],
-  recycle: ['Fabriquer les pots', () => { if (!goTask(['recycle'])) { if ((S.dechets || 0) < 2 && goTask(['dechets'])) toast('Il faut 2 déchets pour un pot : ' + pName() + ' va d’abord en ramasser.'); else toast('Il faut 2 déchets pour un pot : ramasse d’abord ceux du terrain.'); } }],
+  recycle: ['Atelier de fabrication', () => openFabrique()], fabrique: ['Atelier de fabrication', () => openFabrique()],
   bitume: ['Débitumer', () => goTask(['bitume'], 'Le chantier de débitumage est en cours : reviens demain.')],
   puits: ['Aller au puits', () => { if (!goTask(['puits'])) openPuits(); }],
-  refuge: ['Poser un abri', () => goMat(['pierres', 'boismort', 'hotel'], 'Il te faut un tas de pierres, du bois mort ou un hôtel à insectes : la boutique en propose.')],
+  refuge: ['Poser un abri', () => { if (['pierres', 'boismort', 'hotel'].some(x => (S.mats[x] || 0) > 0)) goMat(['pierres', 'boismort', 'hotel'], ''); else { toast('Fabrique un tas de bois mort ou un hôtel à insectes avec des bûches, puis pose-le au jardin.'); openFabrique(); } }],
   cuve: ['Poser la cuve', () => goMat(['cuve'], 'Il te faut une cuve de récupération : elle est à la boutique.')],
   banc: ['Poser un banc', () => goMat(['banc', 'hamac'], 'Il te faut un banc ou un hamac : la boutique en propose.')],
   feeder: ['Remplir la mangeoire', () => { if (!goTask(['act-feeder'])) goMat(['mangeoire'], 'Il te faut une mangeoire : la boutique en propose.'); }],
@@ -2715,7 +2733,7 @@ const GOT = {
   tisane: ['Préparer', () => goTask(['act-tisane'], 'Il te faut des plantes à tisane (menthe, mélisse…) dans ton jardin.')],
   affut: ['Faire l’affût', () => goTask(['act-affut'], 'L’affût se fait à la tombée du jour.')],
   ronde: ['Faire la ronde', () => goTask(['act-ronde'], 'La ronde se fait le soir, avec la lampe.')],
-  heal: ['Soigner', () => { if (!goTask(['heal'])) { toast('Aucune plante malade : fabrique un purin à l’atelier pour être prêt.'); openAtelier(); } }],
+  heal: ['Soigner', () => { if (!goTask(['heal'])) { toast('Aucune plante malade : fabrique un purin à l’avance pour être prêt.'); openFabrique(); } }],
   mow: ['Tondre', () => fireAct('tool-faux')],
   spade: ['Prendre la pelle', () => openSpade()], plant: ['Planter', goPlant],
   serre: ['Ouvrir la nursery', () => openSerre()], booster: ['Ouvrir un colis', () => openBooster()],
@@ -2820,7 +2838,7 @@ function savoirDo(k) {
     else toast('Première étape : fais revivre le sol (paillage, compost, plantes). Bientôt, tu trouveras un noyau d’arbre à semer au nord.'); }
   else if (k === 'miel') { if (S.grid.some(c => c && c.furn === 'ruche')) toast('Ta ruche est posée : touche-la quand le miel est prêt (de mai à septembre).'); else if ((S.mats.ruche || 0) > 0) toast('Tu as une ruche dans ton matériel : pose-la dans une guilde fleurie.'); else { const why = G.shopInfo && (G.shopInfo(S, 'ruche') || {}).why; if (why) toast('La ruche : ' + why.charAt(0).toLowerCase() + why.slice(1) + '.'); openShop(); } }
   else if (k === 'bouture') openSerre('bouture');
-  else if (k === 'fab') openSkills();
+  else if (k === 'fab') openFabrique();
 }
 function lessonOpen(k) {
   const L = G.LESSONS[k]; if (!L) return; if ((S.lessons || {})[k] != null) { toast('Tu as déjà répondu à cette question.'); return; }
@@ -3057,6 +3075,10 @@ document.addEventListener('click', e => {
     case 'fiche-close': ui.mushSel = null; ui.sel = -1; ui.mvFrom = -1; render(); break;
     case 'skill-trogne': closeModal(); ui.tool = 'select'; ui.mode = { type: 'mat', k: 'trogne' }; render(); toast('Touche un arbre au bord du jardin pour le tailler en trogne.'); break;
     case 'skill-mode': closeModal(); ui.tool = 'select'; ui.mvFrom = -1; ui.delPending = -1; ui.mode = { type: 'skill', k: a.dataset.k }; render(); break;
+    case 'fab-open': openFabrique(); break;
+    case 'fab-pots': { const n = G.recycleLitter(S); toast(n ? n + ' godet' + (n > 1 ? 's' : '') + ' fabriqué' + (n > 1 ? 's' : '') + ' avec les déchets.' : 'Il faut 2 déchets pour un godet.'); save(); render(); openFabrique(); break; }
+    case 'fab-wood': { const r = G.fabWood(S, a.dataset.k); toast(r.ok ? 'Fabriqué : ' + r.n.toLowerCase() + '.' : r.msg); save(); render(); openFabrique(); break; }
+    case 'fab-craft': { const r = G.craft(S, a.dataset.k); toast(r.ok ? 'Fabriqué : ' + RECIPE_N[a.dataset.k].toLowerCase() + '.' : r.msg); save(); render(); openFabrique(); break; }
     case 'craft': { const r = G.craft(S, a.dataset.k); toast(r.ok ? 'Fabriqué : ' + RECIPE_N[a.dataset.k].toLowerCase() + '.' : r.msg); save(); render(); openSkills(); break; }
     case 'seasons': openSeasons(); break;
     case 'macros': openMacros(); break;

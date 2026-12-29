@@ -4,6 +4,15 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 29 décembre 2026 · branche `atelier-fabrication` (non publiée, part de `missions-go`)
+
+- Demande de Yali : un atelier pour les fabrications. Nouvel écran « Atelier de fabrication » (`openFabrique` dans `src/ui.js`) qui regroupe :
+  - Recyclage : déchets → godets (2 pour 1), avec un raccourci pour ramasser les déchets du terrain ;
+  - Soins du jardin : purin d'ortie, prêle (recettes existantes, auparavant cachées dans Compétences) ;
+  - Aménagements et abris : nouvelles recettes au bois (`FAB_BOIS`, `fabWood` dans `src/engine.js`) : hôtel à insectes (3 bûches), tas de bois mort (2), broyat de branches (2 bûches → 3 paillages) ; plus nichoir, oya, cuve (recettes existantes).
+- Accès : menu, Grange des Semeurs, Table d'Abondance. Missions « Transforme les déchets en pots », « Fabrique ton premier soin », « Offre un refuge à la faune » et « Soigner » y mènent.
+- Vérifié : 4 nouveaux tests, fabrications cliquées dans le jeu sans erreur, contrôle téléphone (docs/essais/atelier_fabrication.png).
+
 ## 29 décembre 2026 · branche `missions-go` (non publiée)
 
 - Demande de Yali : pour « Transforme les déchets en pots », on ne savait pas où aller. Chaque mission de Guildéon a maintenant un bouton qui mène à l'action.

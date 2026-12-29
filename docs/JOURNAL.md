@@ -4,7 +4,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
-## 29 décembre 2026 · Claude · branche `sons-et-rythme` (non publiée)
+## 29 décembre 2026 · Claude · branche `sons-et-rythme` (publiée)
 
 - Demande de Yali après la revue game design : corriger le bilan du matin et la mission du premier animal, ajouter les sons.
 - Bilan du matin : en mode peuples, le jeu donne un sac de compost tous les 7 jours, le texte annonçait 6 ginkgos. Texte corrigé.
@@ -13,7 +13,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Couper le son : bouton haut-parleur pendant les premiers pas, puis dans le menu. Réglage local `jv-son`. Son suspendu quand l'onglet est caché.
 - Vérifié : tests du moteur (3 nouveaux) ; niveaux mesurés pour chaque son ; premiers pas et ancienne partie dans un navigateur simulé, sans erreur.
 - Non vérifié : écoute humaine, vrai téléphone (iPhone en mode silencieux compris).
-- Rien publié, Supabase non touché.
+- Publié sur `main` avec l'accord de Yali (« Publie »). Supabase non touché.
 
 ## 29 décembre 2026 · Claude · branche `mesure-premiers-pas` (publiée)
 

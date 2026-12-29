@@ -572,6 +572,9 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
   sa.gq.claimed.guilde2 = sa.gq.claimed.repas5 = sa.gq.claimed.auto25 = sa.gq.claimed.fete1 = true; G.quests(sa); G.quests(sa); ok(sa.act2Done, 'acte II terminé'); }
 /* --- premiers pas (FTUE) : nouvelles parties seulement --- */
 { const sf = NGR(); G.chooseCommunity(sf, 'Yali', 'semeurs'); ok(sf.ftue === 1, 'premiers pas : actifs dans une nouvelle partie du mode peuples');
+  { const fa = NGR(); G.chooseCommunity(fa, 'Yali', 'semeurs'); ok(G.firstAnimalQuest(fa) === null, 'premier animal : pas de mission validée sans animal');
+    fa.firstAnimal = { id: 'abeille', day: fa.day }; const pa = fa.mats.paillage, q1 = G.firstAnimalQuest(fa); ok(q1 && fa.gq.claimed.vivant1 && fa.mats.paillage === pa + 2, 'premier animal : mission validée à son arrivée, avec sa récompense');
+    ok(G.firstAnimalQuest(fa) === null && fa.mats.paillage === pa + 2, 'premier animal : récompense donnée une seule fois'); }
   const old = JSON.parse(JSON.stringify(sf)); delete old.ftue; if (G.fixSave) G.fixSave(old); ok(!old.ftue, 'premiers pas : une ancienne partie ne les voit pas'); }
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);

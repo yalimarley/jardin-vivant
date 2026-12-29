@@ -1,0 +1,83 @@
+/* ---------- Premiers pas (FTUE) : les premières minutes d'une nouvelle partie du mode peuples ----------
+   Une seule consigne et une seule action à la fois. Le reste de l'interface est masqué (classe « ftue » sur <body>).
+   S.ftue = 1 pendant le parcours, 0 ensuite. Absent des anciennes parties : elles ne le voient jamais.
+   L'étape n'est pas enregistrée : elle se déduit de l'état du jeu, donc un rechargement reprend au bon endroit. */
+const FT = { cur: null, t0: 0, cam: 0 };
+const ftueOn = () => !!(S && S.ftue === 1 && S.yali && S.chosen && !S.demo && !VIS);
+const ftGuild = () => (S.spots || []).find(o => o.t === 'guild');
+const ftFill = () => { const g = ftGuild(); return g ? { n: g.cells.filter(i => S.grid[i] && P[S.grid[i].pid]).length, q: (S.pq || []).filter(o => g.cells.includes(o.i)).length, of: g.cells.length } : { n: 0, q: 0, of: 5 }; };
+const ftPlantable = () => { const g = ftGuild(); if (!g) return []; return Object.keys(S.cards || {}).map(Number).filter(id => P[id] && S.cards[id] > 0).map(id => ({ id, i: spotPickSlot(g, P[id]) })).filter(o => o.i !== undefined && G.plantCheck(S, o.i, o.id).ok); };
+const ftSeeds = () => Object.keys(S.seeds || {}).map(Number).filter(id => P[id] && S.seeds[id] > 0);
+const ftFocus = (x, z, d) => { if (window.V3D && V3D.on && V3D.camTo) V3D.camTo(x, z, d); };
+const ftVillage = () => { if (window.V3D && V3D.on && V3D.goVillage && !V3D.atVillage()) V3D.goVillage(true); };
+const ftLead = k => G.leadName(S, { semeurs: 'Zuri', gardiens: 'Mei' }[k]);
+const FTUE = [
+  { id: 'colis', done: () => S.boosters >= 1,
+    x: () => 'Regarde le ciel, ' + pName() + ' ! L’oiseau messager nous apporte un colis de graines.', b: ['Ouvrir le colis', 'colis'] },
+  { id: 'guilde', done: () => !!ftGuild(),
+    x: () => 'La terre est nue. <b>Touche le sol</b>, à l’endroit que tu veux : ta première guilde y naîtra, une petite équipe de plantes qui s’entraident.',
+    on: () => { ui.spade = SPADE[0]; ui.tool = 'spade'; ui.mode = null; if (window.V3D && V3D.gardenFocus) V3D.gardenFocus(); } },
+  { id: 'planter', done: () => { const f = ftFill(); return f.n + f.q > 0 && !(f.n + f.q < f.of && ftPlantable().length) || f.n + f.q === 0 && !ftPlantable().length; },
+    x: () => 'Ta guilde attend ses plantes : un arbre au centre, les autres autour.', b: ['Choisir les plantes', 'planter'], on: () => setTimeout(() => { if (ftueOn() && FT.cur === 'planter' && !$('layer').innerHTML) ftPlantOpen(); }, 700) },
+  { id: 'pousse', done: () => !ftFill().q,
+    x: () => { const f = ftFill(); return esc(ftLead('semeurs')) + ', des Semeurs, met tes plantes en terre : <b>' + f.n + ' sur ' + (f.n + f.q) + '</b>.'; },
+    on: () => { const g = ftGuild(); if (g) ftFocus(g.x, g.z, 20); } },
+  { id: 'bulle', done: () => !!S.ftBulle || !ftGuild(),
+    x: () => { const g = ftGuild(), h = g && G.lifeHalos(S).some(o => o.id === g.id); return h ? 'Ta guilde est complète. Regarde : l’herbe et les fleurs reviennent autour d’elle. C’est ta première <b>bulle de vie</b> !' : 'Tes premières plantes sont en terre. Quand ta guilde sera complète, une <b>bulle de vie</b> naîtra autour d’elle.'; },
+    b: ['Continuer', 'bulle'], on: () => { const g = ftGuild(); if (g) ftFocus(g.x, g.z, 24); } },
+  { id: 'semis', done: () => !ftSeeds().length || ((S.gq && S.gq.cnt.sem) || 0) >= 1,
+    x: () => 'Il reste une graine dans ton colis. À la nursery, ' + esc(ftLead('gardiens')) + ' va te montrer comment la faire germer.', b: ['Aller à la nursery', 'semis'], on: ftVillage },
+  { id: 'ginkgo', done: () => !!S.ginkgo || !(S.ginkgoSeed > 0),
+    x: () => sowGinkgoUI.busy ? esc(ftLead('semeurs')) + ' plante le noyau au milieu du village…' : 'Dernier trésor du colis : un noyau de <b>ginkgo</b>. En grandissant, l’arbre donnera les noyaux dorés, la monnaie des quatre peuples.',
+    b: () => sowGinkgoUI.busy ? null : ['Planter le noyau', 'ginkgo'],
+    on: () => { const g = window.V3D && V3D.gkSpot && V3D.gkSpot(); if (g) ftFocus(g[0], g[1], 24); else ftVillage(); } }
+];
+function ftStep() { return FTUE.find(s => !s.done()) || null; }
+function ftPlantOpen() {
+  const L = ftPlantable(), g = ftGuild(); if (!g) return; if (!L.length) { closeModal(); return; }
+  const ROLE = { Arbre: 'donne l’ombre et les fruits', Arbuste: 'nourrit et abrite', Grimpante: 'monte dans l’arbre', 'Herbacée': 'attire les insectes utiles', Racine: 'ameublit la terre', 'Couvre-sol': 'garde le sol humide' };
+  const f = ftFill(), ord = Object.keys(ROLE); L.sort((a, b) => ord.indexOf(P[a.id].strate) - ord.indexOf(P[b.id].strate));
+  modal('Ta première guilde', '<p class="note-p">Touche une plante pour la mettre en terre. Chacune a son rôle.</p><div class="ftpl">' + L.map(o => { const p = P[o.id]; return '<button type="button" class="ftp" data-act="ftue-plant" data-pid="' + p.id + '"><span class="pa">' + cardArt(p) + '</span><span class="ftt"><b>' + esc(p.name) + '</b><small>' + esc(p.strate) + ' : ' + ROLE[p.strate] + '</small></span><em>Planter</em></button>'; }).join('') + '</div><div class="acts" style="justify-content:space-between;align-items:center;margin-top:10px"><small>' + (f.n + f.q) + ' sur ' + f.of + ' choisies</small><button type="button" class="btn primary" data-act="ftue-plantall">Tout planter</button></div>');
+}
+function ftPlant(ids) {
+  const g = ftGuild(); if (!g) return;
+  ids.forEach(id => { const i = spotPickSlot(g, P[id]); if (i === undefined) return; const r = G.queuePlant(S, i, id, {}); if (!r.ok) toast(r.msg); });
+  save(); if (ftPlantable().length) { render(); ftPlantOpen(); } else closeModal();
+}
+function ftSemisOpen() {
+  const id = ftSeeds()[0], p = P[id]; if (!p) { render(); return; }
+  const kd = G.seedKind(p) === 'noyau' ? 'Ce noyau' : 'Cette graine';
+  modal('La nursery des Gardiens', '<div class="fy-card">' + (portraitImg('mei', 96) || '') + '<div class="fy-id"><b>' + esc(G.MEI.n) + '</b><span>' + esc(G.MEI.t) + '</span></div></div><p class="note-p">« Un peu de terre, un peu d’eau, un peu de patience. ' + kd + ' deviendra un jeune plant. »</p><div class="ftpl"><button type="button" class="ftp" data-act="ftue-sow" data-pid="' + id + '"><span class="pa">' + cardArt(p) + '</span><span class="ftt"><b>' + esc(p.name) + '</b><small>prend un godet, germe en 1 minute</small></span><em>Semer</em></button></div>');
+}
+function ftDo(k) {
+  if (k === 'colis') openBooster();
+  else if (k === 'planter') ftPlantOpen();
+  else if (k === 'bulle') { S.ftBulle = 1; save(); render(); }
+  else if (k === 'semis') ftSemisOpen();
+  else if (k === 'ginkgo') { sowGinkgoUI(); render(); }
+}
+/* fin du parcours : les objectifs déjà réussis sont validés d'un coup, puis Guildéon reprend la main */
+function ftEnd(skip) {
+  S.ftue = 0; S.tuto = { done: true }; ui.tool = 'select'; ui.spade = null; FT.cur = null; if (!skip && S.arcNew === 'gardiens') S.arcNew = null;
+  const got = []; if (!skip) for (let k = 0; k < 12; k++) { const q = G.quests(S).find(x => x.chain && x.done && !x.claimed); if (!q || !G.claimQuest(S, q.id).ok) break; got.push(q.t); }
+  save(); render(); if (skip) { toast('Touche Guildéon quand tu veux : il garde ton prochain objectif.'); return; }
+  const n = G.boosterIn(S), sem = G.semsOf(S)[0];
+  modal('La révolution a commencé', '<p class="tr-lead">Bravo ' + esc(pName()) + ' ! Là où il n’y avait que de la terre nue, une petite forêt commence.</p><h3 class="gh">Et maintenant ?</h3><ul class="ftn">'
+    + (sem ? '<li><b>Dans une minute</b><span>ta graine de ' + esc(P[sem.pid].name.toLowerCase()) + ' aura germé à la nursery.</span></li>' : '')
+    + '<li><b>Demain</b><span>tes plantes auront poussé, et une nouvelle graine t’attendra. Un jour dans le jeu dure un vrai jour.</span></li>'
+    + '<li><b>' + (n > 0 ? 'Dans ' + n + ' jour' + (n > 1 ? 's' : '') : 'Bientôt') + '</b><span>l’oiseau messager reviendra avec un autre colis.</span></li></ul>'
+    + '<div class="acts" style="justify-content:flex-end;margin-top:12px">' + (CLOUD.sess ? '' : '<button type="button" class="btn" data-act="compte">Sauvegarder en ligne</button>') + '<button type="button" class="btn primary" data-act="ftue-go">Continuer</button></div>');
+}
+function renderFtue() {
+  document.body.classList.toggle('ftue', !!(S && S.ftue === 1 && S.yali && !S.demo && !VIS));
+  let el = $('ftue'); if (!ftueOn()) { if (el) el.hidden = true; FT.cur = null; return; }
+  if (!el) { el = document.createElement('aside'); el.id = 'ftue'; el.setAttribute('aria-live', 'polite'); el.setAttribute('aria-label', 'Premiers pas avec Guildéon'); document.body.appendChild(el); }
+  const busy = !!$('layer').innerHTML; if (busy) { el.hidden = true; return; }
+  const st = ftStep(); if (!st) { ftEnd(false); return; }
+  if (FT.cur !== st.id) { FT.cur = st.id; if (st.id !== 'guilde' && ui.tool === 'spade') { ui.tool = 'select'; ui.spade = null; } if (st.on) st.on(); }
+  else if (st.id === 'guilde' && ui.tool !== 'spade') { ui.spade = SPADE[0]; ui.tool = 'spade'; }
+  const k = FTUE.indexOf(st), b = typeof st.b === 'function' ? st.b() : st.b, img = document.querySelector('#gmasc img');
+  const h = '<div class="ftb"><img src="" alt="Guildéon"><p>' + st.x() + '</p></div><div class="ftf"><span class="ftd" role="img" aria-label="Étape ' + (k + 1) + ' sur ' + FTUE.length + '">' + FTUE.map((_, j) => '<i class="' + (j < k ? 'ok' : j === k ? 'on' : '') + '"></i>').join('') + '</span><button type="button" class="fts" data-act="ftue-skip">Passer</button>' + (b ? '<button type="button" class="btn primary" data-act="ftue-do" data-k="' + b[1] + '">' + b[0] + '</button>' : '') + '</div>';
+  if (FT.h !== h) { FT.h = h; el.innerHTML = h; if (img) el.querySelector('img').src = img.src; }
+  el.dataset.st = st.id; el.hidden = false;
+}

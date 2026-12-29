@@ -62,7 +62,7 @@ async function meteoFetch(force) {
     S.log = S.log || []; if (!S.log[0] || S.log[0].text !== msg) S.log.unshift({ day: S.day, type: 'good', text: msg }); toast(msg); save(); render();
   } catch (e) { /* pas de réseau : la météo du jeu continue */ } finally { meteoBusy = false; }
 }
-setInterval(() => { if (!S || !S.yali || !S.chosen || S.demo || !(S.boosters > 0)) return; const c = meteoCfg(); if (!c) { const l = $('layer'); if (l && !l.innerHTML.trim() && !ui.meteoAsked) { ui.meteoAsked = true; meteoAsk(); } return; } meteoFetch(false); }, 6000);
+setInterval(() => { if (!S || !S.yali || !S.chosen || S.demo || !(S.boosters > 0) || ftueOn()) return; const c = meteoCfg(); if (!c) { const l = $('layer'); if (l && !l.innerHTML.trim() && !ui.meteoAsked && (S.day || 0) > (S.born || 0) + 1) { ui.meteoAsked = true; meteoAsk(); } return; } meteoFetch(false); }, 6000);
 function catchUp() {
   if (!LIVE || S.demo) return false;
   const rd = realDay(); if (S.day >= rd) return false;
@@ -1401,7 +1401,7 @@ function modal(title, body, wide) {
   const _om = $('layer').querySelector('.modal'), _keep = _om && _om.getAttribute('aria-label') === title ? _om.scrollTop : 0;
   $('layer').innerHTML = '<div class="veil" data-act="veil"><div class="modal" role="dialog" aria-modal="true" aria-label="' + title + '"' + (wide ? ' style="width:min(880px,100%)"' : '') + '><header><h2>' + title + '</h2><button type="button" class="x" data-act="close" aria-label="Fermer">×</button></header>' + body + '</div></div>';
   if (_keep) { const nm = $('layer').querySelector('.modal'); if (nm) nm.scrollTop = _keep; }
-  const f = $('layer').querySelector('.x'); if (f) f.focus(); if (typeof renderTuto === 'function') renderTuto(); if (typeof renderHL === 'function') renderHL();
+  const f = $('layer').querySelector('.x'); if (f) f.focus(); renderFtue(); if (typeof renderTuto === 'function') renderTuto(); if (typeof renderHL === 'function') renderHL();
 }
 /* ---------- pelle et fiches d'emplacements ---------- */
 const SPADE = [
@@ -1423,7 +1423,7 @@ function openSpade() {
 function spadeTap(x, z, a, bounds) {
   if (!ui.spade) { openSpade(); return; }
   const r = G.addSpot(S, ui.spade.t, ui.spade.n, x, z, a, bounds); if (!r.ok) { toast(r.msg); return; }
-  ui.hedgeSel = r.spot.t === 'hedge' ? r.spot.id : null; ui.tool = 'select'; ui.spade = null; ui.sel = -1; save(); render(); toast(spadeName(r.spot) + ' posée' + (r.spot.t === 'hedge' && !r.spot.b ? (r.spot.g ? ' le long de la guilde' : '') + ' : choisis maintenant ses arbustes.' + (r.spot.hs ? ' Bonne saison pour planter une haie.' : ' Hors saison (une haie se plante de novembre à mars) : elle reprendra plus lentement les premiers mois.') : ' : choisis maintenant ses plantes.' + (r.spot.t === 'hedge' ? ' Tu pourras la tourner ensuite avec deux doigts.' : ''))); openSpot(r.spot.id);
+  ui.hedgeSel = r.spot.t === 'hedge' ? r.spot.id : null; ui.tool = 'select'; ui.spade = null; ui.sel = -1; save(); render(); if (ftueOn()) return; toast(spadeName(r.spot) + ' posée' + (r.spot.t === 'hedge' && !r.spot.b ? (r.spot.g ? ' le long de la guilde' : '') + ' : choisis maintenant ses arbustes.' + (r.spot.hs ? ' Bonne saison pour planter une haie.' : ' Hors saison (une haie se plante de novembre à mars) : elle reprendra plus lentement les premiers mois.') : ' : choisis maintenant ses plantes.' + (r.spot.t === 'hedge' ? ' Tu pourras la tourner ensuite avec deux doigts.' : ''))); const nid = r.spot.id; setTimeout(() => openSpot(nid), 380); /* laisse passer le clic du doigt, sinon il plante la carte placée dessous */
 }
 function rotSpot(id, da, fin) { const sp = (S.spots || []).find(o => o.id === id); if (!sp) return; sp.a = (sp.a || 0) + da; if (fin) { save(); render(); } else if (window.V3D && V3D.sync) V3D.sync(); }
 function furnTap(x, z, bounds) {
@@ -1532,8 +1532,8 @@ function openBooster() {
 }
 function ripBooster() {
   const cards = isY() ? G.parcelOpen(S) : G.openBooster(S); if (!cards) return; save();
-  const body = '<p class="note-p" style="margin-bottom:8px">Touche une carte pour la retourner. Elles sont déjà dans ta réserve. Tu gagnes aussi 1 ginkgo.</p><div class="deal">' + cards.map((c, k) => '<button type="button" class="flipper" data-act="flip" aria-label="Carte ' + (k + 1) + '"><div class="in"><div class="face back"><div class="bk">' + GK(58) + '<b>SEED<br>KEEPERS</b></div></div><div class="face front">' + (c.t === 'plant' ? cardHtml(P[c.pid], {}) : matCard(c.k, c.q)) + '</div></div></button>').join('') + '</div><div class="acts" style="justify-content:flex-end"><button type="button" class="btn" data-act="flipall">Tout retourner</button><button type="button" class="btn primary" data-act="close">Terminé</button></div>';
-  modal('Tes cartes du jour', body, true);
+  const body = '<p class="note-p" style="margin-bottom:8px">' + (ftueOn() ? 'Touche les cartes pour les retourner : ce sont tes premières plantes.' : 'Touche une carte pour la retourner. Elles sont déjà dans ta réserve. Tu gagnes aussi 1 ginkgo.') + '</p><div class="deal' + (ftueOn() ? ' ftdeal' : '') + '">' + cards.map((c, k) => '<button type="button" class="flipper" data-act="flip" aria-label="Carte ' + (k + 1) + '"><div class="in"><div class="face back"><div class="bk">' + GK(58) + '<b>SEED<br>KEEPERS</b></div></div><div class="face front">' + (c.t === 'plant' ? cardHtml(P[c.pid], {}) : matCard(c.k, c.q)) + '</div></div></button>').join('') + '</div><div class="acts" style="justify-content:flex-end"><button type="button" class="btn" data-act="flipall">Tout retourner</button><button type="button" class="btn primary" data-act="close">' + (ftueOn() ? 'Les planter' : 'Terminé') + '</button></div>';
+  modal(ftueOn() ? 'Tes premières plantes' : 'Tes cartes du jour', body, true);
 }
 
 function cookAnim(r, pids) {
@@ -2536,7 +2536,7 @@ const INTRO = [
 /* Ouverture de la Révolution du Noyau (nouvelles parties) : quatre tableaux, puis l'arrivée réelle de l'oiseau dans le jardin et un cinquième temps, jouable. Illustrations provisoires (SVG), faciles à remplacer. */
 const INTRO_Y = [
   { t: 'Une terre qui attend', x: 'L’aube éclaire des champs appauvris. Des herbes remuent dans le vent. Au loin, une silhouette se dessine un instant dans la poussière, puis se dissipe.', q: 'Au fil des saisons, la terre avait changé. Les étés semblaient plus longs. L’eau se faisait rare. Certains chants avaient disparu.' },
-  { t: 'Les quatre refuges', x: 'La lumière traverse une grande serre. Un Semeur prépare ses outils devant l’atelier. Une porte s’ouvre dans une maison intégrée au talus. Dans un arbre, un Veilleur observe l’horizon.', q: 'Autour du jardin, quatre peuples veillaient encore. Chacune avait préservé un savoir. Chacune avait besoin des autres.' },
+  { t: 'Les quatre refuges', x: 'La lumière traverse une grande serre. Un Semeur prépare ses outils devant l’atelier. Une porte s’ouvre dans une maison intégrée au talus. Dans un arbre, un Veilleur observe l’horizon.', q: 'Autour du jardin, quatre peuples veillaient encore. Chacun avait préservé un savoir. Chacun avait besoin des autres.' },
   { t: 'Un noyau dans la main', x: 'Dans la grande serre, une main referme un noyau. Autour d’elle : sachets étiquetés, godets et jeunes pousses. Guildéon s’approche.', q: 'Chaque peuple gardait un savoir. Chaque graine attendait quelqu’un pour la porter jusqu’à la terre.', g: 'Viens. Aujourd’hui, nous commençons.' },
   { t: 'Le battement d’ailes', x: 'Un cri attire leur attention. L’oiseau approche, une sacoche contre lui. Il va se poser sur le perchoir et déposer son colis.', q: 'Un cri traverse le ciel. Quelque part, au-delà des collines, une autre communauté pense encore à nous.' }
 ];
@@ -2552,7 +2552,7 @@ function introArt(i) {
 }
 function introShowY(i) {
   i = Math.max(0, Math.min(INTRO_Y.length - 1, i | 0)); const p = INTRO_Y[i], last = i === INTRO_Y.length - 1;
-  $('layer').innerHTML = '<div class="veil intro" data-act="intro-veil"><div class="modal introm introy" role="dialog" aria-modal="true" aria-label="La Révolution du Noyau"><div class="intro-top"><span class="intro-k">LA RÉVOLUTION DU NOYAU</span><span class="intro-n">' + (i + 1) + ' / 5</span></div><p class="intro-act"><span>Séquence animée</span> ' + p.x + '</p>' + introArt(i) + '<h2>' + p.t + '</h2>' + (p.q ? '<p class="intro-q">« ' + p.q + ' »</p>' : '') + (p.g ? '<p class="intro-q"><b>Guildéon :</b> « ' + p.g + ' »</p>' : '') + '<div class="intro-dots">' + [0, 1, 2, 3, 4].map(k => '<i' + (k === i ? ' on' : '') + '></i>').join('') + '</div><div class="intro-btns"><button type="button" class="btn sm" data-act="intro-skip">Passer</button><button type="button" class="btn pri" data-act="' + (last ? 'intro-skip' : 'intro-next') + '" data-i="' + (i + 1) + '" data-fin="' + (last ? 1 : 0) + '">' + (last ? 'Choisir mon chemin' : 'Suite') + '</button></div></div></div>';
+  $('layer').innerHTML = '<div class="veil intro" data-act="intro-veil"><div class="modal introm introy" role="dialog" aria-modal="true" aria-label="La Révolution du Noyau"><div class="intro-top"><span class="intro-k">LA RÉVOLUTION DU NOYAU</span><span class="intro-n">' + (i + 1) + ' / ' + INTRO_Y.length + '</span></div>' + introArt(i) + '<h2>' + p.t + '</h2>' + (p.q ? '<p class="intro-q">« ' + p.q + ' »</p>' : '') + (p.g ? '<p class="intro-q"><b>Guildéon :</b> « ' + p.g + ' »</p>' : '') + '<div class="intro-dots">' + INTRO_Y.map((_, k) => '<i class="' + (k === i ? 'on' : '') + '"></i>').join('') + '</div><div class="intro-btns"><button type="button" class="btn sm" data-act="intro-skip">Passer</button><button type="button" class="btn pri" data-act="' + (last ? 'intro-skip' : 'intro-next') + '" data-i="' + (i + 1) + '" data-fin="' + (last ? 1 : 0) + '">' + (last ? 'Choisir mon chemin' : 'Suite') + '</button></div></div></div>';
   const f = $('layer').querySelector('.btn.pri'); if (f) f.focus();
 }
 function introScene5() {
@@ -2562,7 +2562,7 @@ function introScene5() {
 function introShow(i) {
   if (isY()) { introShowY(i); return; }
   i = Math.max(0, Math.min(INTRO.length - 1, i | 0)); const p = INTRO[i], last = i === INTRO.length - 1;
-  $('layer').innerHTML = '<div class="veil intro" data-act="intro-veil"><div class="modal introm" role="dialog" aria-modal="true" aria-label="Seed Keepers"><div class="intro-top"><span class="intro-k">SEED REVOLUTION</span><span class="intro-n">' + (i + 1) + ' / ' + INTRO.length + '</span></div><h2>' + p.t + '</h2><p>' + p.x + '</p>' + (last ? '<p class="intro-tag">Une seule graine peut changer le monde.</p>' : '') + '<div class="intro-dots">' + INTRO.map((_, k) => '<i' + (k === i ? ' on' : '') + '></i>').join('') + '</div><div class="intro-btns">' + (last ? '' : '<button type="button" class="btn sm" data-act="intro-skip">Passer</button>') + '<button type="button" class="btn pri" data-act="' + (last ? 'intro-skip' : 'intro-next') + '" data-i="' + (i + 1) + '">' + (last ? 'Commencer' : 'Suite') + '</button></div></div></div>';
+  $('layer').innerHTML = '<div class="veil intro" data-act="intro-veil"><div class="modal introm" role="dialog" aria-modal="true" aria-label="Seed Keepers"><div class="intro-top"><span class="intro-k">SEED REVOLUTION</span><span class="intro-n">' + (i + 1) + ' / ' + INTRO.length + '</span></div><h2>' + p.t + '</h2><p>' + p.x + '</p>' + (last ? '<p class="intro-tag">Une seule graine peut changer le monde.</p>' : '') + '<div class="intro-dots">' + INTRO.map((_, k) => '<i class="' + (k === i ? 'on' : '') + '"></i>').join('') + '</div><div class="intro-btns">' + (last ? '' : '<button type="button" class="btn sm" data-act="intro-skip">Passer</button>') + '<button type="button" class="btn pri" data-act="' + (last ? 'intro-skip' : 'intro-next') + '" data-i="' + (i + 1) + '">' + (last ? 'Commencer' : 'Suite') + '</button></div></div></div>';
   const f = $('layer').querySelector('.btn.pri'); if (f) f.focus();
 }
 function introDone(full) { if (!S.prog) S.prog = { seen: {} }; if (!S.prog.seen) S.prog.seen = {}; S.prog.seen.intro = 1; try { save(); } catch (e) {} closeModal(); gardenerMaybeCreate(); if (isY()) { if (!S.chosen) { choiceShow(); return; } render(); } }
@@ -2578,24 +2578,26 @@ const CHOICES = {
   myceliens: { c: '#8a6a9a', v: 'Dans ta maison à moitié enterrée, tu écoutes le sol : champignons, racines, tout ce qui relie les arbres.' },
   veilleurs: { c: '#4a8ab0', v: 'Depuis ton refuge dans les branches, tu observes l’horizon, les oiseaux et les saisons.' }
 };
-function voieMini(k) { const V = G.VOIES[k]; if (!V) return ''; return '<span class="chvo"><b>' + esc(V.t) + '</b><span>Don : <i>' + esc(V.p.t) + '</i>. ' + esc(V.p.d) + '</span><span>Niveau 5 : <i>' + esc(V.t5.t) + '</i>. ' + esc(V.t5.d) + '</span><span>Niveau 10 : <i>' + esc(V.t10.t) + '</i>. ' + esc(V.t10.d) + '</span></span>'; }
 function voieHtml() { const v = G.voieInfo(S); if (!v) return ''; const T0 = G.TRIBE_INTRO[v.k] || {}; return '<div class="voie"><h3 class="gh">Ta voie : ' + (T0.ico || '') + ' ' + esc(v.t) + '</h3><p class="note-p" style="font-size:13px">Tu viens des ' + esc(G.TRADS[v.k].n) + '. Ton peuple d’origine te donne ces talents.</p><ul class="voiel">' + v.list.map(x => '<li class="' + (x.on ? 'on' : '') + '"><em>' + (x.lv === 1 ? 'Don' : 'Niv. ' + x.lv) + '</em><b>' + esc(x.t) + (x.on ? '' : ' 🔒') + '</b><span>' + esc(x.d) + '</span></li>').join('') + '</ul></div>'; }
 function voieMaybe() {
-  if (!S || !S.yali || !S.chosen || S.demo || $('layer').innerHTML) return; const v = G.voieInfo(S); if (!v) return;
+  if (!S || ftueOn() || !S.yali || !S.chosen || S.demo || $('layer').innerHTML) return; const v = G.voieInfo(S); if (!v) return;
   if (S.voieSeen == null) { S.voieSeen = Math.max(...v.list.filter(x => x.on).map(x => x.lv)); save(); modal('Ta voie', '<p class="note-p">Nouveauté : ton peuple d’origine te donne maintenant des talents, comme une classe de personnage. Tu restes le Relieur des quatre peuples.</p>' + voieHtml()); return; }
   const nw = v.list.filter(x => x.on && x.lv > S.voieSeen); if (!nw.length) return; const L = nw[nw.length - 1]; S.voieSeen = L.lv; save();
   modal('Nouveau talent', '<p class="note-p" style="text-align:center;font-size:17px"><b>' + esc(L.t) + '</b></p><p class="note-p" style="text-align:center">' + esc(L.d) + '</p>' + voieHtml());
 }
+function choiceDet(k) {
+  const V = G.VOIES[k], d = G.TRADS[k]; return '<b>' + esc(G.HEROES[k]) + ', des ' + esc(d.n) + '</b><p>' + CHOICES[k].v + '</p><p><em>Son don :</em> ' + esc(V.p.d) + '</p><p><em>Cadeau de départ :</em> ' + esc(G.TRAD_GIFT[k].t) + '</p><details><summary>Ses talents à venir</summary><p>Niveau 5 : ' + esc(V.t5.d) + '</p><p>Niveau 10 : ' + esc(V.t10.d) + '</p></details>';
+}
 function choiceShow() {
-  const cards = G.TRAD_KEYS.map(k => { const d = G.TRADS[k], c = CHOICES[k], hn = G.HEROES[k], hh = G.HABITANTS[hn] || {}; return '<button type="button" class="chc" data-act="choice-pick" data-k="' + k + '" style="--cc:' + c.c + '"><span class="chh"><span class="chp" data-h="' + hn.toLowerCase() + '"></span><span class="chhn"><b>' + esc(hn) + '</b><small>' + esc(hh.r || '') + '</small></span></span><b>' + d.n + '</b><span class="chr">' + d.refuge + '</span><span class="chv">' + c.v + '</span>' + voieMini(k) + '<span class="chg">Cadeau de départ : ' + G.TRAD_GIFT[k].t + '</span></button>'; }).join('');
-  $('layer').innerHTML = '<div class="veil intro" data-act="choice-veil"><div class="modal introm introy choicem" role="dialog" aria-modal="true" aria-label="Choisis ton peuple et ton héros"><div class="intro-top"><span class="intro-k">LA RÉVOLUTION DU NOYAU</span></div><h2>Choisis ton peuple et ton héros</h2><p class="intro-q">Chaque peuple envoie un jeune pour devenir le Relieur, celui ou celle qui réunira les quatre peuples de la Communauté du Noyau. Qui seras-tu ?</p><p class="note-p" style="font-size:13px;color:#d9c8a8">Ton peuple d’origine te donne un don dès le départ, puis deux talents qui se débloquent aux niveaux 5 et 10. Tu rencontreras les autres peuples et leurs héros au fil de l’aventure. Ce choix est définitif.</p><p class="intro-q">Guildéon : « Qui vient relier les peuples ? »</p><div class="chgrid">' + cards + '</div><div class="intro-btns"><button type="button" class="btn pri" id="chgo" data-act="choice-go" disabled>Commencer</button></div></div></div>';
-  ui.chK = null; choicePortraits(0);
+  const cards = G.TRAD_KEYS.map(k => { const d = G.TRADS[k], hn = G.HEROES[k]; return '<button type="button" class="chc" aria-pressed="false" data-act="choice-pick" data-k="' + k + '" style="--cc:' + CHOICES[k].c + '"><span class="chp" data-h="' + hn.toLowerCase() + '"></span><b>' + esc(hn) + '</b><span class="chr">' + esc(d.n) + '</span></button>'; }).join('');
+  $('layer').innerHTML = '<div class="veil intro" data-act="choice-veil"><div class="modal introm introy choicem" role="dialog" aria-modal="true" aria-label="Choisis ton héros"><div class="intro-top"><span class="intro-k">LA RÉVOLUTION DU NOYAU</span></div><h2>Qui seras-tu ?</h2><p class="intro-q">Un jeune de chaque peuple peut devenir le Relieur, celui ou celle qui les réunira.</p><div class="chgrid ch4">' + cards + '</div><div class="chdet" id="chdet" aria-live="polite"><p>Touche un héros pour le découvrir. Tu rencontreras les trois autres en chemin.</p></div><div class="intro-btns"><button type="button" class="btn pri" id="chgo" data-act="choice-go" disabled>Choisis un héros</button></div></div></div>';
+  ui.chK = null; renderFtue(); choicePortraits(0);
 }
 /* portraits 3D des quatre héros sur l’écran de choix (chargés en arrière-plan) */
 function choicePortraits(n) { let miss = 0; document.querySelectorAll('.chp[data-h]').forEach(e => { if (e.firstChild) return; let u = ''; try { u = window.V3D && V3D.portrait ? V3D.portrait(e.dataset.h) : ''; } catch (x) { u = ''; } if (u) e.innerHTML = '<img src="' + u + '" alt="Portrait de ' + e.dataset.h + '" width="132" height="150">'; else miss++; }); if (miss && n < 40 && document.querySelector('.chp[data-h]')) setTimeout(() => choicePortraits(n + 1), 500); }
 function choiceGo() {
   const k = ui.chK; if (!k) return; const inp = $('chname'), r = G.chooseCommunity(S, inp ? inp.value : '', k); if (!r.ok) return; S.voieSeen = 1;
-  save(); closeModal(); render(); setTimeout(introScene5, 6500);
+  save(); closeModal(); render(); if (!ftueOn()) setTimeout(introScene5, 6500);
 }
 function renderGuil() {
   const m = $('gmasc'); if (!m) return; const g = G.guildeon(S), say = $('gsay'), card = $('gcard'), bd = $('gbadge'), now = Date.now(), tk = tasksHtml(), notif = g.ready + tk.n;
@@ -2786,13 +2788,14 @@ function hlTargets() {
   return T[c] || [];
 }
 function renderHL() {
-  document.querySelectorAll('.hl').forEach(e => e.classList.remove('hl')); if (VIS) return;
+  document.querySelectorAll('.hl').forEach(e => e.classList.remove('hl')); if (VIS || ftueOn()) return;
   const cur = G.chainCur(S), sp = cur === 'plant2' ? (S.spots || []).find(o => o.t === 'guild') : null;
   if (typeof V3D !== 'undefined' && V3D.hlSpot) { if (sp) { V3D.hlSpot(sp.id); ui.hlSp = true; } else if (ui.hlSp) { V3D.hlSpot(null); ui.hlSp = false; } }
   hlTargets().forEach(sel => { const el = document.querySelector(sel); if (el) el.classList.add('hl'); });
   if (ui.lastCur !== undefined && cur && cur !== ui.lastCur) ui.pendG = true; ui.lastCur = cur;
   if (ui.pendG && !document.querySelector('#layer .modal') && !ui.gOpen) { ui.pendG = false; setTimeout(() => { if (!document.querySelector('#layer .modal') && !ui.gOpen) { ui.gOpen = true; render(); } }, 700); }
 }
+/*__FTUE__*/
 function renderTuto() {
   const el = $('tuto'); if (!el) return; document.querySelectorAll('.tuto-ring').forEach(e => e.classList.remove('tuto-ring'));
   const t = S.tuto; if (!t || t.done || t.step == null || t.step >= TUTO.length || G.chainCur(S)) { el.hidden = true; return; }
@@ -2809,7 +2812,7 @@ function renderTuto() {
 const ARC_LEAD = { gardiens: ['mei', null], semeurs: ['zuri', null], myceliens: ['indira', null], veilleurs: ['yuna', null] };
 function arcLead(k) { const L = ARC_LEAD[k]; if (!L) return null; const I = (k === 'semeurs' && G.leadAlt(S, 'Zuri')) || (k === 'veilleurs' && G.leadAlt(S, 'Yuna')) || (k === 'gardiens' ? G.MEI : k === 'semeurs' ? G.ZURI : k === 'myceliens' ? G.INDIRA : k === 'veilleurs' ? G.YUNA : L[1]); return { img: L[0] ? portraitImg(L[0], 96) : '', n: I.n, t: I.t }; }
 function arcSceneMaybe() {
-  if (!S || !S.arcV || !S.arcNew || S.demo || !S.chosen || $('layer').innerHTML || (S.tuto && !S.tuto.done && S.tuto.step != null && S.tuto.step < 99)) return;
+  if (!S || ftueOn() || !S.arcV || !S.arcNew || S.demo || !S.chosen || $('layer').innerHTML || (S.tuto && !S.tuto.done && S.tuto.step != null && S.tuto.step < 99)) return;
   const k = S.arcNew; S.arcNew = null; save();
   if (/^acte2-/.test(k)) { const i = +k.slice(6), A2 = G.ARCS2[i], L2 = A2.k ? arcLead(A2.k) : null;
     modal((i === 0 ? 'Acte II · La forêt nourricière' : 'Acte II') + ' · Chapitre ' + A2.n, (L2 ? '<div class="fy-card">' + L2.img + '<div class="fy-id"><b>' + esc(L2.n) + '</b><span>' + esc(L2.t) + '</span><strong>' + esc(G.TRADS[A2.k].g) + '</strong></div></div>' : '') + '<p class="tr-lead">' + esc(A2.t) + '</p><p class="note-p">' + esc(G.swapTxt(S, G.ACT2_INTRO[A2.k || 'fete'])) + '</p>' + (i === 0 ? '<p class="note-p"><small>L’acte I a réuni les quatre peuples. Dans l’acte II, chacun te transmet un savoir plus profond : multiplier, récupérer l’eau, soigner, accueillir les pollinisateurs, puis la fête des récoltes.</small></p>' : '') + '<button type="button" class="btn pri" data-act="close">Commencer le chapitre</button>'); return; }
@@ -2856,11 +2859,11 @@ function conseilHtml() {
 }
 function openConseil() { modal('Le Conseil des quatre peuples', conseilHtml(), true); }
 function firstAnimalMaybe() {
-  if (!S || !S.yali || !S.firstAnimal || S.firstAnimalSeen || S.demo) return; S.firstAnimalSeen = 1; save();
+  if (!S || ftueOn() || !S.yali || !S.firstAnimal || S.firstAnimalSeen || S.demo) return; S.firstAnimalSeen = 1; save();
   const a = G.FAUNA.find(f => f.id === S.firstAnimal.id) || { n: 'un animal', d: '' };
   setTimeout(() => { try { if ($('layer').innerHTML) { S.firstAnimalSeen = 0; return; } modal('Le vivant revient', '<p class="note-p" style="text-align:center"><i>« Regarde, là ! Ne bouge pas… »</i> — ' + esc(G.leadName(S, 'Yuna')) + ', des Veilleurs du Vivant</p><p class="note-p">Pour la première fois depuis l’Ère de l’Épuisement, un animal revient dans le jardin : <b>' + a.n.toLowerCase() + '</b>. ' + (a.d || '') + '</p><p class="note-p">La terre se régénère. Chaque nouvelle plante, chaque poignée de paillage rendra la place à d’autres habitants : ils reviendront un par un.</p><p class="note-p" style="text-align:center"><small>Un bonus d’expérience · à retrouver dans l’encyclopédie du vivant</small></p>'); } catch (e) { } }, 1200);
 }
-function render() { setTimeout(firstAnimalMaybe, 0); setTimeout(arcSceneMaybe, 400); setTimeout(voieMaybe, 1600); if (S && S.yali && S.chosen && !S.demo && !S.parcel && ((S.prog && S.prog.seen && S.prog.seen.intro) || S.maxPlantings > 0 || S.boosters > 0) && G.boosterReady(S) && G.parcelArrive(S)) { try { save(); } catch (e) { } } applyHud(); mabuChip(); G.cleanFurnSpots(S); const nt = G.takeNotes(S); if (nt.length) setTimeout(() => toast(nt.join(' ')), 900); renderTop(); renderGarden(); if (window.V3D && V3D.on) { V3D.sync(); if (V3D.setWorker) V3D.setWorker(wAct()); } applyView(); renderTools(); renderStr(); renderGuil(); mountChars(); renderRes(); renderToday(); renderTray(); renderFiche(); renderFoot(); renderTuto(); renderHL(); save(); wantPhotos(); }
+function render() { setTimeout(firstAnimalMaybe, 0); setTimeout(arcSceneMaybe, 400); setTimeout(voieMaybe, 1600); if (S && S.yali && S.chosen && !S.demo && !S.parcel && ((S.prog && S.prog.seen && S.prog.seen.intro) || S.maxPlantings > 0 || S.boosters > 0) && G.boosterReady(S) && G.parcelArrive(S)) { try { save(); } catch (e) { } } applyHud(); mabuChip(); G.cleanFurnSpots(S); const nt = G.takeNotes(S); if (nt.length && !ftueOn()) setTimeout(() => toast(nt.join(' ')), 900); renderTop(); renderGarden(); if (window.V3D && V3D.on) { V3D.sync(); if (V3D.setWorker) V3D.setWorker(wAct()); } applyView(); renderTools(); renderStr(); renderGuil(); mountChars(); renderRes(); renderToday(); renderTray(); renderFiche(); renderFoot(); renderTuto(); renderHL(); renderFtue(); save(); wantPhotos(); }
 function advance(n) {
   flushTasks(); const before = S.day; const ev = n === 1 ? G.nextDay(S, false) : G.skip(S, n);
   ui.confirmDel = false; const bad = ev.filter(e => e.t === 'bad' || e.t === 'warn');
@@ -2987,8 +2990,14 @@ document.addEventListener('click', e => {
     case 'intro-open': ui.gOpen = false; introShow(0); break;
     case 'intro-next': introShow(+a.dataset.i); break;
     case 'intro-skip': introDone(a.dataset.fin === '1'); break;
-    case 'choice-pick': { ui.chK = a.dataset.k; document.querySelectorAll('.chc').forEach(x => x.classList.toggle('on', x === a)); const g = $('chgo'); if (g) g.disabled = false; break; }
+    case 'choice-pick': { ui.chK = a.dataset.k; document.querySelectorAll('.chc').forEach(x => { x.classList.toggle('on', x === a); x.setAttribute('aria-pressed', x === a); }); const d = $('chdet'); if (d) d.innerHTML = choiceDet(ui.chK); const g = $('chgo'); if (g) { g.disabled = false; g.textContent = 'Jouer ' + G.HEROES[ui.chK]; } break; }
     case 'choice-go': choiceGo(); break;
+    case 'ftue-do': ftDo(a.dataset.k); break;
+    case 'ftue-plant': ftPlant([+a.dataset.pid]); break;
+    case 'ftue-plantall': ftPlant(ftPlantable().map(o => o.id)); break;
+    case 'ftue-sow': { const r = G.sowSeed(S, +a.dataset.pid); if (!r.ok) { toast(r.msg); break; } S.gq.cnt.serre = (S.gq.cnt.serre || 0) + 1; toast(r.name + ' en godet : le jeune plant sera prêt dans une minute.'); closeModal(); break; }
+    case 'ftue-skip': ftEnd(true); break;
+    case 'ftue-go': closeModal(); ui.gOpen = true; render(); break;
     case 'choice-veil': break;
     case 'parcel-go': closeModal(); openBooster(); break;
     case 'tuto-do': { const k = a.dataset.k; $('layer').innerHTML = '';
@@ -3216,11 +3225,11 @@ function pqTick(dt) {
   if (!S.pq || !S.pq.length) { PQ.job = null; return; }
   if (PQ.job) PQ.job.items = PQ.job.items.filter(i => S.pq.some(q => q.i === i));
   if ((!PQ.job || !PQ.job.items.length) && agents.g && (agents.g.task || agents.g.away > 0 || TQ.length || (window.V3D && V3D.fieldBusy && V3D.fieldBusy()))) return;
-  if (!PQ.job || !PQ.job.items.length) { const sp = G.plantSpeed(S, S.pq[0].pid), items = S.pq.slice(0, sp.batch).map(q => q.i); const er = S.yali && window.V3D && V3D.on && V3D.errand ? V3D.errand('semeurs', items, 'plant') : 0; PQ.job = { items, left: Math.max(sp.sec, er) }; if (!er) sendGardener(items[0], 'plant'); render(); return; }
+  if (!PQ.job || !PQ.job.items.length) { const sp = G.plantSpeed(S, S.pq[0].pid), items = S.pq.slice(0, sp.batch).map(q => q.i); const er = S.yali && window.V3D && V3D.on && V3D.errand ? V3D.errand('semeurs', items, 'plant') : 0; PQ.job = { items, left: ftueOn() ? er || 3 : Math.max(sp.sec, er) }; /* premiers pas : pas d’attente au-delà de la course */ if (!er) sendGardener(items[0], 'plant'); render(); return; }
   PQ.job.left -= dt; if (PQ.job.left > 0) return;
   const items = PQ.job.items; PQ.job = null; const msgs = [];
   items.forEach(i => { const r = G.finishPlant(S, i); if (r.ok && r.reward) msgs.push(r.reward); else if (!r.ok && !r.none) toast(r.msg); });
-  save(); render(); msgs.forEach((m, k) => setTimeout(() => toast(m), 900 + k * 1300));
+  save(); render(); if (!ftueOn()) msgs.forEach((m, k) => setTimeout(() => toast(m), 900 + k * 1300));
 }
 setInterval(() => pqTick(.25), 250);
 const trace = (function initTrace() {

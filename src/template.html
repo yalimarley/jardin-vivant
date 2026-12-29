@@ -856,6 +856,25 @@ html body .guil .gsay{right:0!important;top:auto!important;bottom:70px!important
 .hud-tc .wxalert .wxx{width:24px;height:24px;font-size:16px;right:5px}
 #cloudchip.ok{display:none}
 @media (orientation:landscape) and (max-height:520px){#mabuchip{left:calc(50% + 150px);bottom:10px}}
+/* premiers pas (src/ftue.js) : une consigne à la fois, le reste de l'interface attend */
+body.ftue .hud-tl,body.ftue .hud-tr,body.ftue .guil,body.ftue .brtiles,body.ftue .lefttiles,body.ftue .gtools,body.ftue .evcards,body.ftue .rail,body.ftue .tools,body.ftue .camfab,body.ftue .side,body.ftue .foot,body.ftue .endday,body.ftue #cloudchip,body.ftue #v3bd,body.ftue #tuto{display:none!important}
+body.ftue .toast{top:max(16px,env(safe-area-inset-top,0px));bottom:auto}
+#ftue{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:40;width:min(440px,calc(100vw - 24px));box-sizing:border-box;padding:12px 14px;border-radius:20px;background:#fff8e8;color:#3a2c1e;border:3px solid #e3c98a;box-shadow:0 8px 24px rgba(30,20,5,.4)}
+#ftue[hidden]{display:none}
+/* repère « touche ici » au milieu de l'écran, purement visuel (la bulle a un transform : il se place par rapport à elle) */
+#ftue[data-st="guilde"]::before{content:"";position:absolute;left:50%;bottom:calc(100% + 24vh);width:72px;height:72px;margin-left:-36px;border-radius:50%;border:4px solid #ffe08a;box-shadow:0 0 0 6px rgba(255,224,138,.25),inset 0 0 18px rgba(255,224,138,.5);pointer-events:none;animation:ftPulse 1.5s ease-in-out infinite}
+@keyframes ftPulse{0%,100%{transform:scale(.8);opacity:.65}50%{transform:scale(1.1);opacity:1}}
+@media (prefers-reduced-motion:reduce){#ftue::before{animation:none!important}}
+.ftb{display:flex;gap:12px;align-items:center}.ftb img{width:58px;height:58px;object-fit:contain;flex:none}.ftb p{margin:0;font-size:16px;line-height:1.4}
+.ftf{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:44px}.ftd{display:flex;gap:5px;margin-right:auto}.ftd i{width:8px;height:8px;border-radius:50%;background:#dccfae}.ftd i.ok{background:#4f8f3f}.ftd i.on{background:#e09a1a;box-shadow:0 0 0 3px rgba(224,154,26,.25)}
+.fts{border:0;background:none;color:#6b5636;font:inherit;font-size:14px;text-decoration:underline;padding:12px 8px;cursor:pointer}#ftue .btn{min-height:44px}
+.ftpl{display:grid;gap:8px;margin-top:10px}.ftp{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px 12px 8px 8px;border-radius:14px;border:2px solid #d9c79a;background:#fffdf5;color:#3a2c1e;font:inherit;cursor:pointer}
+.ftp .pa{--tone:#7fae62;width:56px;height:56px;border-radius:10px;overflow:hidden;flex:none;display:grid;place-items:center;background:#eef4e2}.ftp .pa svg{width:100%;height:100%}.ftt{display:flex;flex-direction:column;flex:1;min-width:0}.ftt b{font-size:16px}.ftt small{font-size:13px;color:#5f5038}.ftp em{font-style:normal;font-weight:800;font-size:14px;color:#2f6b2f}
+.ftdeal{grid-template-columns:repeat(3,max-content)!important;gap:8px}.ftdeal .flipper{zoom:.76}
+.ftn{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}.ftn li{display:grid;grid-template-columns:108px 1fr;gap:10px;font-size:14.5px;line-height:1.4}.ftn b{color:#2f6b2f}
+.ch4{grid-template-columns:1fr 1fr}.ch4 .chc{align-items:center;text-align:center;padding:8px;border-left-width:2px;border-top:5px solid var(--cc)}.ch4 .chp{flex:none;width:100px;height:112px}.ch4 .chp img{width:100px;height:112px}
+.chdet{text-align:left;background:rgba(0,0,0,.2);border-radius:12px;padding:10px 12px;margin-bottom:8px}.chdet b{color:#ffe3b0;font-size:15px}.introm .chdet p{font-size:14px;line-height:1.4;margin:4px 0 0}.chdet em{font-style:normal;color:#ffd98a}.chdet summary{cursor:pointer;font-size:13px;color:#d9c8a8;padding:8px 0 2px}
+@media (orientation:landscape) and (max-height:520px){#ftue{left:12px;transform:none;width:min(380px,48vw)}#ftue[data-st="guilde"]::before{left:calc(68vw - 12px);bottom:calc(58vh - 50px)}.choicem{max-width:640px}.ch4{grid-template-columns:repeat(4,minmax(0,1fr))}.ch4 .chp,.ch4 .chp img{width:64px;height:72px}.choicem h2,.choicem .intro-q{margin:0 0 4px}.ftdeal{grid-template-columns:repeat(6,max-content)!important}}
 </style>
 
 <div class="app">

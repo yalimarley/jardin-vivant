@@ -41,6 +41,7 @@ Le jeu utilise **le projet Supabase du carnet JF Lab** (compte commun), pas l'an
 ## 5. Architecture du jeu en bref
 - `src/engine.js` : état `S` (sauvegardé tel quel) et API `G`. Pas d'accès au DOM. Tout changement de règle se teste dans `src/test_engine.js`.
 - `src/ui.js` : interface et actions (`switch(act)` pour les `data-act="..."`), fenêtres, Guildéon, boutique.
+- `src/ftue.js` : parcours « Premiers pas » des nouvelles parties (inséré dans `ui.js` par `build.py`).
 - `src/view3d.js` : jardin 3D (jardinier, faune, plantes, mini-jeux de la ferme).
 - Compatibilité : toute nouvelle propriété de `S` doit avoir une valeur par défaut au chargement (voir `fixSave`) ; **ne jamais casser une ancienne partie**. L'indicateur `S.nurs` distingue les nouvelles parties (mode nursery) des anciennes (cartes directes) ; garder les deux modes.
 - Débogage : `window.__jv._t()` renvoie `{S, G, ui, …}` dans la console.

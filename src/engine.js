@@ -94,7 +94,7 @@ const TRIBE_INTRO = {
 };
 const TRAD_KEYS = ['gardiens', 'semeurs', 'myceliens', 'veilleurs'];
 function communities() { return TRAD_KEYS.map(k => ({ n: TRADS[k].g, role: 'Peuple', need: 1000, joy: 50, hist: [], trad: k, members: TRADS[k].m.slice() })); }
-function yaliStart(s) { s.yali = true; s.chosen = false; s.ggAll = true; s.tank = 150; s.tankMax = 300; s.gardener = { first: '', last: '', g: 'm', yali: true }; s.trad = { gardiens: 0, semeurs: 0, myceliens: 0, veilleurs: 0 }; s.met = {}; s.soil = 30; s.succV = 2; s.bitume = [0, 0]; s.arcV = 1; s.conseil = []; s.lessons = {}; s.arcStart = {}; s.family = communities(); return s; }
+function yaliStart(s) { s.yali = true; s.ftue = 1; s.chosen = false; s.ggAll = true; s.tank = 150; s.tankMax = 300; s.gardener = { first: '', last: '', g: 'm', yali: true }; s.trad = { gardiens: 0, semeurs: 0, myceliens: 0, veilleurs: 0 }; s.met = {}; s.soil = 30; s.succV = 2; s.bitume = [0, 0]; s.arcV = 1; s.conseil = []; s.lessons = {}; s.arcStart = {}; s.family = communities(); return s; }
 /* Le joueur choisit son prénom et sa communauté après la cinématique : sa tradition passe au niveau 1 et il reçoit un petit cadeau de départ. */
 /* Peuple d'origine (comme une classe) : une spécialité dès le départ, puis deux talents aux niveaux 5 et 10 du personnage. Le personnage devient le Relieur des quatre peuples, mais garde les talents de son peuple. */
 const VOIES = {
@@ -2189,7 +2189,7 @@ function make(P) {
     plant1: { t: 'Ouvre le colis de graines', say: 'L’oiseau messager a déposé un colis : une autre communauté nous confie des graines. Ouvre-le avec Guildéon. Les Gardiens du Noyau y ont glissé deux jeunes plants déjà en godet, prêts à planter. Les autres cartes sont des graines et des noyaux à semer dans la nursery.' },
     plant2: { t: 'Plante tes deux premiers plants', say: 'Touche ta guilde (elle clignote en jaune) : en haut, les plants prêts à planter ; en dessous, ce qui est déjà planté. Touche un plant pour le mettre en terre : l’arbre au centre, les petites plantes autour. Guildéon te montre : plante tes 2 premiers plants.' },
     serre0: { t: 'Découvre la nursery des Gardiens', say: 'La grande serre est le refuge des Gardiens du Noyau. Ils y gardent les semences et les font germer en godet avant la mise en terre. Ouvre la nursery : tes graines à semer et tes 6 godets de départ t’y attendent.' },
-    semis1: { t: 'Fais ton premier semis avec le Semeur', say: 'À l’atelier, un Semeur t’apprend à préparer le terrain et à semer au bon moment. Dans la nursery, onglet « Semis » : choisis une graine ou un noyau et touche « Semer ». Il prend un godet et germe en quelques minutes (les graines d’arbres et d’arbustes passent d’abord par le frigo, après tes trois premiers semis). Sème 3 graines ou noyaux.' }
+    semis1: { t: 'Fais ton premier semis avec le Semeur', say: 'À l’atelier, un Semeur t’apprend à préparer le terrain et à semer au bon moment. Dans la nursery, onglet « Semis » : choisis une graine ou un noyau et touche « Semer ». Il prend un godet et germe en quelques minutes (les graines d’arbres et d’arbustes passent d’abord par le frigo, après tes trois premiers semis). Une nouvelle graine t’est offerte chaque jour : sème-en 3 en tout, sans te presser.' }
   };
   const qY = (q, s) => s.yali && GQY[q.id] || null;
   const qT = (q, s) => { const y = qY(q, s); return y ? y.t : (s.nurs && q.tN) || q.t; }, qS = (q, s) => { const y = qY(q, s); return y ? y.say : (s.nurs && q.sayN) || q.say; }, qN = (q, s) => (s.nurs && q.needN) || q.need;

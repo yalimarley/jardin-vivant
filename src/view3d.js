@@ -3078,6 +3078,7 @@ V.gardenFocus = () => {
   let t = [0, 0]; if (Z.length) { const x0 = Math.min(...Z.map(z => z.r[0])); t = [Math.max(-HW + 4, x0 - 6), (Z[0].r[1] + Z[0].r[3]) / 2]; }
   if (Math.hypot(cam.tx - t[0], cam.tz - t[1]) < 6) return false; cam.auto = false; camBack = null; camGo = [t[0], t[1], 30]; return true;
 };
+V.camTo = (x, z, d) => { if (V.inForest) return false; if (msgBird) msgBird.userData.foc = 0; cam.auto = false; camBack = null; camGo = [x, z, d || 30]; return true; };
 V.atVillage = () => { const c = villageC(), t = camGo || [cam.tx, cam.tz]; return Math.hypot(t[0] - c[0], t[1] - c[1]) < 8; };
 V.goVillage = to => {
   if (V.inForest) return false; cam.auto = false;

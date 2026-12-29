@@ -4,6 +4,20 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 29 décembre 2026 · Claude · branche `ftue-premiers-pas` (non publiée, part de `main`)
+
+- Demande de Yali : analyser la page Notion du jeu et faire l'expérience des premières minutes (FTUE).
+- Nouveau parcours « Premiers pas » (`src/ftue.js`, injecté dans `src/ui.js` par `src/build.py`) : une bulle de Guildéon, une action à la fois, le reste de l'interface masqué. Sept étapes : colis, sol de la guilde, plantes, plantation, bulle de vie, nursery, ginkgo ; puis un bilan « Et maintenant ? ». « Passer » est toujours disponible. Un rechargement reprend au bon endroit.
+- Réservé aux nouvelles parties du mode peuples (`S.ftue = 1` dans `yaliStart`). Une ancienne partie n'a pas ce champ et ne voit rien.
+- Pendant le parcours, la plantation dure le temps de la course du Semeur (plus de minimum de 7 à 10 s par plante). Rythme inchangé ensuite.
+- À la fin, les objectifs du chapitre I déjà réussis sont validés d'un coup, avec leurs récompenses.
+- Intro : les indications de mise en scène ne s'affichent plus, compteur et points corrigés, « Chacun avait préservé un savoir ». Choix du héros : les quatre portraits visibles ensemble, détails du héros touché.
+- Bug corrigé, aussi hors parcours : toucher le sol pour poser une guilde plantait parfois une carte par accident.
+- Permission météo demandée à partir du deuxième jour. Texte de « Sème 3 graines » : précise qu'une graine est offerte chaque jour.
+- Vérifié : construction, tests du moteur (2 nouveaux), parcours complet sur téléphone sans erreur (docs/essais/ftue_premiers_pas.png), rechargement à quatre étapes, « Passer », ancienne partie. Ordinateur (1024 × 640) : parcours complet sans erreur. Paysage et tablette : jusqu'à la plantation seulement.
+- Non vérifié : vrai téléphone (essais en navigateur simulé), partie connectée à un compte.
+- Reste à faire : accord de Yali avant push et publication. Rien poussé, rien publié, Supabase non touché.
+
 ## 29 décembre 2026 · branche `atelier-fabrication` (non publiée, part de `missions-go`)
 
 - Demande de Yali : un atelier pour les fabrications. Nouvel écran « Atelier de fabrication » (`openFabrique` dans `src/ui.js`) qui regroupe :

@@ -570,5 +570,8 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
   G.ARCS2.slice(0, 4).forEach(a => a.ids.forEach(id => sa.gq.claimed[id] = true)); for (let k = 0; k < 6; k++) G.quests(sa); ok(['guilde2', 'repas5', 'auto25', 'fete1'].includes(G.chainCur(sa)) && G.chapterOf(G.chainCur(sa), sa).act === 2, 'acte II : la fête des récoltes en dernier');
   const r = G.lessonAnswer(G.ARCS2 && sa, 'veilleurs2', 1); ok(r.ok === false || r.good, 'acte II : leçon de Yuna');
   sa.gq.claimed.guilde2 = sa.gq.claimed.repas5 = sa.gq.claimed.auto25 = sa.gq.claimed.fete1 = true; G.quests(sa); G.quests(sa); ok(sa.act2Done, 'acte II terminé'); }
+/* --- premiers pas (FTUE) : nouvelles parties seulement --- */
+{ const sf = NGR(); G.chooseCommunity(sf, 'Yali', 'semeurs'); ok(sf.ftue === 1, 'premiers pas : actifs dans une nouvelle partie du mode peuples');
+  const old = JSON.parse(JSON.stringify(sf)); delete old.ftue; if (G.fixSave) G.fixSave(old); ok(!old.ftue, 'premiers pas : une ancienne partie ne les voit pas'); }
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);

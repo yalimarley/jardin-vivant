@@ -4,7 +4,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
-## 29 décembre 2026 · Claude · branche `ftue-premiers-pas` (non publiée, part de `main`)
+## 29 décembre 2026 · Claude · branche `ftue-premiers-pas` (publiée)
 
 - Demande de Yali : analyser la page Notion du jeu et faire l'expérience des premières minutes (FTUE).
 - Nouveau parcours « Premiers pas » (`src/ftue.js`, injecté dans `src/ui.js` par `src/build.py`) : une bulle de Guildéon, une action à la fois, le reste de l'interface masqué. Sept étapes : colis, sol de la guilde, plantes, plantation, bulle de vie, nursery, ginkgo ; puis un bilan « Et maintenant ? ». « Passer » est toujours disponible. Un rechargement reprend au bon endroit.
@@ -16,7 +16,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Permission météo demandée à partir du deuxième jour. Texte de « Sème 3 graines » : précise qu'une graine est offerte chaque jour.
 - Vérifié : construction, tests du moteur (2 nouveaux), parcours complet sur téléphone sans erreur (docs/essais/ftue_premiers_pas.png), rechargement à quatre étapes, « Passer », ancienne partie. Ordinateur (1024 × 640) : parcours complet sans erreur. Paysage et tablette : jusqu'à la plantation seulement.
 - Non vérifié : vrai téléphone (essais en navigateur simulé), partie connectée à un compte.
-- Reste à faire : accord de Yali avant push et publication. Rien poussé, rien publié, Supabase non touché.
+- Publié sur `main` avec l'accord de Yali (« Ok tu peu publier »). Supabase non touché, artefact Claude non mis à jour.
 
 ## 29 décembre 2026 · branche `atelier-fabrication` (non publiée, part de `missions-go`)
 

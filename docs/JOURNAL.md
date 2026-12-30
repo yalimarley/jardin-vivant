@@ -4,6 +4,18 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 30 décembre 2026 · Claude · branche `bialowieza-carte-du-monde` (non publiée)
+
+- Demande de Yali : relier de vraies forêts du monde ; Mabu devient la dernière, secrète, à trouver (projet complet dans le GDD Notion, « Les forêts du monde »).
+- Le premier corridor (toujours 24 pas) mène maintenant à Białowieża. Arrivée en six images : la forêt, les saisons, les trois étages de plantes, les feuilles mortes, le bison, le premier indice sur Mabu.
+- Carte du monde : Białowieża, puis Los Alcornocales et Komi marquées « Bientôt », et Mabu sans position. Accès : la grande quête chez Guildéon, la Tanière, la fin de l'arrivée. « Revoir la visite » depuis la fiche.
+- `src/monde.js` (nouveau, injecté par `src/build.py`) ; `G.monde` et `G.foretLink` (`src/engine.js`) ; `data/terres.txt` : contours tirés de Natural Earth (domaine public) via world-atlas.
+- `S.monde` (facultatif) : `bia` jour où la forêt est reliée, `vu` jour où l'arrivée a été vue, `anc` si le corridor était déjà relié à Mabu. `mabuOk`, `mabuKeep` et `mabuProgress` gardent leur nom pour les anciennes parties.
+- La forêt 3D à l'horizon devient surtout feuillue.
+- Vérifié : tests du moteur (7 nouveaux) ; 390×844, 844×390, 820×1180, 1200×850 ; partie en cours, corridor déjà relié, partie hors mode peuples ; aucune erreur. Images : `docs/essais/arrivee_bialowieza.png`, `docs/essais/carte_du_monde.png` (partie d'essai).
+- Non vérifié : vrai téléphone. Reste : jouer dans une nouvelle forêt (plusieurs jardins dans une partie), encyclopédie classée par forêt, guide sur place.
+- Non publié : attend l'accord de Yali. Supabase non touché.
+
 ## 30 décembre 2026 · Claude · branche `surprise-du-jour` (publiée)
 
 - Deuxième idée du comparatif : une petite chose différente chaque jour, contre la répétition.

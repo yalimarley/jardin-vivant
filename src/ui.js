@@ -144,21 +144,13 @@ function cloudChip() {
   else { txt = '☁ Connecté'; cl = 'ok'; }
   if (el.textContent !== txt) el.textContent = txt; el.className = cl;
 }
-/* jauge « Mabu » : part du chemin parcouru par les halos de vie vers la forêt de Mabu */
-function mabuChip() {
-  let el = document.getElementById('mabuchip'); const on = !!(S && S.yali && S.chosen && !S.demo);
-  if (!el) { if (!on) return; el = document.createElement('div'); el.id = 'mabuchip'; document.body.appendChild(el); }
-  if (!on) { el.style.display = 'none'; return; }
-  el.style.display = 'none'; /* plus de pourcentage à l’écran : Mabu est la grande quête du corridor, suivie chez Guildéon */
-  if (G.mabuProgress(S) >= 1 && !S.mabuOk) { S.mabuOk = S.day; G.bump && G.bump(S); modal('Le corridor est relié', '<p class="note-p"><b>Tes guildes et tes haies forment maintenant un chemin vivant jusqu’à la forêt de Mabu.</b> Les oiseaux, les insectes et les graines circulent entre ton jardin et la dernière forêt vivante : c’est un corridor écologique.</p><p class="note-p">Le halo bleu de Mabu s’ouvre pour toi. Garde tes guildes en bonne santé : si elles dépérissent, le corridor se rompt.</p><p class="note-p"><i>D’autres aventures t’attendent au-delà : elles arrivent bientôt.</i></p>'); }
-}
-/* la grande quête : relier le jardin à la forêt de Mabu par un corridor écologique (chaque guilde vivante est un pas) */
+/* la grande quête : relier le jardin à la forêt de Białowieża par un corridor écologique (chaque guilde vivante est un pas) */
 function mabuBlock() {
   if (!(S && S.yali && S.chosen && G.mabuProgress)) return '';
   const p = G.mabuProgress(S), pas = Math.min(24, Math.floor(p * 24 + 1e-6)), net = G.corridorNet(S), n = net.g, nh = net.h, done = p >= 1 || S.mabuOk;
-  return '<div class="gobj mabuq"><div class="chap">La grande quête · Le corridor vers Mabu</div><p class="gqs">' + (done ? 'Le corridor est relié : ton jardin et la forêt de Mabu ne font plus qu’un seul grand espace vivant. Garde tes guildes en bonne santé pour qu’il tienne.' : 'Loin au-delà du désert, survit Mabu, la dernière forêt vivante. Relie ton jardin à elle par un corridor écologique : plante des haies le long de tes guildes pour les relier entre elles. Chaque guilde complète reliée par une haie fait avancer le chemin (petite guilde 1 pas, moyenne 2, grande 3), et chaque haie plantée ajoute 1 pas.') + '</p><div class="gqb"><i style="width:' + Math.round(Math.min(1, p) * 100) + '%"></i></div><p class="gqs" style="margin-top:4px"><b>' + pas + ' pas sur 24</b>' + (nh ? ' · ' + n + (n > 1 ? ' guildes reliées' : ' guilde reliée') + ' par ' + nh + (nh > 1 ? ' haies' : ' haie') : ' · pas encore de haie plantée le long d’une guilde') + ((S.mabuKeep || 0) * 24 > net.w + .01 ? ' · tes pas déjà gagnés sont gardés' : '') + '</p></div>';
+  return '<div class="gobj mabuq"><div class="chap">La grande quête · Les forêts du monde</div><p class="gqs">' + (done ? 'Le corridor est relié : ton jardin et la forêt de Białowieża ne font plus qu’un seul grand espace vivant. Garde tes guildes en bonne santé pour qu’il tienne.' : 'Au-delà des terres épuisées vit Białowieża, l’une des plus vieilles forêts d’Europe. Relie ton jardin à elle par un corridor écologique : plante des haies le long de tes guildes pour les relier entre elles. Chaque guilde complète reliée par une haie fait avancer le chemin (petite guilde 1 pas, moyenne 2, grande 3), et chaque haie plantée ajoute 1 pas.') + '</p><div class="gqb"><i style="width:' + Math.round(Math.min(1, p) * 100) + '%"></i></div><p class="gqs" style="margin-top:4px"><b>' + pas + ' pas sur 24</b>' + (nh ? ' · ' + n + (n > 1 ? ' guildes reliées' : ' guilde reliée') + ' par ' + nh + (nh > 1 ? ' haies' : ' haie') : ' · pas encore de haie plantée le long d’une guilde') + ((S.mabuKeep || 0) * 24 > net.w + .01 ? ' · tes pas déjà gagnés sont gardés' : '') + '</p><button type="button" class="btn sm primary" data-act="monde">Carte du monde</button></div>';
 }
-setInterval(mabuChip, 4000);
+setInterval(arriveeMaybe, 4000);
 window.addEventListener('pagehide', () => { try { flushTasks(); save(); } catch (e) {} if (CLOUD.sess && CLOUD.timer) cloudPush(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && CLOUD.sess && !VIS) { try { flushTasks(); save(); } catch (e) {} clearTimeout(CLOUD.timer); CLOUD.timer = null; cloudPush().then(cloudChip); } });
 setInterval(cloudChip, 30000); setTimeout(cloudChip, 1500);
@@ -438,7 +430,7 @@ function openTaniere() {
   modal('La Tanière du Savoir', '<p class="note-p" style="text-align:center"><i>« Pour régénérer le monde de demain, il faut comprendre le vivant d’aujourd’hui. »</i></p>'
     + '<p class="note-p">Cette habitation n’appartient à aucun peuple : elle garde leur intelligence collective. Ce que tu observes dans ton jardin s’y inscrit, et devient un savoir de la communauté.</p>'
     + '<p class="note-p" style="text-align:center"><b>' + nl + '</b> association' + (nl > 1 ? 's' : '') + ' dans le grand livre · <b>' + al.n + ' / ' + al.total + '</b> espèces animales · <b>' + ng + '</b> guilde' + (ng > 1 ? 's' : '') + '</p>'
-    + '<div class="acts" style="justify-content:center;flex-wrap:wrap"><button type="button" class="btn sm primary" data-act="taniere-livre">Grand livre du vivant</button><button type="button" class="btn sm" data-act="album">Encyclopédie du vivant</button><button type="button" class="btn sm" data-act="skills">Arbre des connaissances</button><button type="button" class="btn sm" data-act="taniere-plantes">Plantothèque</button><button type="button" class="btn sm" data-act="taniere-guildes">Bibliothèque des guildes</button><button type="button" class="btn sm" data-act="taniere-labo">Laboratoire</button><button type="button" class="btn sm" data-act="taniere-archives">Archives du Noyau</button><button type="button" class="btn sm" data-act="taniere-transmission">Transmission</button></div>'
+    + '<div class="acts" style="justify-content:center;flex-wrap:wrap"><button type="button" class="btn sm primary" data-act="taniere-livre">Grand livre du vivant</button><button type="button" class="btn sm" data-act="album">Encyclopédie du vivant</button><button type="button" class="btn sm" data-act="skills">Arbre des connaissances</button><button type="button" class="btn sm" data-act="taniere-plantes">Plantothèque</button><button type="button" class="btn sm" data-act="taniere-guildes">Bibliothèque des guildes</button><button type="button" class="btn sm" data-act="taniere-labo">Laboratoire</button><button type="button" class="btn sm" data-act="taniere-archives">Archives du Noyau</button><button type="button" class="btn sm" data-act="taniere-transmission">Transmission</button>' + (S.yali ? '<button type="button" class="btn sm" data-act="monde">Carte du monde</button>' : '') + '</div>'
     + '<p class="note-p" style="text-align:center;margin-top:12px"><b>Rejoindre la vraie vie</b><br>Des jardiniers documentent leurs plantes pour de vrai. Rejoins-les : ce que tu apprends ici te sert dans ton propre jardin.</p>'
     + '<div class="acts" style="justify-content:center;flex-wrap:wrap"><a class="btn sm primary" href="https://www.jflab.earth" target="_blank" rel="noopener">Rejoindre le JF Lab</a><a class="btn sm" href="https://board.jflab.earth/community" target="_blank" rel="noopener">Communauté du Noyau</a><a class="btn sm" href="https://www.jflab.earth/catalogue-plantes/" target="_blank" rel="noopener">Catalogue de plantes</a></div>');
 }
@@ -1391,7 +1383,7 @@ const SPADE = [
   { t: 'guild', n: 3, nm: 'Petite guilde', d: '3 strates : 1 arbre, 1 arbuste et 3 petites plantes (herbacées, racines ou couvre-sol). 5 plantes sur environ 10 m².' },
   { t: 'guild', n: 5, nm: 'Guilde moyenne', d: '5 strates : 1 arbre, 1 arbuste, 1 liane, 3 herbacées ou racines et 2 couvre-sols. 8 plantes sur environ 16 m². Idéale pour démarrer.' },
   { t: 'guild', n: 7, nm: 'Grande guilde', d: 'La forêt dense : 1 arbre, 2 arbustes, 1 liane, 5 herbacées ou racines et 3 couvre-sols. 12 plantes sur environ 22 m² : la densité d’un jardin-forêt.' },
-  { t: 'hedge', n: 6, nm: 'Haie comestible', d: 'Une ligne de 6 arbustes, arbres ou lianes, posée contre le bord de la guilde la plus proche. Coupe-vent et abri : la guilde bordée craint moins le gel, le vent et les lapins. Les haies relient tes guildes en corridor vers la forêt de Mabu. Saison idéale : de novembre à mars.' },
+  { t: 'hedge', n: 6, nm: 'Haie comestible', d: 'Une ligne de 6 arbustes, arbres ou lianes, posée contre le bord de la guilde la plus proche. Coupe-vent et abri : la guilde bordée craint moins le gel, le vent et les lapins. Les haies relient tes guildes en corridor vers la forêt de Białowieża. Saison idéale : de novembre à mars.' },
   { t: 'single', n: 1, nm: 'Plante isolée', d: 'Une seule plante sur environ 11 m² : elle prend beaucoup de place, pousse plus lentement, demande plus d’arrosage et résiste moins aux aléas.' }
 ];
 const spadeName = sp => sp.t === 'guild' ? (sp.n === 3 ? 'Petite guilde' : sp.n === 5 ? 'Guilde moyenne' : 'Grande guilde') : sp.b ? 'Butte potager' : sp.t === 'hedge' ? 'Haie comestible' : 'Plante isolée';
@@ -2719,6 +2711,7 @@ function renderHL() {
 /*__BOUTIQUE__*/
 /*__RETOUR__*/
 /*__SURPRISE__*/
+/*__MONDE__*/
 /*__SONS__*/
 /*__FTUE__*/
 function renderTuto() {
@@ -2788,7 +2781,7 @@ function firstAnimalMaybe() {
   const a = G.FAUNA.find(f => f.id === S.firstAnimal.id) || { n: 'un animal', d: '' };
   setTimeout(() => { try { if ($('layer').innerHTML) { S.firstAnimalSeen = 0; return; } const q1 = G.firstAnimalQuest(S); if (q1) save(); SON.play('animal'); modal('Le vivant revient', '<p class="note-p" style="text-align:center"><i>« Regarde, là ! Ne bouge pas… »</i> — ' + esc(G.leadName(S, 'Yuna')) + ', des Veilleurs du Vivant</p><p class="note-p">Pour la première fois depuis l’Ère de l’Épuisement, un animal revient dans le jardin : <b>' + a.n.toLowerCase() + '</b>. ' + (a.d || '') + '</p><p class="note-p">La terre se régénère. Chaque nouvelle plante, chaque poignée de paillage rendra la place à d’autres habitants : ils reviendront un par un.</p><p class="note-p" style="text-align:center"><small>' + (q1 ? 'Mission réussie : « ' + q1.t + ' » (' + q1.label + ')' : 'Un bonus d’expérience') + ' · à retrouver dans l’encyclopédie du vivant</small></p>'); } catch (e) { } }, 1200);
 }
-function render() { setTimeout(surpFab, 0); setTimeout(firstAnimalMaybe, 0); setTimeout(arcSceneMaybe, 400); setTimeout(voieMaybe, 1600); if (S && S.yali && S.chosen && !S.demo && !S.parcel && ((S.prog && S.prog.seen && S.prog.seen.intro) || S.maxPlantings > 0 || S.boosters > 0) && G.boosterReady(S) && G.parcelArrive(S)) { SON.play('oiseau'); try { save(); } catch (e) { } } applyHud(); mabuChip(); G.cleanFurnSpots(S); const nt = G.takeNotes(S); if (nt.length && !ftueOn()) setTimeout(() => toast(nt.join(' ')), 900); renderTop(); renderGarden(); if (window.V3D && V3D.on) { V3D.sync(); if (V3D.setWorker) V3D.setWorker(wAct()); } applyView(); renderTools(); renderStr(); renderGuil(); mountChars(); renderRes(); renderToday(); renderTray(); renderFiche(); renderFoot(); renderTuto(); renderHL(); renderFtue(); SON.bulles(); save(); wantPhotos(); }
+function render() { setTimeout(surpFab, 0); setTimeout(firstAnimalMaybe, 0); setTimeout(arcSceneMaybe, 400); setTimeout(voieMaybe, 1600); if (S && S.yali && S.chosen && !S.demo && !S.parcel && ((S.prog && S.prog.seen && S.prog.seen.intro) || S.maxPlantings > 0 || S.boosters > 0) && G.boosterReady(S) && G.parcelArrive(S)) { SON.play('oiseau'); try { save(); } catch (e) { } } applyHud(); arriveeMaybe(); G.cleanFurnSpots(S); const nt = G.takeNotes(S); if (nt.length && !ftueOn()) setTimeout(() => toast(nt.join(' ')), 900); renderTop(); renderGarden(); if (window.V3D && V3D.on) { V3D.sync(); if (V3D.setWorker) V3D.setWorker(wAct()); } applyView(); renderTools(); renderStr(); renderGuil(); mountChars(); renderRes(); renderToday(); renderTray(); renderFiche(); renderFoot(); renderTuto(); renderHL(); renderFtue(); SON.bulles(); save(); wantPhotos(); }
 function advance(n) {
   flushTasks(); const before = S.day; const ev = n === 1 ? G.nextDay(S, false) : G.skip(S, n);
   ui.confirmDel = false; const bad = ev.filter(e => e.t === 'bad' || e.t === 'warn');
@@ -2967,6 +2960,10 @@ document.addEventListener('click', e => {
     case 'quiz': openQuiz(+a.dataset.pid); break;
     case 'cam': openCam(); break;
     case 'surprise': openSurprise(); break;
+    case 'monde': openMonde(); break;
+    case 'monde-f': openMonde(a.dataset.k); break;
+    case 'monde-a': openArrivee(+a.dataset.i); break;
+    case 'monde-e': ui.moE = a.dataset.k; openArrivee(ui.moI); break;
     case 'surprise-do': { const r = G.surpriseDo(S, +a.dataset.i); if (!r.ok) { toast(r.msg); break; } SON.play(r.got.faux ? 'pop' : S.surp.k === 'geai' ? 'oiseau' : 'colis'); save(); render(); openSurprise(); break; }
     case 'cam-close': closeCam(); break;
     case 'cam-shot': camShot(); break;

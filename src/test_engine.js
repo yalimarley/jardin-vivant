@@ -595,5 +595,13 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
     fa.firstAnimal = { id: 'abeille', day: fa.day }; const pa = fa.mats.paillage, q1 = G.firstAnimalQuest(fa); ok(q1 && fa.gq.claimed.vivant1 && fa.mats.paillage === pa + 2, 'premier animal : mission validée à son arrivée, avec sa récompense');
     ok(G.firstAnimalQuest(fa) === null && fa.mats.paillage === pa + 2, 'premier animal : récompense donnée une seule fois'); }
   const old = JSON.parse(JSON.stringify(sf)); delete old.ftue; if (G.fixSave) G.fixSave(old); ok(!old.ftue, 'premiers pas : une ancienne partie ne les voit pas'); }
+{ /* les forêts du monde */
+  const s = G.newGame(); ok(G.foretLink(s) === false && !s.monde, 'monde : hors mode peuples, rien ne change'); G.chooseCommunity(s, 'Vieille', 'semeurs');
+  let m = G.monde(s); ok(!G.foretLink(s) && m.forets.length === 1 && m.forets[0].etat === 'but' && !m.indices.length && m.total === 7, 'monde : au début, une seule forêt à atteindre et aucun indice');
+  s.mabuKeep = 1; ok(G.foretLink(s) && s.monde.bia === s.day && s.mabuOk === s.day && !s.monde.anc, 'monde : le corridor complet relie Białowieża');
+  m = G.monde(s); ok(m.liees.length === 1 && m.forets.length === 3 && m.forets.slice(1).every(f => f.etat === 'bientot') && m.indices.length === 1, 'monde : puis deux forêts au choix et un premier indice');
+  s.mabuKeep = 0; ok(G.foretLink(s) && G.monde(s).liees.length === 1, 'monde : une forêt reliée le reste si le corridor recule');
+  const o = G.newGame(); G.chooseCommunity(o, 'Vieille', 'gardiens'); o.mabuOk = 12; ok(G.foretLink(JSON.parse(JSON.stringify(o))), 'monde : une ancienne partie déjà reliée est reconnue'); G.foretLink(o); ok(o.monde.anc === 1 && o.mabuOk === 12, 'monde : sa date est gardée');
+}
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);

@@ -1984,7 +1984,7 @@ function scatter() {
   meadow.instanceColor.needsUpdate = true; meadow.visible = curS.flow; gTerr.add(meadow); rng = r0; buildFarTrees();
 }
 
-/* ---------- bulles de vie : un halo bleu autour de chaque guilde complète, et la forêt de Mabu à l'horizon ---------- */
+/* ---------- bulles de vie : un halo bleu autour de chaque guilde complète, et la forêt de Białowieża à l'horizon ---------- */
 const HALO = { m: new Map(), key: '', paint: [], mabu: null, prog: 0 }, cHaloG = new T.Color();
 const MABU_XZ = [26, -142];
 let haloTex = null;
@@ -2003,8 +2003,9 @@ function buildMabu() {
   const sol = new T.Mesh(new T.CircleGeometry(40, 40), new T.MeshBasicMaterial({ color: 0x3d7a3e, fog: false })); sol.rotation.x = -Math.PI / 2; sol.position.y = .2; g.add(sol);
   for (let i = 0; i < 46; i++) {
     const a = r() * 6.283, d = Math.sqrt(r()) * 33, h = 9 + (1 - d / 33) * 14 + r() * 7, w = h * (.28 + r() * .12);
-    const m = new T.Mesh(new T.ConeGeometry(w, h, 7), new T.MeshLambertMaterial({ color: cols[i % 4], flatShading: true, fog: false }));
-    m.position.set(Math.cos(a) * d, h / 2, Math.sin(a) * d); g.add(m);
+    const rond = i % 4 !== 0, m = new T.Mesh(rond ? new T.IcosahedronGeometry(h * .36, 1) : new T.ConeGeometry(w, h, 7), new T.MeshLambertMaterial({ color: cols[i % 4], flatShading: true, fog: false })); /* forêt tempérée : surtout des feuillus, quelques conifères */
+    if (rond) m.scale.y = 1.15; m.position.set(Math.cos(a) * d, rond ? h * .6 : h / 2, Math.sin(a) * d); g.add(m);
+    if (rond) { const tr = new T.Mesh(new T.CylinderGeometry(h * .035, h * .055, h * .4, 5), new T.MeshLambertMaterial({ color: 0x6b4a2c, fog: false })); tr.position.set(m.position.x, h * .2, m.position.z); g.add(tr); }
   }
   const dome = new T.Mesh(new T.SphereGeometry(40, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: 0x7ec8ff, transparent: true, opacity: .2, depthWrite: false, side: T.DoubleSide, fog: false }));
   const rim = new T.Mesh(new T.SphereGeometry(43, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: .1, depthWrite: false, side: T.BackSide, fog: false }));
@@ -2033,7 +2034,7 @@ function rebuildLife(L) {
   const pts = new T.Points(pg, new T.PointsMaterial({ color: 0xfff3a8, size: .16, transparent: true, opacity: .85, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
   g.add(tf, fl, pts); scene.add(g); LIFE.g = g; LIFE.motes = pts; LIFE.base = mb.slice(0, m * 2);
 }
-/* ---------- corridor écologique : une bande verte lumineuse suit les haies qui relient les guildes, puis file vers la porte de la forêt de Mabu ---------- */
+/* ---------- corridor écologique : une bande verte lumineuse suit les haies qui relient les guildes, puis file vers la porte de la forêt de Białowieża ---------- */
 const CORR = { key: '', m: null, gate: null };
 function ribbonGeo(lines, w) {
   const pos = [], idx = [];

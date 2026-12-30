@@ -4,7 +4,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
-## 30 décembre 2026 · Claude · branche `ecrans-clairs` (non publiée)
+## 30 décembre 2026 · Claude · branche `ecrans-clairs` (publiée)
 
 - Demande de Yali : refaire les autres espaces trop chargés, dans le style de Guildéon, du Comptoir et de la nursery. Tout est dans `src/ecrans.js` (nouveau, inséré par `src/build.py`), styles « écrans clairs » dans `src/template.html`.
 - Refaits : compétences, atelier de fabrication, cuisine, conservation, cellier, Table d'Abondance, maisons des peuples, fiches des peuples et des habitants, Conseil, Tanière et ses pages, personnage (onglets Moi et Actions), pelle, fiche de guilde, aménager, menu, scores, saisons, animaux à accueillir, composteur, poulailler, puits, source, ginkgo.

@@ -4,7 +4,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
-## 30 décembre 2026 · Claude · branche `guides-guildeons` (non publiée)
+## 30 décembre 2026 · Claude · branche `guides-guildeons` (publiée)
 
 - Décision de Yali : les guides des forêts ne sont pas des humains, ce sont des **Guildéons**, les petites boules orange. Chacun est l'**esprit de son biotope**.
 - Jara : feuilles et fleurs de ciste. Zarni : aiguilles de pin et neige. Même corps que Guildéon (`src/guildeon.webp`), parure dessinée dans `src/monde.js` (`PARURE`, `esprit`). Pour une nouvelle forêt : ajouter une parure et une entrée dans `GUIDES`.
@@ -12,7 +12,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Textes des deux guides réécrits (plus de grands-parents). Les deux portraits humains sont retirés. Fiche du guide resserrée en écran couché : le bouton n'est plus coupé.
 - Missions, récompenses et sauvegardes inchangées.
 - Vérifié : tests du moteur ; Komi en 390×844, 844×390 et 820×1180 ; Los Alcornocales en 390×844 et 1200×850 ; aller et retour au premier jardin. Images : `docs/essais/guildeons_des_forets.png`, et les deux arrivées refaites.
-- Non publié. Supabase non touché.
+- Publié sur `main` avec l'accord de Yali (« Oui »). Supabase non touché.
 
 ## 30 décembre 2026 · Claude · branche `komi` (publiée)
 

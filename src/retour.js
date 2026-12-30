@@ -49,14 +49,15 @@ function retourHtml(r) {
   if (W.length || r.weak) h += '<div class="nu-r re-w">' + W.map(w => '<span>' + RI(w[0], 22) + w[1] + (r.days > 1 ? ' <b>' + w[2] + ' j</b>' : '') + '</span>').join('') + (r.weak ? '<span class="low">' + RI('soin', 22) + '<b>' + r.weak + '</b> plante' + (r.weak > 1 ? 's affaiblies' : ' affaiblie') + '</span>' : '') + '</div>';
   if (sd) h += '<div class="nu-r re-w"><span>' + RI('colis', 22) + '<span>' + (sd.length > 1 ? 'Graines' : 'Graine') + ' du jour : <b>' + sd.map(id => esc(P[id].name)).join(', ') + '</b></span></span></div>';
   const T = retourTodo();
-  h += sec('utile', 'À faire maintenant', T.length ? '<div class="re-t">' + T.map(t => '<button type="button" data-act="guil-go" data-go="' + t[3] + '">' + RI(t[0], 30) + '<span><b>' + t[1] + '</b> ' + t[2] + '</span><i>›</i></button>').join('') + '</div>' : '<p class="nu-v">Rien d’urgent : profite du jardin.</p>');
+  const su = G.surprise(S), sb = su && !su.done ? '<button type="button" class="re-su" data-act="surprise">' + SI('cadeau', 30) + '<span><b>La surprise du jour</b></span><i>›</i></button>' : '';
+  h += sec('utile', 'À faire maintenant', T.length || sb ? '<div class="re-t">' + sb + T.map(t => '<button type="button" data-act="guil-go" data-go="' + t[3] + '">' + RI(t[0], 30) + '<span><b>' + t[1] + '</b> ' + t[2] + '</span><i>›</i></button>').join('') + '</div>' : '<p class="nu-v">Rien d’urgent : profite du jardin.</p>');
   const st = S.streak || 0, m = 7 - st % 7;
   if (st >= 2) h += '<p class="nu-v">🌱 <b>' + st + ' jours</b> passés au jardin' + (m <= 3 ? ' : plus que ' + m + (isY() ? ' pour un sac de compost offert.' : ' pour 6 ginkgos offerts.') : '.') + '</p>';
   return '<div class="nu re">' + h + '</div>';
 }
 function openRetour() {
   const r = S.retour; if (!r) return; delete S.retour; save();
-  if (r.days < 2 && !r.grown.length && !r.fauna.length && !(S.seedGot && S.seedGot.day === S.day && S.seedGot.ids.length) && !retourTodo().length) return;
+  if (r.days < 2 && !r.grown.length && !r.fauna.length && !(S.seedGot && S.seedGot.day === S.day && S.seedGot.ids.length) && !retourTodo().length && !(G.surprise(S) && !S.surp.done)) return;
   modal(r.days > 1 ? 'Pendant ton absence' : 'Depuis hier au jardin', retourHtml(r));
 }
 /* s'ouvre dès que l'écran est libre ; pas pendant les premiers pas */

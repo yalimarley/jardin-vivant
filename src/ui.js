@@ -2718,6 +2718,7 @@ function renderHL() {
 /*__NURSERY__*/
 /*__BOUTIQUE__*/
 /*__RETOUR__*/
+/*__SURPRISE__*/
 /*__SONS__*/
 /*__FTUE__*/
 function renderTuto() {
@@ -2787,7 +2788,7 @@ function firstAnimalMaybe() {
   const a = G.FAUNA.find(f => f.id === S.firstAnimal.id) || { n: 'un animal', d: '' };
   setTimeout(() => { try { if ($('layer').innerHTML) { S.firstAnimalSeen = 0; return; } const q1 = G.firstAnimalQuest(S); if (q1) save(); SON.play('animal'); modal('Le vivant revient', '<p class="note-p" style="text-align:center"><i>« Regarde, là ! Ne bouge pas… »</i> — ' + esc(G.leadName(S, 'Yuna')) + ', des Veilleurs du Vivant</p><p class="note-p">Pour la première fois depuis l’Ère de l’Épuisement, un animal revient dans le jardin : <b>' + a.n.toLowerCase() + '</b>. ' + (a.d || '') + '</p><p class="note-p">La terre se régénère. Chaque nouvelle plante, chaque poignée de paillage rendra la place à d’autres habitants : ils reviendront un par un.</p><p class="note-p" style="text-align:center"><small>' + (q1 ? 'Mission réussie : « ' + q1.t + ' » (' + q1.label + ')' : 'Un bonus d’expérience') + ' · à retrouver dans l’encyclopédie du vivant</small></p>'); } catch (e) { } }, 1200);
 }
-function render() { setTimeout(firstAnimalMaybe, 0); setTimeout(arcSceneMaybe, 400); setTimeout(voieMaybe, 1600); if (S && S.yali && S.chosen && !S.demo && !S.parcel && ((S.prog && S.prog.seen && S.prog.seen.intro) || S.maxPlantings > 0 || S.boosters > 0) && G.boosterReady(S) && G.parcelArrive(S)) { SON.play('oiseau'); try { save(); } catch (e) { } } applyHud(); mabuChip(); G.cleanFurnSpots(S); const nt = G.takeNotes(S); if (nt.length && !ftueOn()) setTimeout(() => toast(nt.join(' ')), 900); renderTop(); renderGarden(); if (window.V3D && V3D.on) { V3D.sync(); if (V3D.setWorker) V3D.setWorker(wAct()); } applyView(); renderTools(); renderStr(); renderGuil(); mountChars(); renderRes(); renderToday(); renderTray(); renderFiche(); renderFoot(); renderTuto(); renderHL(); renderFtue(); SON.bulles(); save(); wantPhotos(); }
+function render() { setTimeout(surpFab, 0); setTimeout(firstAnimalMaybe, 0); setTimeout(arcSceneMaybe, 400); setTimeout(voieMaybe, 1600); if (S && S.yali && S.chosen && !S.demo && !S.parcel && ((S.prog && S.prog.seen && S.prog.seen.intro) || S.maxPlantings > 0 || S.boosters > 0) && G.boosterReady(S) && G.parcelArrive(S)) { SON.play('oiseau'); try { save(); } catch (e) { } } applyHud(); mabuChip(); G.cleanFurnSpots(S); const nt = G.takeNotes(S); if (nt.length && !ftueOn()) setTimeout(() => toast(nt.join(' ')), 900); renderTop(); renderGarden(); if (window.V3D && V3D.on) { V3D.sync(); if (V3D.setWorker) V3D.setWorker(wAct()); } applyView(); renderTools(); renderStr(); renderGuil(); mountChars(); renderRes(); renderToday(); renderTray(); renderFiche(); renderFoot(); renderTuto(); renderHL(); renderFtue(); SON.bulles(); save(); wantPhotos(); }
 function advance(n) {
   flushTasks(); const before = S.day; const ev = n === 1 ? G.nextDay(S, false) : G.skip(S, n);
   ui.confirmDel = false; const bad = ev.filter(e => e.t === 'bad' || e.t === 'warn');
@@ -2965,6 +2966,8 @@ document.addEventListener('click', e => {
     case 'tool-delete': ui.tool = ui.tool === 'delete' ? 'select' : 'delete'; ui.mvFrom = -1; ui.mode = null; ui.delPending = -1; render(); break;
     case 'quiz': openQuiz(+a.dataset.pid); break;
     case 'cam': openCam(); break;
+    case 'surprise': openSurprise(); break;
+    case 'surprise-do': { const r = G.surpriseDo(S, +a.dataset.i); if (!r.ok) { toast(r.msg); break; } SON.play(r.got.faux ? 'pop' : S.surp.k === 'geai' ? 'oiseau' : 'colis'); save(); render(); openSurprise(); break; }
     case 'cam-close': closeCam(); break;
     case 'cam-shot': camShot(); break;
     case 'photos': openPhotos(); break;

@@ -4,6 +4,17 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 30 décembre 2026 · Claude · branche `surprise-du-jour` (publiée)
+
+- Deuxième idée du comparatif : une petite chose différente chaque jour, contre la répétition.
+- `G.surprise` et `G.surpriseDo` (`src/engine.js`) : sept sortes (geai, fleur rare, demande d'un peuple, devinette, tas de feuilles, rosée, champignon qui aide une plante), jamais une des trois dernières. Gardée dans `s.surp` et `s.surpH` (facultatifs). Aucun ginkgo donné (règle de Yali). La manquer ne coûte rien.
+- `src/surprise.js` (nouveau, injecté par `src/build.py`) : bouton rond « cadeau » à côté de l'appareil photo, visible tant que la surprise attend, et première ligne de « À faire maintenant » dans l'écran de retour.
+- Parties peuples seulement, après les premiers pas, le premier colis et le premier jour.
+- Vérifié : tests du moteur (10 nouveaux, dont 200 jours de suite) ; les sept surprises à 390×844 ; ordinateur, tablette et téléphone couché ; ancienne partie inchangée ; aucune erreur. Image : `docs/essais/surprise_du_jour.png` (partie d'essai).
+- Non vérifié : vrai téléphone ; équilibrage des cadeaux sur une longue partie jouée (une graine rare tous les 8 jours environ).
+- Publié sur `main` avec l'accord de Yali (« Tu peux publier directement »). Supabase non touché.
+- GDD Notion à compléter en fin de journée : boutique, écran de retour, surprise du jour, sons, mesure des 7 étapes, germination, don des Gardiens.
+
 ## 30 décembre 2026 · Claude · branche `pendant-ton-absence` (publiée)
 
 - Suite du comparatif avec 10 jeux proches, demandé par Yali : première amélioration retenue, un écran de retour en images.

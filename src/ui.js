@@ -1974,48 +1974,6 @@ function decorAtelier(x, y, sech, jars) {
 
 const BASE = ['paillage', 'compost'];
 const SOINS = ['ortie', 'prele', 'nichoir', 'oya', 'cuve', 'bocaux', 'mycor', 'plan', 'savoir'];
-function shopCard(k) {
-  const f = G.shopInfo(S, k), inf = FURN_INFO[k], nm = inf ? inf.n : MATS[k].n, extra = { atelier: ' Tu pourras y mettre en bocaux et, avec un séchoir, sécher la récolte.', sechoir: ' À installer dans l’atelier : 3 kg par jour (plus avec la compétence Séchage).', bocaux: ' Six bocaux par achat, à remplir à l’atelier.', cuve: ' 4 cuves au maximum.', poulailler: ' Trois poules : œufs, fiente pour le composteur, moins de limaces. Elles mangent les restes du jardin.' }[k] || '', d = inf ? inf.d : MATS[k].d + extra;
-  return '<div class="amen-item' + (f.why && S.maxPlantings < f.unlock ? ' lock' : '') + '"><svg viewBox="0 0 80 80" aria-hidden="true">' + MATS[k].svg + '</svg><div><b>' + nm + '</b><p>' + d + '</p><small>' + (f.why ? f.why : 'Prix : ' + f.price + ' ginkgos' + (f.qty > 1 ? ' pour ' + f.qty : '')) + (f.owned > 0 ? ' · en réserve : ' + f.owned : '') + '</small>' + (f.why ? '' : '<div class="acts"><button type="button" class="btn sm primary" data-act="shop-buy" data-k="' + k + '"' + (f.can ? '' : ' disabled') + '>Acheter · ' + f.price + ' ginkgos' + (f.qty > 1 ? ' (×' + f.qty + ')' : '') + '</button></div>') + '</div></div>';
-}
-const SHOPCAT = [
-  { id: 'base', n: 'Matériaux', d: 'Paillage et compost : la base d’un sol vivant. Tu en gagnes aussi en tondant, en taillant des trognes et avec ton composteur.', ks: ['paillage', 'compost', 'terreau'] },
-  { id: 'soin', n: 'Soins, eau et savoir', d: 'Purin, prêle, eau et connaissances. Purin, prêle, nichoir, oya et cuve se fabriquent aussi avec la compétence Fabrication.', ks: ['ortie', 'prele', 'mycor', 'oya', 'cuve', 'plan', 'savoir'] },
-  { id: 'faune', n: 'Faune et observation', d: 'Attire les animaux, puis observe-les : piège photo, mangeoire, abris et animaux de la ferme.', ks: ['piege', 'mangeoire', 'nichoir', 'hotel', 'boismort', 'pierres', 'mare', 'ruche', 'canard', 'poulailler', 'oies', 'moutons', 'chevres', 'vaches'] },
-  { id: 'detente', n: 'Détente et décor', d: 'Aménage des coins agréables : on s’y repose, la famille est plus heureuse et le jardin plus beau.', ks: ['banc', 'cabane', 'treille', 'hamac', 'pergola'] },
-  { id: 'atelier', n: 'Atelier et serres', d: 'Transformer et conserver la récolte, cultiver à l’abri.', ks: ['atelier', 'godet', 'nursery', 'bocaux', 'sechoir', 'serre', 'alveoles', 'grandeserre'] },
-  { id: 'cartes', n: 'Cartes', d: 'Pochette découverte et recyclage des doubles.', ks: [] }
-];
-const SHOPCAT_Y = [
-  { id: 'base', n: 'Gardiens · Matériaux', d: 'Les Gardiens mettent leurs réserves en commun : paillage et compost, la base d’un sol vivant. Tu en gagnes aussi en tondant et en taillant des trognes.', ks: ['paillage', 'compost'] },
-  { id: 'atelier', n: 'Gardiens · Atelier et serres', d: 'Les Gardiens bâtissent : atelier, serres et cuves pour garder l’eau de pluie.', ks: ['atelier', 'serre', 'grandeserre', 'cuve'] },
-  { id: 'soin', n: 'Semeurs · Semis et savoir', d: 'Les Semeurs partagent leurs godets, leur terreau et leur savoir-faire pour multiplier les plantes.', ks: ['terreau', 'godet', 'nursery', 'alveoles', 'plan', 'savoir'] },
-  { id: 'cartes', n: 'Semeurs · Pochette', d: 'Pochette découverte des Semeurs et recyclage des doubles.', ks: [] },
-  { id: 'myc', n: 'Mycéliens · Soins et conserves', d: 'Les Mycéliens soignent la terre et conservent la récolte : purins, mycorhizes, oyas, bocaux et séchoir.', ks: ['ortie', 'prele', 'mycor', 'oya', 'bocaux', 'sechoir'] },
-  { id: 'faune', n: 'Veilleurs · Faune et observation', d: 'Les Veilleurs du Vivant attirent et observent les animaux : abris, mare, ruche et bêtes de ferme.', ks: SHOPCAT.find(c => c.id === 'faune').ks },
-  { id: 'detente', n: 'Taverne · Détente et décor', d: 'Des coins où tous les peuples se retrouvent pour se reposer et partager un repas.', ks: ['banc', 'cabane', 'treille', 'hamac', 'pergola'] }
-];
-function openShop() {
-  const SC = isY() ? SHOPCAT_Y : SHOPCAT;
-  const tab = SC.some(c => c.id === ui.shopTab) ? ui.shopTab : 'base', cat = SC.find(c => c.id === tab);
-  const sortK = a => a.filter(k => G.SHOP[k]).sort((a, b) => { const fa = G.shopInfo(S, a), fb = G.shopInfo(S, b), la = S.maxPlantings < fa.unlock ? 1 : 0, lb = S.maxPlantings < fb.unlock ? 1 : 0; return la - lb || fa.unlock - fb.unlock || G.SHOP[a] - G.SHOP[b]; });
-  const nav = '<div class="shop-tabs" role="tablist">' + SC.map(c => { const dot = c.ks.some(k => G.SHOP[k] && G.shopInfo(S, k).can) || (c.id === 'cartes' && G.pochetteInfo(S).can); return '<button type="button" role="tab" class="pill' + (c.id === tab ? ' on' : '') + '" data-act="shop-tab" data-k="' + c.id + '">' + c.n + (dot ? ' <span class="shop-dot" aria-label="achat possible"></span>' : '') + '</button>'; }).join('') + '</div>';
-  let h = '<p class="note-p">Tu as <b>' + GK(18) + (S.feves || 0) + ' ginkgos</b>. ' + (isY() ? 'Le Comptoir est le marché de la Communauté du Noyau : les quatre peuples y mettent leurs ressources en commun, et on y paie en noyaux de ginkgo. Tu les récoltes sur ton ginkgo, et tu en gagnes en ouvrant les colis, en réussissant les objectifs de Guildéon et en recyclant tes doubles.' : 'Tu en gagnes en ouvrant ton booster, en réussissant les objectifs de Guildéon et en recyclant tes doubles. Pas de vente de récolte : ce que tu cultives nourrit la famille.') + '</p>' + nav + '<p class="note-p">' + cat.d + '</p>';
-  if (tab !== 'cartes') h += '<div class="amen-grid">' + sortK(cat.ks).map(shopCard).join('') + '</div>';
-  else {
-    h += '<h3 style="margin:10px 0 6px">Pochette découverte</h3><p class="note-p">Trois cartes : une plante rare ou oubliée que tu n’as pas encore, et deux autres espèces nouvelles. Une pochette par semaine.</p>' + (() => { const pf = G.pochetteInfo(S); return (pf.why ? '<p class="note-p"><small>' + pf.why + '</small></p>' : '') + '<div class="acts" style="justify-content:flex-start;margin:0 0 6px"><button type="button" class="btn sm primary" data-act="pochette"' + (pf.can ? '' : ' disabled') + '>Ouvrir une pochette · ' + pf.price + ' ginkgos</button></div>'; })() + '<h3 style="margin:14px 0 6px">Recycler les cartes en double</h3>';
-    const dup = isY() ? [] : Object.keys(S.cards).map(Number).filter(id => S.cards[id] > 1);
-    if (isY()) h += '<h3 style="margin:10px 0 6px">Tes doublons</h3><p class="note-p">Dans la Communauté du Noyau, une graine en trop ne se vend pas : elle se transmet. Envoie tes sachets en surplus à une autre communauté depuis la Tanière, onglet Transmission.</p>';
-    else if (!dup.length) h += '<p class="note-p">Aucune carte en double pour l’instant. Les doublons de ta réserve se recyclent ici : commune ' + G.RECYCLE['Commune'] + ' ginkgos, peu commune ' + G.RECYCLE['Peu commune'] + ', rare ' + G.RECYCLE['Rare'] + ' par carte.</p>';
-    else {
-      const tot = dup.reduce((a, id) => a + G.recycleValue(S, id, S.cards[id] - 1), 0);
-      h += '<p class="note-p">Commune ' + G.RECYCLE['Commune'] + ' ginkgos, peu commune ' + G.RECYCLE['Peu commune'] + ', rare ' + G.RECYCLE['Rare'] + ' par carte. On garde toujours un exemplaire.</p><div class="acts" style="justify-content:flex-start;margin:0 0 6px"><button type="button" class="btn sm primary" data-act="recycle-all">Recycler tous les doubles · +' + tot + ' ginkgos</button></div><div class="kit">' + dup.map(id => '<div class="ing"><span><b>' + P[id].name + '</b> <span class="k">· ×' + S.cards[id] + ' · ' + P[id].rarete.toLowerCase() + '</span></span><span class="acts" style="margin:0"><button type="button" class="btn sm" data-act="recycle1" data-pid="' + id + '">Recycler 1 · +' + G.recycleValue(S, id, 1) + '</button></span></div>').join('') + '</div>';
-    }
-  }
-  modal(isY() ? 'Comptoir de la Communauté · ' + (S.feves || 0) + ' ginkgos' : 'Boutique · ' + (S.feves || 0) + ' ginkgos', h, true);
-}
-
-
 function decorPoulailler(x, y) {
   let s = '<g class="cmp" data-poulailler="1" role="button" tabindex="0" aria-label="Poulailler"><ellipse cx="' + x + '" cy="' + (y + 5) + '" rx="34" ry="10" fill="#000" opacity=".16"/>';
   s += '<path d="M' + (x - 22) + ' ' + y + 'v-18l22 -11 22 11v18l-22 11z" fill="#b97f4c"/><path d="M' + x + ' ' + (y + 11) + 'v-29l22 -11v29z" fill="#8f5f33"/>';
@@ -2680,7 +2638,7 @@ const TUTO = [
 /* ---------- un bouton « Y aller » pour chaque mission : lance la bonne tâche ou ouvre le bon écran ---------- */
 function fireAct(act, k) { const b = document.createElement('button'); b.type = 'button'; b.hidden = true; b.dataset.act = act; if (k) b.dataset.k = k; document.body.appendChild(b); b.click(); b.remove(); }
 function goTask(pre, hint) { const t = G.buildTasks(S).all.find(x => pre.some(p => x.id === p || (p.slice(-1) === '-' && x.id.indexOf(p) === 0))); render(); if (t) { doTask(t.id); return true; } if (hint) toast(hint); return false; }
-function goMat(ks, hint) { const k = ks.find(x => (S.mats[x] || 0) > 0); if (k) { fireAct('mode-mat', k); if (!INSTANT.includes(k)) toast('Touche le jardin pour poser : ' + MATS[k].n.toLowerCase() + '.'); return; } toast(hint); openShop(); }
+function goMat(ks, hint) { const k = ks.find(x => (S.mats[x] || 0) > 0); if (k) { fireAct('mode-mat', k); if (!INSTANT.includes(k)) toast('Touche le jardin pour poser : ' + MATS[k].n.toLowerCase() + '.'); return; } toast(hint); ui.shopFocus = ks; openShop(); }
 function goPlant() {
   const free = (S.spots || []).find(sp => !sp.f && sp.cells.some(i => !S.grid[i] && !(S.pq || []).some(q => q.i === i)));
   const nC = Object.values(S.cards || {}).reduce((a, b) => a + b, 0);
@@ -2775,6 +2733,7 @@ function renderHL() {
   if (ui.pendG && !document.querySelector('#layer .modal') && !ui.gOpen) { ui.pendG = false; setTimeout(() => { if (!document.querySelector('#layer .modal') && !ui.gOpen) { ui.gOpen = true; render(); } }, 700); }
 }
 /*__NURSERY__*/
+/*__BOUTIQUE__*/
 /*__SONS__*/
 /*__FTUE__*/
 function renderTuto() {
@@ -3072,10 +3031,11 @@ document.addEventListener('click', e => {
     case 'craft': { const r = G.craft(S, a.dataset.k); toast(r.ok ? 'Fabriqué : ' + RECIPE_N[a.dataset.k].toLowerCase() + '.' : r.msg); save(); render(); openSkills(); break; }
     case 'seasons': openSeasons(); break;
     case 'macros': openMacros(); break;
-    case 'shop': openShop(); break;
-    case 'shop-tab': ui.shopTab = a.dataset.k; openShop(); break;
+    case 'shop': ui.shopFocus = a.dataset.k ? [a.dataset.k] : null; ui.shopTab = 'utile'; ui.shopBudget = 0; openShop(); break;
+    case 'shop-tab': { ui.shopFocus = null; ui.shopTab = a.dataset.k === ui.shopTab ? 'utile' : a.dataset.k; openShop(); const m = $('layer').querySelector('.modal'); if (m) m.scrollTop = 0; break; }
+    case 'shop-budget': ui.shopBudget = !ui.shopBudget; openShop(); break;
     case 'pochette': { const r = G.pochetteBuy(S); toast(r.ok ? 'Pochette : ' + r.names.join(', ') + '.' : r.msg); save(); render(); openShop(); break; }
-    case 'shop-buy': { const r = G.shopBuy(S, a.dataset.k); toast(r.ok ? (a.dataset.k === 'piege' ? 'Piège photo acheté : Guildéon te proposera de le poser.' : 'Acheté ! Retrouve-le dans la barre du haut.') : r.msg); save(); render(); openShop(); break; }
+    case 'shop-buy': { const r = G.shopBuy(S, a.dataset.k); toast(r.ok ? (a.dataset.k === 'piege' ? 'Piège photo acheté : Guildéon te proposera de le poser.' : ['godet', 'terreau', 'alveoles'].includes(a.dataset.k) ? 'Acheté ! C’est à la nursery.' : a.dataset.k === 'nursery' ? 'Ta nursery est agrandie : 3 places de plus.' : 'Acheté ! Retrouve-le dans la barre du haut.') : r.msg); save(); render(); openShop(); break; }
     case 'recycle1': { const r = G.recycleCards(S, +a.dataset.pid, 1); if (r.ok) toast('+' + r.gain + ' ginkgo' + (r.gain > 1 ? 's' : '') + '.'); save(); render(); openShop(); break; }
     case 'recycle-all': { const r = G.recycleDoubles(S); toast(r.ok ? '+' + r.gain + ' ginkgos : ' + r.n + ' carte' + (r.n > 1 ? 's' : '') + ' recyclée' + (r.n > 1 ? 's' : '') + '.' : 'Rien à recycler.'); save(); render(); openShop(); break; }
     case 'atelier': openAtelier(); break;
@@ -3188,7 +3148,7 @@ document.addEventListener('click', e => {
     case 'lesson-ans': lessonAns(a.dataset.k, +a.dataset.i); break;
     case 'savoir-do': savoirDo(a.dataset.k); break;
     case 'guil-go': { const w = a.dataset.go; ui.gOpen = false; if (GOT[w]) { if (a.closest('#layer')) closeModal(); render(); GOT[w][1](); break; } if (/^lesson-/.test(w)) { render(); lessonOpen(w.slice(7)); break; } if (w === 'conseil') { render(); openConseil(); break; } if (/^savoir-/.test(w)) { render(); openSavoir(w.slice(7)); break; } if (w === 'ginkgo') { if (S.ginkgoSeed > 0 && !S.ginkgo) { sowGinkgoUI(); } else { openGinkgo(); render(); } break; } if (/^tuto-/.test(w)) { render(); tutoPop(w.slice(5)); break; } if (w === 'feuilles') { render(); if ((S.feuilles || 0) > 0) openRefuge('myceliens'); else if (window.V3D && V3D.leafNext && V3D.leafNext()) toast(pName() + ' part ramasser une brassée de feuilles sous un grand arbre de la vallée.'); else toast('Les grands arbres se regarnissent : réessaie dans quelques minutes.'); break; }
-      if (w === 'shop') openShop(); else if (w === 'serre-bouture') openSerre('bouture'); else if (w === 'serre-pots') openSerre('pots'); else if (w === 'forest') { if (window.V3D && V3D.enterForest) V3D.enterForest(); else toast('La forêt s’ouvre depuis la porte du jardin.'); render(); } break; }
+      if (w === 'shop') { ui.shopFocus = null; ui.shopTab = 'utile'; openShop(); } else if (w === 'serre-bouture') openSerre('bouture'); else if (w === 'serre-pots') openSerre('pots'); else if (w === 'forest') { if (window.V3D && V3D.enterForest) V3D.enterForest(); else toast('La forêt s’ouvre depuis la porte du jardin.'); render(); } break; }
     case 'gt-harvest': { const L = S.grid.map((c, i) => c && !c.treille && c.ready ? i : -1).filter(i => i >= 0); if (!L.length) { toast('Rien à récolter pour l’instant.'); break; } L.forEach(i => cellAct('harvest', i)); toast(L.length + ' récolte' + (L.length > 1 ? 's' : '') + ' lancée' + (L.length > 1 ? 's' : '') + '.'); break; }
     case 'gt-water': { const L = S.grid.map((c, i) => c && !c.treille && c.water < 40 ? i : -1).filter(i => i >= 0); if (!L.length) { toast('Aucune plante n’a soif.'); break; } L.forEach(i => cellAct('water', i)); toast(L.length + ' plante' + (L.length > 1 ? 's' : '') + ' à arroser.'); break; }
     case 'gt-mulch': { const L = S.grid.map((c, i) => c && !c.treille && !c.mulch ? i : -1).filter(i => i >= 0).slice(0, S.mats.paillage || 0); if (!L.length) { toast(S.mats.paillage > 0 ? 'Tout est déjà paillé.' : 'Plus de paillage.'); break; } L.forEach(i => cellAct('mulch', i)); toast(L.length + ' parcelle' + (L.length > 1 ? 's' : '') + ' à pailler.'); break; }

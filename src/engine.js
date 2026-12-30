@@ -162,6 +162,23 @@ function extremeOf(day, m, tmin, tmax, rain, hk) {
   }
   return { tmin, tmax, rain, ev, hail };
 }
+/* Los Alcornocales (Méditerranée, près de l'océan) : hivers doux et pluvieux, presque pas de pluie en été, vent d'est (levante), brume de mer certains matins d'été. Ni neige ni grand gel. */
+const CLIM_ALC = [[7,15],[7,16],[9,18],[10,20],[12,24],[15,28],[17,31],[18,32],[16,28],[13,23],[10,18],[8,16]], RAINP_ALC = [.42,.4,.38,.3,.2,.05,.01,.03,.14,.32,.42,.45];
+function weatherAlc(day, hk) {
+  const m = dateOf(day).m, r = mulberry(day * 7919 + 211), b = CLIM_ALC[m], sw = (r() - .5) * 5, H = 1 + 1.2 * (hk || 0), ete = m >= 5 && m <= 8;
+  let tmin = r1(b[0] + sw), tmax = r1(b[1] + sw + (r() - .5) * 2), rain = r() < RAINP_ALC[m] ? r1(2 + r() * r() * 22) : 0, ev = null, hail = false, brume = false;
+  if (day >= 14) {
+    let heat = false; for (let k = 0; k < 4; k++) { const d0 = day - k, m0 = dateOf(d0).m; if (d0 >= 14 && m0 >= 5 && m0 <= 7 && xr(d0, 42) < .04 * H) { heat = true; break; } }
+    if (heat) { ev = 'canicule'; tmax = r1(Math.max(tmax, 34) + 2 + xr(day, 44) * 4); tmin = r1(Math.max(tmin, 19)); rain = 0; }
+    else if (ete && xr(Math.floor(day / 7), 41) < .5 + .2 * (hk || 0) && day % 7 < 5) { ev = 'secheresse'; rain = 0; }
+    else if ((m >= 9 || m <= 2) && xr(day, 47) < .04 * H) { ev = 'tempete'; rain = r1(rain + 8 + xr(day, 48) * 12); }
+    else if ((m === 8 || m === 9) && xr(day, 49) < .06 * H) { ev = 'orage'; rain = r1(rain + 10 + xr(day, 50) * 14); hail = xr(day, 51) < .25; }
+    else if (xr(day, 54) < .035 * H) ev = 'vent';
+    if (ete && ev !== 'canicule' && ev !== 'orage' && rain < 1 && xr(day, 55) < .3) brume = true;
+  }
+  return brume ? { tmin, tmax, rain, ev, hail, brume } : { tmin, tmax, rain, ev, hail };
+}
+const METEO_LIEU = { alc: weatherAlc };
 function weather(day, hk) {
   const m = dateOf(day).m, r = mulberry(day * 7919 + 101), b = CLIM[m], sw = (r() - .5) * 7;
   const tmin = r1(b[0] + sw), tmax = r1(b[1] + sw + (r() - .5) * 2);
@@ -183,7 +200,8 @@ function realMix(w, R, m) {
 /* Début de partie peuples : 3 jours de calme (pas de canicule, gel, orage ni sécheresse), le temps de planter ses premières graines */
 const graceOf = (s, day) => !!(s && s.yali && s.born != null && day - s.born <= 3 && day >= s.born);
 function calmOf(w) { const o = Object.assign({}, w); o.ev = null; o.hail = false; o.tmin = r1(Math.max(o.tmin, 1.2)); o.tmax = r1(Math.min(Math.max(o.tmax, o.tmin + 3), 28)); if (o.rain > 8) o.rain = 8; return o; }
-const climate = (s, day) => { let w = weather(day, warmOf(s)); if (graceOf(s, day)) w = calmOf(w); const R = s && s.realWx; return R && R.day === day ? realMix(w, R, dateOf(day).m) : w; };
+const climate = (s, day) => { const loc = s && METEO_LIEU[s.lieu]; if (loc) { const w = loc(day, warmOf(s)); return graceOf(s, day) ? calmOf(w) : w; } /* loin de chez soi, la météo réelle du joueur ne compte pas */
+  let w = weather(day, warmOf(s)); if (graceOf(s, day)) w = calmOf(w); const R = s && s.realWx; return R && R.day === day ? realMix(w, R, dateOf(day).m) : w; };
 const GW = COLS >> 1, NR = 5.2;
 const gkOf = i => (((i / COLS) | 0) >> 1) * GW + ((i % COLS) >> 1);
 function gcells(k) { const gx = k % GW, gy = (k / GW) | 0, o = []; for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) { const c = gx * 2 + dx, r = gy * 2 + dy; if (r < ROWS) o.push(r * COLS + c); } return o; }
@@ -943,8 +961,13 @@ function make(P) {
   }
 
   // ----- booster -----
+  /* plantes du pays : sauvages et cultivées de la région ; ailleurs que dans le premier jardin, elles passent en premier dans les colis, les graines du jour et les surprises */
+  const PAYS = { alc: ['Chêne-liège', 'Chêne vert ballote', 'Olivier', 'Olivier Picual', 'Olivier Hojiblanco', 'Caroubier', 'Pin parasol', 'Figuier', 'Amandier', 'Arbousier', 'Myrte', 'Ciste', 'Pistachier lentisque', 'Romarin', 'Laurier sauce', 'Câprier', 'Grenadier', 'Vigne', 'Salsepareille', 'Vesce commune', 'Fenouil commun', 'Pois chiche', 'Fève', 'Lupin à fleurs jaunes', 'Origan', 'Artichaut', 'Sauge', 'Thym', 'Trèfle blanc'] };
+  const PAYS_ID = {}; Object.keys(PAYS).forEach(k => { PAYS_ID[k] = new Set(PAYS[k].map(n => byName[n] && byName[n].id).filter(x => x != null)); });
+  const duPays = (s, pid) => !!(PAYS_ID[s && s.lieu] && PAYS_ID[s.lieu].has(pid));
+  const pays = (s, L, rng, part) => { if (!PAYS_ID[s && s.lieu]) return L; const q = L.filter(p => duPays(s, p.id)); return q.length && rng() < (part || .65) ? q : L; };
   function pickPlant(s, rng, force) {
-    const u = unlocked(s), m = dateOf(s.day).m, el = PA.filter(p => u.has(p.strate) && (!isExo(p) || hasGS(s)) && (!force || (sowable(p, m) && p.rarete !== 'Rare')));
+    const u = unlocked(s), m = dateOf(s.day).m, el = pays(s, PA.filter(p => u.has(p.strate) && (!isExo(p) || hasGS(s)) && (!force || (sowable(p, m) && p.rarete !== 'Rare'))), rng);
     if (!el.length) return P[0];
     const SW = { Arbre: 20, Arbuste: 22, Herbacée: 22, Racine: 12, 'Couvre-sol': 8, Grimpante: 8 };
     const sts = [...new Set(el.map(p => p.strate))]; let xs = rng() * sts.reduce((a, k) => a + SW[k], 0), st = sts[sts.length - 1];
@@ -974,7 +997,7 @@ function make(P) {
     if (!RHYTHM || s.seedClaim === s.day || !s.boosters) return null; s.seedClaim = s.day; if (Object.values(s.cards || {}).reduce((x, n) => x + n, 0) >= 8) return [];
     const m = dateOf(s.day).m, rng = mulberry(s.day * 211 + (s.boosters || 0) * 5 + 3), got = [], u = unlocked(s);
     const fp = fastPool(s, m); if (fp.length) got.push(fp[Math.floor(rng() * fp.length)].id);
-    { const sp = P.filter(p => u.has(p.strate) && sowable(p, m) && p.rarete !== 'Rare' && !isExo(p) && !got.includes(p.id) && p.kind !== 'continue'), n = s.maxPlantings >= 10 ? 2 : 1; for (let k = 0; k < n && sp.length; k++) { const j = Math.floor(rng() * sp.length); got.push(sp[j].id); sp.splice(j, 1); } }
+    { const sp = P.filter(p => u.has(p.strate) && sowable(p, m) && p.rarete !== 'Rare' && !isExo(p) && !got.includes(p.id) && p.kind !== 'continue'), n = s.maxPlantings >= 10 ? 2 : 1; for (let k = 0; k < n && sp.length; k++) { const l = pays(s, sp, rng), q = l[Math.floor(rng() * l.length)]; got.push(q.id); sp.splice(sp.indexOf(q), 1); } }
     got.forEach(id => { addSeed(s, id, 1, 'colis'); }); if (got.length) log(s, 'good', 'Graines du jour : ' + got.map(id => P[id].name.toLowerCase()).join(' et ') + '.');
     return got;
   }
@@ -1036,6 +1059,7 @@ function make(P) {
       for (const st of want) {
         let pool = PA.filter(p => p.strate === st && plantSeason(s, p, m) && !isExo(p) && p.rarete !== 'Rare' && !used.has(p.id) && (st !== 'Arbre' && st !== 'Arbuste' || p.kg > 0)); const core = pool.filter(p => p.id < CORE); if (core.length && rng() < .8) pool = core;
         if (st === 'Racine' || st === 'Herbacée') { const fp = fastPool({ day: s.day, maxPlantings: 99, plantings: 99 }, m, [st]).filter(p => !used.has(p.id)); if (fp.length) pool = fp; }
+        if (PAYS_ID[s.lieu]) { const q = PA.filter(p => p.strate === st && duPays(s, p.id) && plantSeason(s, p, m) && !used.has(p.id) && (st !== 'Arbre' || p.name === PAYS[s.lieu][0])); if (q.length) pool = q; } /* premier colis d'une nouvelle forêt : l'arbre du pays et ses compagnes */
         if (pool.length) { const p = pool[Math.floor(rng() * pool.length)]; used.add(p.id); cards.push({ t: 'plant', pid: p.id }); }
       }
     } else {
@@ -1288,7 +1312,7 @@ function make(P) {
 
   /* reçoit la météo réelle du jour : la pluie en plus arrose le jardin et remplit la cuve tout de suite */
   function setRealWx(s, R) {
-    if (!s || !R) return null; const before = climate(s, s.day); s.realWx = { day: s.day, mm: Math.max(0, +R.mm || 0), storm: !!R.storm, snow: !!R.snow }; const w = climate(s, s.day); s.w = w;
+    if (!s || !R || METEO_LIEU[s.lieu]) return null; const before = climate(s, s.day); s.realWx = { day: s.day, mm: Math.max(0, +R.mm || 0), storm: !!R.storm, snow: !!R.snow }; const w = climate(s, s.day); s.w = w;
     const extra = Math.max(0, (w.rain || 0) - (before.rain || 0));
     if (extra > 0) { s.tank = Math.min(s.tankMax, s.tank + extra * 10 * (1 + .3 * (s.cuves || 0))); s.grid.forEach(c => { if (c && !c.treille) c.water = Math.min(100, (c.water || 0) + extra * 4); }); }
     return { w, extra };
@@ -1307,6 +1331,7 @@ function make(P) {
     { const rg = (m >= 2 && m <= 7 ? .016 : m >= 8 && m <= 10 ? .006 : .002) * (skillLevel(s, 'herboristerie') >= 2 ? 1.5 : 1); (s.meadow || []).forEach(c => { if (c && c.fl != null && c.fl < 1) c.fl = r2(Math.min(1, c.fl + rg)); }); }
     if (w.tmin < 0) ev.push({ t: 'warn', text: 'Gelée cette nuit (' + String(w.tmin).replace('.', ',') + ' °C).' });
     if (w.ev) { s.wxCount = s.wxCount || {}; s.wxCount[w.ev] = (s.wxCount[w.ev] || 0) + 1; const WT = { canicule: 'Canicule : ' + String(w.tmax).replace('.', ',') + ' °C, le sol sèche vite.', secheresse: 'Période sèche : pas de pluie, pense à arroser et à pailler.', tempete: 'Tempête de vent cette nuit.', orage: w.hail ? 'Orage de grêle !' : 'Orage : la cuve se remplit.', neige: 'Il a neigé cette nuit (' + String(w.tmin).replace('.', ',') + ' °C) : la neige protège le sol du gel mais alourdit les branches des arbustes et des arbres.', vent: 'Gros coup de vent : le mobilier léger et les plantes hautes sont exposés.', froid: 'Vague de froid : ' + String(w.tmin).replace('.', ',') + ' °C la nuit. Paille tes plantes fragiles.' }; if (WT[w.ev]) ev.push({ t: 'warn', text: WT[w.ev] }); }
+    if (w.brume && s.grid.some(c => c && !c.treille)) ev.push({ t: 'good', text: 'La brume de mer a mouillé tes plantes ce matin.' });
     let wxHit = 0;
     for (let i = 0; i < NCELL; i++) {
       const c = s.grid[i]; if (!c || c.treille) continue;
@@ -1316,6 +1341,7 @@ function make(P) {
       const fx = spotFx(s, i);
       c.water = clamp(c.water - EVAP[m] * NEEDF[p.eau] * fx.ev * (c.mulch ? .35 : 1) * (gdw ? (gdw.auto ? .65 : .75) : 1) * sy.evap * (w.ev === 'canicule' ? (shadeOf(s, i, p) ? 1.25 : 1.7) : w.ev === 'secheresse' ? 1.2 : w.tmax > 25 ? 1.15 : 1) + w.rain * 5, 0, 100);
       if (c.noyau) c.water = 100;
+      if (w.brume) c.water = Math.min(100, c.water + 12); // la brume de mer se dépose sur les feuilles
       if (s.grace) c.water = Math.max(c.water, 45);
       if (c.water < 20) c.stress++; else c.stress = Math.max(0, c.stress - 2);
       if (c.stress > 7) { if (c.stress >= 44) c.health -= 3; else c.health = Math.max(1, c.health - 1.2); }
@@ -1639,7 +1665,7 @@ function make(P) {
   /* surprise du jour (parties peuples) : une petite chose différente chaque jour, jamais une des trois dernières. Tirée au premier regard du jour et gardée dans s.surp
      { day, k, …, done, got }, s.surpH = les dernières. La manquer ne coûte rien. Aucun ginkgo ici : ils ne viennent que de l'arbre et des colis. */
   const SURP_DON = { gardiens: [{ paillage: 3 }, 'graine'], semeurs: [{ godet: 1 }, 'graine'], myceliens: [{ paillage: 3 }, { compost: 1 }], veilleurs: [{ compost: 1 }, { paillage: 5 }] };
-  function surpSeed(s, rn, f) { const u = unlocked(s), L = P.filter(p => u.has(p.strate) && !isExo(p) && f(p)); return L.length ? L[Math.floor(rn() * L.length)].id : null; }
+  function surpSeed(s, rn, f) { const u = unlocked(s), L = pays(s, P.filter(p => u.has(p.strate) && !isExo(p) && f(p)), rn); return L.length ? L[Math.floor(rn() * L.length)].id : null; }
   function surprise(s) {
     if (!s.yali || !s.chosen || s.demo || s.ftue === 1 || !(s.boosters > 0) || s.day <= (s.born || 0)) return null;
     if (s.surp && s.surp.day === s.day) return s.surp;
@@ -1981,6 +2007,20 @@ function make(P) {
     { id: 'alc', nm: 'Los Alcornocales', pays: 'Espagne', type: 'forêt méditerranéenne', lat: 36.3, lon: -5.5, txt: 'Son défi : la sécheresse et le feu. Les chênes-lièges y poussent avec l’aide des habitants.', indice: 'Elle pousse sur une montagne isolée.' },
     { id: 'kom', nm: 'Komi', pays: 'Russie', type: 'forêt boréale', lat: 63, lon: 58.5, txt: 'Son défi : un froid long et un été très court. Les sapins et les mélèzes y règnent.' }];
   const LIEUX = { jardin: 'ton premier jardin', alc: 'Los Alcornocales' }, lieuOf = s => s && s.lieu || 'jardin';
+  /* le guide sur place : une mission à la fois. Le nom se change ici, et seulement ici (choix de Yali en attente). */
+  const GUIDES = { alc: { n: 'Jara', r: 'Guide de Los Alcornocales', d: 'Récolte le liège sans abattre les arbres, comme ses grands-parents.', tips: ['L’hiver est la saison de la pluie : c’est le meilleur moment pour planter.', 'Au printemps, tout fleurit. Paille avant l’été.', 'L’été, il ne pleut presque pas. Arrose peu de plantes, mais arrose-les bien.', 'La pluie revient à l’automne : sème et plante de nouveau.'],
+    q: [
+      { id: 'liege', t: 'Plante un chêne-liège', say: 'C’est l’arbre de cette forêt. Son écorce épaisse le protège du feu.', need: 1, have: s => vivants(s).filter(c => P[c.pid].name === 'Chêne-liège').length, rw: { paillage: 4 }, go: 'c-plant' },
+      { id: 'paille', t: 'Paille 5 plantes avant l’été', say: 'Ici, l’été est sec. Le paillage garde l’eau dans le sol.', need: 5, have: s => vivants(s).filter(c => c.mulch).length, rw: { compost: 2 }, go: 'c-mulch' },
+      { id: 'maquis', t: 'Plante 3 arbustes du pays', say: 'Ciste, myrte, arbousier, lentisque : ils font de l’ombre au sol et nourrissent les oiseaux.', need: 3, have: s => vivants(s).filter(c => P[c.pid].strate === 'Arbuste' && duPays(s, c.pid)).length, rw: { paillage: 4 }, go: 'c-plant' },
+      { id: 'dix', t: 'Fais vivre 10 plantes du pays', say: 'Elles sont nées avec la sécheresse : elles boivent peu.', need: 10, have: s => vivants(s).filter(c => duPays(s, c.pid)).length, rw: { compost: 3 }, go: 'c-plant' },
+      { id: 'haie', t: 'Relie une guilde par une haie', say: 'La forêt est tout près. Une haie plantée le long d’une guilde commence le chemin.', need: 1, have: s => corridorNet(s).h, rw: { paillage: 6 }, go: 'c-plant' }] } };
+  const vivants = s => s.grid.filter(c => c && !c.treille && P[c.pid]), guideOf = s => GUIDES[lieuOf(s)] || null;
+  function guideMission(s) {
+    const g = guideOf(s); if (!g || !(s.boosters > 0)) return null; const i = g.q.findIndex(q => !gqInit(s).claimed[lieuOf(s) + '_' + q.id]); if (i < 0) return null;
+    const q = g.q[i], have = Math.min(q.need, q.have(s)); return { id: lieuOf(s) + '_' + q.id, t: g.n + ' : ' + q.t.charAt(0).toLowerCase() + q.t.slice(1), say: q.say, have, need: q.need, done: have >= q.need, claimed: false, rw: q.rw, label: rwLabel(q.rw), daily: false, go: q.go, chain: false, guide: true, num: i + 1, of: g.q.length };
+  }
+  const guideTip = s => { const g = guideOf(s); return g ? g.tips[saisonOf(dateOf(s.day).m)] : ''; };
   function monde(s) {
     /* lieu : clé du jardin de cette forêt (le premier jardin est celui de Białowieża) ; vue : on y a déjà un jardin ; voyage : on peut y aller maintenant */
     const m = s.monde || {}, ici = lieuOf(s), pas = x => Math.min(MABU_CIBLE, Math.floor(mabuProgress(x) * MABU_CIBLE + 1e-6));
@@ -2344,6 +2384,7 @@ function make(P) {
     for (const q of GQ) { if (q.yOnly && !s.yali) continue; if (q.arcOnly && !s.arcV) continue; if (NURS_ONLY.has(q.id) && !s.nurs) continue; if (s.yali && s.nurs && QGY_GATE[q.id] && !(s.arcV && (ARC_CHAIN.includes(q.id) || (s.arcDone && ACT2_CHAIN.includes(q.id)))) && !QGY_GATE[q.id](s) && !s.gq.claimed[q.id] && !(q.have(s) > 0)) continue; const nd = qN(q, s), inC = CH(s).includes(q.id); if (strict) { if (inC && cur !== q.id && !s.gq.claimed[q.id] && !(q.have(s) >= nd && (!cur || CH(s).indexOf(q.id) < CH(s).indexOf(cur)))) continue; if (!inC && (cur || s.arcV)) { if (!s.arcV) continue; const pk = questPeuple(q.id); if (s.gq.claimed[q.id] || !pk || !(s.met || {})[pk] || arcLevel(s) <= 1 || (q.gate && !q.gate(s))) continue; if (!(q.have(s) >= qN(q, s))) { sideC.push(q); continue; } } } if (q.gate && !(strict && inC) && !q.gate(s) && !(s.gq.claimed[q.id]) && !(q.have(s) > 0)) continue; const have = Math.min(nd, q.have(s)), done = have >= nd, claimed = !!s.gq.claimed[q.id]; out.push({ id: q.id, t: qT(q, s), say: (inC && strict && (s.arcV ? ARC_STORY[q.id] : STORY[q.id]) ? (s.arcV ? ARC_STORY[q.id] : STORY[q.id]) + ' ' : '') + qS(q, s), ch: inC && strict ? chapterOf(q.id, s) : null, have, need: nd, done, claimed, rw: q.rw, label: rwLabel(q.rw), daily: false, go: q.go || '', chain: inC && strict }); }
     if (sideC.length) { const nS = s.arcDone ? 4 : 3, off = Math.floor(ageD(s) / 7) % sideC.length; for (let j = 0; j < Math.min(nS, sideC.length); j++) { const q = sideC[(off + j) % sideC.length], nd = qN(q, s); out.push({ id: q.id, t: qT(q, s), say: qS(q, s), ch: null, have: Math.min(nd, q.have(s)), need: nd, done: false, claimed: false, rw: q.rw, label: rwLabel(q.rw), daily: false, go: q.go || '', chain: false }); } }
     if (s.arcV && s.arcDone) reqList(s).forEach(r => out.push(r));
+    { const gm = guideMission(s); if (gm) out.unshift(gm); }
     { const sm = seasonMission(s); if (sm) out.push(sm); const wd = wxDefense(s); if (wd) out.push(wd); }
     const dcd = s.gq.dc.day === s.day ? s.gq.dc : {}, cl = s.grid.filter(c => c && !c.treille);
     const feas = x => x.k === 'water' ? cl.filter(c => c.water < 60).length + (dcd.water || 0) >= x.need : x.k === 'harvest' ? cl.filter(c => c.ready).length + (dcd.harvest || 0) >= x.need : (s.mats.paillage > 0 || (dcd.mulch || 0) > 0) && cl.length >= x.need;
@@ -2459,7 +2500,7 @@ function make(P) {
       s.spots.push({ id: (s.sid = (s.sid || 0) + 1), t: 'guild', n: want, x: ((idx % 4) - 1.5) * 5.2, z: (((idx / 4) | 0) - 1) * 5.2, a: 0, cells: cs }); });
   }
   return { GRAZ, CHEESE, milkInfo, makeCheese, releaseCoop, MACRO, macroPer100, macroGroup, macroStats, balanceOf, spotCands, TF, tfOptions, tfSlots, startJob, jobsReady, collectJobs, useCellar, OUTFIT, dailySeeds, scores, faunaShield, FAUNA, setRhythm(b) { RHYTHM = !!b; }, targetDays, discsOf, spotFx, cleanFurnSpots, adoptLegacy, addSpot, removeSpot, spotOf, cellPos, slotsOf, spotRadius, gkOf, gcells, GW, setGuild(s, k, x, z) { s.free = true; (s.gpos = s.gpos || {})[k] = [x, z]; }, guildEmpty(s, k) { return gcells(k).every(j => !s.grid[j]) && !(s.pq || []).some(q => gkOf(q.i) === k); }, XPM, gainXp, levelOf, xpNeed, xpInfo, skillState, skillUp, advList, advUp, advState, hasAdv, ADV, queuePlant, cancelPlant, finishPlant, flushPlantQueue, plantSpeed, forecastInfo, buildPoulailler, buildGrazer, henInfo, compostInfo, SKILLS, RECIPES, skillLevel, skillList, boutureCheck, bouturer, cutsOf, cutsReady, SEM_MAX, semsOf, semsReady, semisCheck, semer, collectSem, collectSems, collectCut, collectCuts, CUT_DAYS, CUT_MAX, craft, greffeCheck, greffer, takeNotes, SHOP, RECYCLE, shopInfo, shopBuy, shoot, mgToday, mgFinish, mgInfo, quiz, quizInfo, quizResult, pochetteInfo, pochetteBuy, recycleCards, recycleDoubles, recycleValue, hamacOk, useOrtie, usePrele, placeNichoir, useOya, useMycor, useCuve, buildAtelier, installSechoir, useSavoir, preserve, guildPlan, hasGS, isExo, MAT_UNLOCK, guildOf, moveCheck, movePlant, guilds, guildAt, quests, claimQuest, guildeon, P, byName, COLS, ROWS, NCELL, MONTHS, newGame, demo, nextDay, skip, plant, placeTreille, mulch, compost, remove, waterCells, harvest, mow, openBooster, cook, learn, tips,
-    DU_JOUEUR, monde, foretLink, voyage, voyageWhy, lieuOf, LIEUX, VOYAGE_GR, surprise, surpriseDo, absence, shopList, shopNeeds, seedOrigins, firstAnimalQuest, FAB_BOIS, fabWood, recycleLitter, lifeHalos, mabuProgress, corridorNet, hedgeSeason, slotsOf, hasAtelier: hasAtel, BOOSTER_SIZE, VOIES, voieInfo, ARCS, ARCS2, ACT2_INTRO, HEROES, heroOf, leadName, leadAlt, swapTxt, LEAD_SWAP, LESSONS, CJOBS, arcInfo, arcTick, arcLevel, lessonAnswer, conseilSet, conseilJoy, BITUME, bitZones, plantSeason, setRealWx, canFormTrogne, bitStart, bitCheck, sendInfo, sendParcel, sendPick, SEND_MIN, SEND_MAX, SEND_GAP, livreUpdate, laboNotes, laboRecord, livreClaim, LIVRE_PALIERS, INDIRA, ZURI, YUNA, MEI, HABITANTS, needsStrat, fridgeOf, fridgeMax, fridgeReady, fridgeReadyCount, fridgePut, stratFree, stratMins, germMins, STRAT_DAYS, questPeuple, TRIBE_INTRO, ginkgoStage, ginkgoGrow, ginkgoRate, ginkgoStock, ginkgoNext, sowGinkgo, harvestGinkgo, puitsState, puitsCheck, puitsStart, litterLeft, takeLitter, LEAF_N, leafReady, leafWait, leafTake, leafGive, takeAllLitter, recycleLitter, treeSown, treeGrowth, treeGrown, sowTrogne, seedNoyau, LITTER_N, chainCur, chapterOf, semReady, succession, revolution, CHAPTERS, sowSeed, seedKind, germDays, addSeed, seedsTotal, semMax, blockOf, cellTall, blockTall, mowBlock, harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, grassOf, grassStage, grassRate, MOWT, MOW_USE, SOLAR_COST, activeMowTool, buySolar, mowToolsOf, buyMowTool, setMowTool, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, famCount, parcelArrive, parcelOpen, PARCEL_MSGS, TRADS, INDIRA, TRAD_KEYS, communities, learnTrad, chooseCommunity, TRAD_GIFT, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, useCalendar, weather, climate, warmOf, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
+    DU_JOUEUR, PAYS, duPays, guideOf, guideMission, guideTip, monde, foretLink, voyage, voyageWhy, lieuOf, LIEUX, VOYAGE_GR, surprise, surpriseDo, absence, shopList, shopNeeds, seedOrigins, firstAnimalQuest, FAB_BOIS, fabWood, recycleLitter, lifeHalos, mabuProgress, corridorNet, hedgeSeason, slotsOf, hasAtelier: hasAtel, BOOSTER_SIZE, VOIES, voieInfo, ARCS, ARCS2, ACT2_INTRO, HEROES, heroOf, leadName, leadAlt, swapTxt, LEAD_SWAP, LESSONS, CJOBS, arcInfo, arcTick, arcLevel, lessonAnswer, conseilSet, conseilJoy, BITUME, bitZones, plantSeason, setRealWx, canFormTrogne, bitStart, bitCheck, sendInfo, sendParcel, sendPick, SEND_MIN, SEND_MAX, SEND_GAP, livreUpdate, laboNotes, laboRecord, livreClaim, LIVRE_PALIERS, INDIRA, ZURI, YUNA, MEI, HABITANTS, needsStrat, fridgeOf, fridgeMax, fridgeReady, fridgeReadyCount, fridgePut, stratFree, stratMins, germMins, STRAT_DAYS, questPeuple, TRIBE_INTRO, ginkgoStage, ginkgoGrow, ginkgoRate, ginkgoStock, ginkgoNext, sowGinkgo, harvestGinkgo, puitsState, puitsCheck, puitsStart, litterLeft, takeLitter, LEAF_N, leafReady, leafWait, leafTake, leafGive, takeAllLitter, recycleLitter, treeSown, treeGrowth, treeGrown, sowTrogne, seedNoyau, LITTER_N, chainCur, chapterOf, semReady, succession, revolution, CHAPTERS, sowSeed, seedKind, germDays, addSeed, seedsTotal, semMax, blockOf, cellTall, blockTall, mowBlock, harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, grassOf, grassStage, grassRate, MOWT, MOW_USE, SOLAR_COST, activeMowTool, buySolar, mowToolsOf, buyMowTool, setMowTool, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, famCount, parcelArrive, parcelOpen, PARCEL_MSGS, TRADS, INDIRA, TRAD_KEYS, communities, learnTrad, chooseCommunity, TRAD_GIFT, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, useCalendar, weather, climate, warmOf, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
 }
 const api = { make, MONTHS, COLS, ROWS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;

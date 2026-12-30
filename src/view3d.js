@@ -237,6 +237,10 @@ function buildCover(def, s){
 const BUILD = {tree:buildTree, shrub:buildShrub, herb:buildHerb, broad:buildBroad, cover:buildCover, vine:buildVine};
 
 /* ---------- état et utilitaires du jeu ---------- */
+/* Los Alcornocales : arbres toujours verts, herbe verte en hiver et blonde en été */
+const PAL_ALC = { spring: { gA: 0x7fa84f, gB: 0x96b85e, leafA: 0x6f8f4a, leafB: 0x86a35a, blossom: 0x86a35a, tuft: 0x93b45c }, summer: { gA: 0xb9a558, gB: 0xcbb56a, leafA: 0x66834a, leafB: 0x7c9656, blossom: 0x66834a, tuft: 0xc4ae62, sky: 0xcfe6f2 } };
+let vLieu = null;
+const palS = name => vLieu === 'alc' && PAL_ALC[name] ? Object.assign({}, SEASONS[name], PAL_ALC[name]) : SEASONS[name];
 let season = 'summer', curS = SEASONS.summer, trans = null, hour = 15;
 const CELL = 2.1;
 let A = null, R = null, scene, camera, canvas, wrap, bdiv, ro = null;
@@ -1785,14 +1789,16 @@ function buildFarTrees() {
     if (forestMask(x, z) > .003 || nearGate(x, z)) continue;
     const A2 = triGeo(nm, 'hi'), g = new T.Group(), sz = 6.5 + hr() * 3.5, con = nm === 'sapin' || nm === 'cypres'; g.position.set(x, hAt(x, z) - .05, z); g.rotation.y = hr() * 6.28; g.scale.setScalar(sz);
     if (A2.trunk) g.add(new T.Mesh(A2.trunk, new T.MeshLambertMaterial({ vertexColors: true })));
-    const lf = new T.Mesh(A2.leaf, new T.MeshLambertMaterial({ vertexColors: true })); g.add(lf); g.userData.pick = { t: 'deco', k: 'leaf', i }; gTerr.add(g); SC.hero.push({ g, lf, con, v: Math.floor(hr() * 4), i, x, z, sz });
+    const lf = new T.Mesh(A2.leaf, new T.MeshLambertMaterial({ vertexColors: true })); g.add(lf); g.userData.pick = { t: 'deco', k: 'leaf', i }; gTerr.add(g); SC.hero.push({ g, lf, nm, con, v: Math.floor(hr() * 4), i, x, z, sz });
   }
-  heroSeason();
+  heroSeason(); treesLieu();
 }
 let treeSucc = 1;
 function treeGrow(i, p) { if (treeSucc >= 1) return 1; const h = Math.abs(Math.sin((p.x * 12.9898 + p.z * 78.233) * 43758.5453)) % 1, th = .08 + .8 * h; return Math.max(.001, Math.min(1, (treeSucc - th) / .22)); } /* parties Yali : la forêt du fond pousse avec le retour de la vie */
+/* pas de sapins à Los Alcornocales */
+function treesLieu() { const n = vLieu === 'alc'; (SC.grp || []).forEach(q => { if (q.sp === 'sapin') { q.leaf.visible = !n; if (q.trunk) q.trunk.visible = !n; } }); (SC.hero || []).forEach(h => { if (h.nm === 'sapin') h.g.visible = !n; }); }
 function treesPlace() {
-  if (!SC.grp) return;
+  treesLieu(); if (!SC.grp) return;
   SC.grp.forEach(G2 => {
     G2.items.forEach((p, i) => { TREEDUM.position.set(p.x, p.y - .05, p.z); TREEDUM.rotation.set(0, p.ry, 0); TREEDUM.scale.setScalar(p.H * treeGrow(i, p)); TREEDUM.updateMatrix(); G2.leaf.setMatrixAt(i, TREEDUM.matrix); if (G2.trunk) G2.trunk.setMatrixAt(i, TREEDUM.matrix); });
     G2.leaf.instanceMatrix.needsUpdate = true; if (G2.trunk) G2.trunk.instanceMatrix.needsUpdate = true;
@@ -1811,7 +1817,7 @@ function treesColor(S) {
   });
 }
 const HEROPAL = { spring: ['#7cbc5a', '#93cc68', '#b7d27a', '#f2b6c6'], summer: ['#3f8a38', '#4c963f', '#5aa043', '#46903c'], autumn: ['#d9822b', '#c2562b', '#e0a04a', '#a8a238'], winter: ['#8a7a6a', '#8a7a6a', '#8a7a6a', '#8a7a6a'] };
-function heroSeason() { SC.hero.forEach(h => { h.lf.material.color.set(h.con ? (season === 'winter' ? '#a9c4b6' : '#2f6a3c') : HEROPAL[season][h.v]); h.lf.visible = true; }); }
+function heroSeason() { SC.hero.forEach(h => { h.lf.material.color.set(h.con ? (season === 'winter' ? '#a9c4b6' : '#2f6a3c') : (vLieu === 'alc' ? ['#6f8f4a', '#7c9656', '#66834a', '#86a35a'] : HEROPAL[season])[h.v]); h.lf.visible = true; }); }
 /* ciel : soleil, lune, étoiles, nuages doux */
 function glowTex(stops) { return gradTex(128, 128, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); stops.forEach(s => g.addColorStop(s[0], s[1])); x.fillStyle = g; x.fillRect(0, 0, w, h); }); }
 function cloudTex(seed) { const r = srand(seed); return gradTex(256, 128, (x, w, h) => { for (let i = 0; i < 26; i++) { const cx = 40 + r() * (w - 80), cy = h * .62 - Math.sin(cx / w * Math.PI) * 14 + (r() - .5) * 16, rd = 18 + r() * 26, g = x.createRadialGradient(cx, cy, 0, cx, cy, rd); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(.6, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); } const gg = x.createLinearGradient(0, h * .45, 0, h); gg.addColorStop(0, 'rgba(120,135,160,0)'); gg.addColorStop(1, 'rgba(120,135,160,.35)'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = gg; x.fillRect(0, 0, w, h); }); }
@@ -1965,7 +1971,7 @@ function setColors(S) {
 function lerpSeason(a, b, k) { const o = Object.assign({}, b); ['zen', 'tuft', 'sky', 'gA', 'gB', 'leafA', 'leafB', 'blossom', 'light'].forEach(f => { o[f] = new T.Color(a[f]).lerp(new T.Color(b[f]), k).getHex(); }); return o; }
 let rainOn = false;
 function applySeason(name, instant) {
-  const S = SEASONS[name], prev = curS; season = name;
+  const S = palS(name), prev = curS; season = name;
   leavesStyle(name); if (SC.grp) treesPlace(); heroSeason();
   if (meadow) meadow.visible = S.flow;
   if (instant) { curS = S; trans = null; setColors(S); paintTerrain(); gradientSky(); } else trans = { a: prev, b: S, t0: performance.now() / 1000 };
@@ -1999,18 +2005,18 @@ function haloMesh() {
   m.rotation.x = -Math.PI / 2; m.renderOrder = 3; m.visible = false; scene.add(m); return m;
 }
 function buildMabu() {
-  const g = new T.Group(), r = srand(4177), cols = [0x2c6a3a, 0x357a41, 0x3f8a46, 0x2a5f36];
-  const sol = new T.Mesh(new T.CircleGeometry(40, 40), new T.MeshBasicMaterial({ color: 0x3d7a3e, fog: false })); sol.rotation.x = -Math.PI / 2; sol.position.y = .2; g.add(sol);
+  const g = new T.Group(), r = srand(4177), alc = vLieu === 'alc', cols = alc ? [0x6b8a4c, 0x7d9a55, 0x5f7d44, 0x8ca863] : [0x2c6a3a, 0x357a41, 0x3f8a46, 0x2a5f36];
+  const sol = new T.Mesh(new T.CircleGeometry(40, 40), new T.MeshBasicMaterial({ color: alc ? 0xa9a05a : 0x3d7a3e, fog: false })); sol.rotation.x = -Math.PI / 2; sol.position.y = .2; g.add(sol);
   for (let i = 0; i < 46; i++) {
     const a = r() * 6.283, d = Math.sqrt(r()) * 33, h = 9 + (1 - d / 33) * 14 + r() * 7, w = h * (.28 + r() * .12);
-    const rond = i % 4 !== 0, m = new T.Mesh(rond ? new T.IcosahedronGeometry(h * .36, 1) : new T.ConeGeometry(w, h, 7), new T.MeshLambertMaterial({ color: cols[i % 4], flatShading: true, fog: false })); /* forêt tempérée : surtout des feuillus, quelques conifères */
-    if (rond) m.scale.y = 1.15; m.position.set(Math.cos(a) * d, rond ? h * .6 : h / 2, Math.sin(a) * d); g.add(m);
-    if (rond) { const tr = new T.Mesh(new T.CylinderGeometry(h * .035, h * .055, h * .4, 5), new T.MeshLambertMaterial({ color: 0x6b4a2c, fog: false })); tr.position.set(m.position.x, h * .2, m.position.z); g.add(tr); }
+    const rond = alc || i % 4 !== 0, m = new T.Mesh(rond ? new T.IcosahedronGeometry(h * .36, 1) : new T.ConeGeometry(w, h, 7), new T.MeshLambertMaterial({ color: cols[i % 4], flatShading: true, fog: false })); /* forêt tempérée : surtout des feuillus, quelques conifères */
+    if (rond) m.scale.y = alc ? .8 : 1.15; m.position.set(Math.cos(a) * d, rond ? h * .6 : h / 2, Math.sin(a) * d); g.add(m);
+    if (rond) { const tr = new T.Mesh(new T.CylinderGeometry(h * .035, h * .055, h * .4, 5), new T.MeshLambertMaterial({ color: alc ? 0xb8592c : 0x6b4a2c, fog: false })); tr.position.set(m.position.x, h * .2, m.position.z); g.add(tr); }
   }
   const dome = new T.Mesh(new T.SphereGeometry(40, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: 0x7ec8ff, transparent: true, opacity: .2, depthWrite: false, side: T.DoubleSide, fog: false }));
   const rim = new T.Mesh(new T.SphereGeometry(43, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: .1, depthWrite: false, side: T.BackSide, fog: false }));
   dome.renderOrder = 4; rim.renderOrder = 4; g.add(dome, rim); g.position.set(MABU_XZ[0], 0, MABU_XZ[1]); scene.add(g);
-  return { g, dome, rim };
+  return { g, dome, rim, k: vLieu };
 }
 
 /* vie dans les bulles : touffes, fleurs et poussières lumineuses (plus la bulle est large, plus il y en a) */
@@ -2066,6 +2072,7 @@ function syncHalos(S) {
   const key = L.map(h => h.x.toFixed(1) + ',' + h.z.toFixed(1) + ',' + (Math.round(h.r * 4) / 4)).join(';');
   if (key !== HALO.key) { HALO.key = key; HALO.paint = L.map(h => [h.x, h.z, h.r]); HALO.prog = on ? A.G.mabuProgress(S) : 0; if (typeof tg !== 'undefined' && tg) paintTerrain(); rebuildLife(HALO.paint); }
   HALO.prog = on ? A.G.mabuProgress(S) : 0;
+  if (HALO.mabu && HALO.mabu.k !== vLieu) { scene.remove(HALO.mabu.g); HALO.mabu.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); HALO.mabu = null; }
   if (on && !HALO.mabu) HALO.mabu = buildMabu(); if (HALO.mabu) HALO.mabu.g.visible = on;
   syncCorr(S, on);
 }
@@ -2819,9 +2826,10 @@ function sync() {
   { const nb = S.yali ? Math.round((1 - A.G.succession(S)) * 10) / 10 : 0; if (nb !== succB || (nb > 0 && !crackMesh && tg)) { succB = nb; if (tg) paintTerrain(); crackUpdate(nb); } } if (tg) bitUpdate(S);
   { const ts = S.yali ? Math.round(A.G.succession(S) * 20) / 20 : 1; if (ts !== treeSucc) { treeSucc = ts; if (SC.grp) treesPlace(); } }
   if (!S.spots) { if (S.grid.some(c => c)) A.G.adoptLegacy(S); else S.spots = []; }
-  const m = A.G.dateOf(S.day).m, sk = seasonKey(m);
+  const m = A.G.dateOf(S.day).m, lieu = S.lieu === 'alc' ? 'alc' : null, chg = lieu !== vLieu; vLieu = lieu;
+  const sk = lieu ? ({ winter: 'spring', autumn: 'summer' })[seasonKey(m)] || seasonKey(m) : seasonKey(m);
   COLS = ncols; ROWS = nrows; STRN = A.STR; BCOLS = Math.ceil(COLS / 2); BROWS = Math.ceil(ROWS / 2); HW = BCOLS * GS / 2 + 1.5; HH = BROWS * GS / 2 + 1.5;
-  if (sk !== season || first) applySeason(sk, first);
+  if (sk !== season || first || chg) applySeason(sk, first || chg);
   syncHalos(S);
   const dk = COLS + 'x' + ROWS; if (dk !== dimKey) { dimKey = dk; for (const k in cg) gBeds.remove(cg[k].g); cg = {}; sigDec = ''; sigPaths = ''; shapeTerrain(); scatter(); rebuildPlate(); if (cam.auto || first) fit(); }
   const w = S.w || {}; const rn = (w.rain || 0) >= 1, fr = (w.tmin !== undefined && w.tmin < 0) ? 1 : 0; let sk2 = false;

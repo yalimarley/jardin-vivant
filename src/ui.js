@@ -148,7 +148,8 @@ function cloudChip() {
 function mabuBlock() {
   if (!(S && S.yali && S.chosen && G.mabuProgress)) return '';
   const p = G.mabuProgress(S), pas = Math.min(24, Math.floor(p * 24 + 1e-6)), net = G.corridorNet(S), n = net.g, nh = net.h, done = p >= 1 || S.mabuOk;
-  return '<div class="gobj mabuq"><div class="chap">La grande quête · Les forêts du monde</div><p class="gqs">' + (done ? 'Le corridor est relié : ton jardin et la forêt de Białowieża ne font plus qu’un seul grand espace vivant. Garde tes guildes en bonne santé pour qu’il tienne.' : 'Au-delà des terres épuisées vit Białowieża, l’une des plus vieilles forêts d’Europe. Relie ton jardin à elle par un corridor écologique : plante des haies le long de tes guildes pour les relier entre elles. Chaque guilde complète reliée par une haie fait avancer le chemin (petite guilde 1 pas, moyenne 2, grande 3), et chaque haie plantée ajoute 1 pas.') + '</p><div class="gqb"><i style="width:' + Math.round(Math.min(1, p) * 100) + '%"></i></div><p class="gqs" style="margin-top:4px"><b>' + pas + ' pas sur 24</b>' + (nh ? ' · ' + n + (n > 1 ? ' guildes reliées' : ' guilde reliée') + ' par ' + nh + (nh > 1 ? ' haies' : ' haie') : ' · pas encore de haie plantée le long d’une guilde') + ((S.mabuKeep || 0) * 24 > net.w + .01 ? ' · tes pas déjà gagnés sont gardés' : '') + '</p><button type="button" class="btn sm primary" data-act="monde">Carte du monde</button></div>';
+  const loin = G.lieuOf(S) !== 'jardin', nmF = loin ? G.LIEUX[G.lieuOf(S)] : 'Białowieża', gd = G.guideOf(S);
+  return '<div class="gobj mabuq"><div class="chap">La grande quête · Les forêts du monde</div><p class="gqs">' + (loin ? (done ? 'Ton jardin est relié à la forêt de ' + nmF + '. Garde tes guildes en bonne santé.' : 'La forêt de ' + nmF + ' est tout près. Relie tes guildes par des haies pour la rejoindre : petite guilde 1 pas, moyenne 2, grande 3, et 1 pas par haie.') : done ? 'Le corridor est relié : ton jardin et la forêt de Białowieża ne font plus qu’un seul grand espace vivant. Garde tes guildes en bonne santé pour qu’il tienne.' : 'Au-delà des terres épuisées vit Białowieża, l’une des plus vieilles forêts d’Europe. Relie ton jardin à elle par un corridor écologique : plante des haies le long de tes guildes pour les relier entre elles. Chaque guilde complète reliée par une haie fait avancer le chemin (petite guilde 1 pas, moyenne 2, grande 3), et chaque haie plantée ajoute 1 pas.') + '</p><div class="gqb"><i style="width:' + Math.round(Math.min(1, p) * 100) + '%"></i></div><p class="gqs" style="margin-top:4px"><b>' + pas + ' pas sur 24</b>' + (nh ? ' · ' + n + (n > 1 ? ' guildes reliées' : ' guilde reliée') + ' par ' + nh + (nh > 1 ? ' haies' : ' haie') : ' · pas encore de haie plantée le long d’une guilde') + ((S.mabuKeep || 0) * 24 > net.w + .01 ? ' · tes pas déjà gagnés sont gardés' : '') + '</p><button type="button" class="btn sm primary" data-act="monde">Carte du monde</button>' + (gd ? ' <button type="button" class="btn sm" data-act="guide">Voir ' + esc(gd.n) + '</button>' : '') + '</div>';
 }
 setInterval(arriveeMaybe, 4000);
 window.addEventListener('pagehide', () => { try { flushTasks(); save(); } catch (e) {} if (CLOUD.sess && CLOUD.timer) cloudPush(); });
@@ -185,7 +186,7 @@ const IC = {
 const ico = n => '<svg class="ico" viewBox="0 0 20 20" aria-hidden="true">' + IC[n] + '</svg>';
 
 /* ---------- couleurs et dessin des plantes ---------- */
-const EVERGREEN = new Set(['Romarin', 'Arbousier', 'Feijoa', 'Thym', 'Sauge', 'Trèfle blanc', 'Chou kale', 'Persil', 'Ciboulette', 'Menthe']);
+const EVERGREEN = new Set(['Romarin', 'Arbousier', 'Feijoa', 'Thym', 'Sauge', 'Trèfle blanc', 'Chou kale', 'Persil', 'Ciboulette', 'Menthe', 'Chêne-liège', 'Chêne vert ballote', 'Caroubier', 'Pistachier lentisque', 'Olivier', 'Olivier Picual', 'Olivier Hojiblanco', 'Myrte', 'Ciste', 'Laurier sauce']);
 function shade(hex, amt) { const n = parseInt(hex.slice(1), 16); const f = v => clamp(v + amt, 0, 255); return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(f).map(v => v.toString(16).padStart(2, '0')).join(''); }
 function mix(a, b, t) { const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16); const ch = s => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t); return '#' + [16, 8, 0].map(s => ch(s).toString(16).padStart(2, '0')).join(''); }
 function rnd(seed) { let x = Math.sin(seed * 12.9898) * 43758.5453; return () => { x = Math.sin(x * 78.233) * 43758.5453; return x - Math.floor(x); }; }
@@ -383,7 +384,7 @@ function renderTop() {
   const d = G.dateOf(S.day), w = S.w, st = G.stats(S), se = SEASON(d.m);
   const wi = w.tmin < 0 ? 'frost' : w.rain >= 1 ? 'rain' : w.tmax > 22 ? 'sun' : 'cloud';
   $('when').innerHTML = '<b>' + dateStr(S.day) + '</b><span class="chip" id="clk">' + clockTxt() + '</span><button type="button" class="chip seachip" data-act="seasons" aria-label="Calendrier des saisons"><i style="background:' + SEASON_COL[se] + '"></i>' + se + ' <small>· ' + seasonInfo().nextTxt + '</small><span class="seabar"><b style="width:' + Math.round(seasonInfo().pct * 100) + '%;background:' + SEASON_COL[se] + '"></b></span></button>' +
-    '<span style="display:inline-flex;align-items:center;gap:6px">' + ico(wi) + fmt(w.tmin, 0) + ' à ' + fmt(w.tmax, 0) + ' °C' + (w.ev ? ' · ' + ({ gel: 'gel', canicule: 'canicule', secheresse: 'sécheresse', tempete: 'tempête', orage: w.hail ? 'orage de grêle' : 'orage', neige: 'neige', vent: 'coup de vent', froid: 'vague de froid' })[w.ev] : w.rain >= 1 ? ' · pluie ' + fmt(w.rain, 0) + ' mm' : w.tmin < 0 ? ' · gelée' : '') + '</span>';
+    '<span style="display:inline-flex;align-items:center;gap:6px">' + ico(wi) + fmt(w.tmin, 0) + ' à ' + fmt(w.tmax, 0) + ' °C' + (w.ev ? ' · ' + ({ gel: 'gel', canicule: 'canicule', secheresse: 'sécheresse', tempete: 'tempête', orage: w.hail ? 'orage de grêle' : 'orage', neige: 'neige', vent: 'coup de vent', froid: 'vague de froid' })[w.ev] : w.brume ? ' · brume de mer' : w.rain >= 1 ? ' · pluie ' + fmt(w.rain, 0) + ' mm' : w.tmin < 0 ? ' · gelée' : '') + '</span>';
   const wr = document.querySelector('.garden-wrap'); if (wr) wr.dataset.wx = w.ev || '';
   const fc = G.forecastInfo(S), wa = $('wxalert'); if (wa) { wa.hidden = !fc; wa.className = 'wxalert' + (fc ? ' k-' + fc.kind : '') + (ui.wxOpen === (fc && fc.title) ? ' open' : ''); wa.setAttribute('data-act', 'wx-toggle'); const wk = fc ? fc.title + '|' + S.day : ''; if (fc && ui.wxOff === wk) wa.hidden = true; wa.innerHTML = fc ? '<b>' + fc.title + '</b><span>' + fc.tip + '</span><button type="button" class="wxx" data-act="wx-close" aria-label="Fermer l’alerte" data-k="' + wk + '">×</button>' : ''; }
   const g = (n, v, t, cls) => '<div class="gauge" title="' + t + '"><div class="row"><span>' + n + '</span><strong>' + v + '</strong></div><div class="bar ' + (cls || '') + '"><i style="width:' + clamp(parseFloat(String(v).replace(',', '.')), 0, 100) + '%"></i></div></div>';
@@ -2962,7 +2963,9 @@ document.addEventListener('click', e => {
     case 'surprise': openSurprise(); break;
     case 'monde': openMonde(); break;
     case 'monde-f': openMonde(a.dataset.k); break;
-    case 'monde-a': openArrivee(+a.dataset.i); break;
+    case 'monde-a': openArrivee(+a.dataset.i, a.dataset.k); break;
+    case 'guide': openGuide(); break;
+    case 'guide-claim': { const r = G.claimQuest(S, a.dataset.id); if (r.ok) { SON.play('soigner'); toast('Merci ! Tu reçois : ' + r.label + '.'); save(); render(); openGuide(); } break; }
     case 'voyage': openVoyage(a.dataset.k); break;
     case 'voyage-add': openVoyage(ui.voK, { pid: +a.dataset.pid }); break;
     case 'voyage-off': openVoyage(ui.voK, { off: +a.dataset.i }); break;

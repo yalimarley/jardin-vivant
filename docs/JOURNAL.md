@@ -4,6 +4,17 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 30 décembre 2026 · Claude · branche `pendant-ton-absence` (non publiée)
+
+- Suite du comparatif avec 10 jeux proches, demandé par Yali : première amélioration retenue, un écran de retour en images.
+- `src/retour.js` (nouveau, injecté par `src/build.py`) remplace « Bon retour au jardin » et « Bonjour au jardin » : ce qui a poussé (stade avant et après), les animaux nouveaux, le temps qu'il a fait, les graines du jour, puis « À faire maintenant » avec des boutons qui mènent à l'action.
+- `src/engine.js` : `absence(s, n)` fait passer les jours (mêmes règles qu'avant, sans perte) et renvoie le récit. `S.retour` (facultatif) garde ce récit jusqu'à ce que l'écran ait été vu ; deux absences non lues sont réunies.
+- L'écran attend que les autres fenêtres soient fermées et ne s'ouvre pas pendant les premiers pas.
+- Vérifié : tests du moteur (5 nouveaux) ; absences de 1, 3, 6 et 70 jours, jardin vide, partie hors mode peuples à 390×844 ; 1200×850 ; boutons ; affichage une seule fois ; aucune erreur. Image : `docs/essais/pendant_ton_absence.png` (partie d'essai).
+- Non vérifié : vrai téléphone, tablette, passage de minuit avec le jeu ouvert.
+- Idées suivantes du comparatif : surprise du jour, visites entre joueurs, photo avant/après, suite après la campagne ; objectifs de retour du GDD à revoir (25 % à J1, 7 % à J7 proposés).
+- Branche poussée, `main` non touché, Supabase non touché.
+
 ## 30 décembre 2026 · Claude · branche `boutique-lisible` (publiée)
 
 - Demande de Yali : boutique en images avec filtres, qui ne montre que les objets utiles au moment où l'on joue et les débloque quand on en a besoin.

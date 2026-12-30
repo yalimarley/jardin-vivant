@@ -88,11 +88,8 @@ function ftEnd(skip) {
   S.ftue = 0; S.tuto = { done: true }; ui.tool = 'select'; ui.spade = null; FT.cur = null; if (!skip && S.arcNew === 'gardiens') S.arcNew = null;
   const got = []; if (!skip) for (let k = 0; k < 12; k++) { const q = G.quests(S).find(x => x.chain && x.done && !x.claimed); if (!q || !G.claimQuest(S, q.id).ok) break; got.push(q.t); }
   save(); render(); if (skip) { toast('Touche Guildéon quand tu veux : il garde ton prochain objectif.'); return; }
-  const n = G.boosterIn(S), sem = G.semsOf(S)[0];
-  modal('La révolution a commencé', '<p class="tr-lead">Bravo ' + esc(pName()) + ' ! Là où il n’y avait que de la terre nue, une petite forêt commence.</p><h3 class="gh">Et maintenant ?</h3><ul class="ftn">'
-    + (sem ? '<li><b>Dans une minute</b><span>ta graine de ' + esc(P[sem.pid].name.toLowerCase()) + ' aura germé à la nursery.</span></li>' : '')
-    + '<li><b>Demain</b><span>tes plantes auront poussé, et une nouvelle graine t’attendra. Un jour dans le jeu dure un vrai jour.</span></li>'
-    + '<li><b>' + (n > 0 ? 'Dans ' + n + ' jour' + (n > 1 ? 's' : '') : 'Bientôt') + '</b><span>l’oiseau messager reviendra avec un autre colis.</span></li></ul>'
+  const sem = G.semsOf(S)[0];
+  modal('La révolution a commencé', '<p class="tr-lead">Bravo ' + esc(pName()) + ' ! Là où il n’y avait que de la terre nue, une petite forêt commence.</p><h3 class="gh">Et maintenant ?</h3>' + demListe(sem ? ['pousse', 'Dans une minute', 'Ta graine de ' + esc(P[sem.pid].name.toLowerCase()) + ' aura germé'] : null) + semHtml()
     + '<div class="acts" style="justify-content:flex-end;margin-top:12px">' + (CLOUD.sess ? '' : '<button type="button" class="btn" data-act="compte">Sauvegarder en ligne</button>') + '<button type="button" class="btn primary" data-act="ftue-go">Continuer</button></div>');
 }
 function renderFtue() {

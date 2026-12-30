@@ -923,6 +923,10 @@ html body .app .guil .gcard{padding:0!important;border-radius:22px;background:#f
 .re .nu-g:first-child{margin-top:4px}.re-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}.re-s{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin-top:auto}.re-s i{font-style:normal;font-weight:800;font-size:20px;color:#3f9a4a;align-self:center}.re-b{position:relative}.re-b i{position:absolute;left:0;top:0;background:#8fd06f!important}.re-b i+i{background:#4f9a4a!important}
 .re-f{display:flex;flex-wrap:wrap;gap:8px}.re-f>span{display:grid;justify-items:center;gap:4px;width:104px;padding:8px 4px;border-radius:14px;background:#eef8e3;font-size:13px;text-align:center}.re-f img{width:64px;height:64px;object-fit:contain}.re-f .an-em{font-size:44px;line-height:64px}.re-w{margin-top:14px}
 .re-t{display:grid;gap:7px}.re-t button{display:flex;align-items:center;gap:10px;min-height:50px;padding:6px 12px;border:2px solid #3f9a4a;border-radius:14px;background:#eef8e3;color:#3a2c1e;font:inherit;font-size:15.5px;text-align:left;cursor:pointer}.re-t span{flex:1}.re-t i{font-style:normal;font-size:24px;font-weight:800;color:#2f7d3a}
+.de-l{display:grid;gap:8px;margin:0;padding:0;list-style:none}.de-l li{display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 14px 6px 8px;border-radius:14px;background:#eef8e3;font-size:15.5px;line-height:1.3}.de-l .pa{flex:none;display:grid;place-items:center;width:52px;height:52px;overflow:hidden;border-radius:10px}.de-l .pa svg,.de-l .pa img{width:100%;height:100%;object-fit:contain}.de-l b{display:block;color:#2f6b2f;font-size:13.5px}
+.de-s{margin-top:14px}.de-s h3{margin:0 0 6px;font-size:15px}.de-j{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:0;padding:0;list-style:none}.de-j li{display:grid;justify-items:center;gap:2px;padding:6px 0 4px;border:2px solid transparent;border-radius:12px;background:#f3ead7;font-size:12.5px;font-weight:700;color:#5a4630}.de-j li.ok{background:#d9efc6}.de-j li.on{border-color:#e0a92a;background:#fff3c4}.de-j .ni{width:26px;height:26px}.de-j i{font-style:normal;font-size:18px;line-height:26px}
+.de-h{display:flex;align-items:center;gap:12px;margin-bottom:12px}.de-h img{width:72px;height:72px;object-fit:contain}.de-h p{margin:0;font-size:16.5px}.de-b{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:4px 0 14px}.de-b span{min-width:78px;padding:8px 10px;border-radius:14px;background:#eef8e3;text-align:center;font-size:13.5px}.de-b b{display:block;font-size:22px;color:#2f6b2f}
+@media (max-height:520px) and (min-width:600px){.de-l{grid-template-columns:1fr 1fr}.de-h{margin-bottom:8px}.de-h img{width:40px;height:40px}.de-l li{min-height:50px;padding:3px 12px 3px 6px}.de-l .pa{width:44px;height:44px}.de-s{margin-top:8px}.de-s h3{margin-bottom:3px}.de-j li{display:flex;align-items:center;justify-content:center;gap:6px;padding:2px 0}}
 .surfab{transform:translateX(56px);border-color:#e0a92a;box-shadow:0 0 0 4px rgba(240,185,46,.35),0 7px 12px rgba(40,30,10,.3)}.surfab[hidden]{display:none}.surfab svg{width:28px;height:28px}.re-t .re-su{border-color:#e0a92a;background:#fff3c4}.re-t .re-su i{color:#8a5a00}
 .su{display:grid;gap:14px;justify-items:center}.su-h{display:grid;justify-items:center;gap:10px;text-align:center}.su-h p{margin:0;font-size:17px;line-height:1.35;color:#3a2c1e}.su-l{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%}
 .su-c{flex:1 1 90px;padding:8px 3px!important;max-width:150px;align-items:center;text-align:center;font:inherit;color:#3a2c1e;box-sizing:border-box}button.su-c{cursor:pointer}button.su-c:active{border-color:#3f9a4a;background:#e4f3d6}.su-c .pa{width:76px;height:76px;border-radius:12px;overflow:hidden;border:2px solid color-mix(in srgb,var(--tone) 55%,#3a2a10)}.su-c .pa svg,.su-c .pa img{width:100%;height:100%;object-fit:cover}.su-c b{font-size:13px;line-height:1.2;overflow-wrap:anywhere}.su-c small{font-size:13px;color:#2f6b2f}
@@ -8054,7 +8058,7 @@ const TRIBE_INTRO = {
 };
 const TRAD_KEYS = ['gardiens', 'semeurs', 'myceliens', 'veilleurs'];
 function communities() { return TRAD_KEYS.map(k => ({ n: TRADS[k].g, role: 'Peuple', need: 1000, joy: 50, hist: [], trad: k, members: TRADS[k].m.slice() })); }
-function yaliStart(s) { s.yali = true; s.ftue = 1; s.chosen = false; s.ggAll = true; s.tank = 150; s.tankMax = 300; s.gardener = { first: '', last: '', g: 'm', yali: true }; s.trad = { gardiens: 0, semeurs: 0, myceliens: 0, veilleurs: 0 }; s.met = {}; s.soil = 30; s.succV = 2; s.bitume = [0, 0]; s.arcV = 1; s.conseil = []; s.lessons = {}; s.arcStart = {}; s.family = communities(); return s; }
+function yaliStart(s) { s.yali = true; s.ftue = 1; s.sem7 = { n: 0 }; s.chosen = false; s.ggAll = true; s.tank = 150; s.tankMax = 300; s.gardener = { first: '', last: '', g: 'm', yali: true }; s.trad = { gardiens: 0, semeurs: 0, myceliens: 0, veilleurs: 0 }; s.met = {}; s.soil = 30; s.succV = 2; s.bitume = [0, 0]; s.arcV = 1; s.conseil = []; s.lessons = {}; s.arcStart = {}; s.family = communities(); return s; }
 /* Le joueur choisit son prénom et sa communauté après la cinématique : sa tradition passe au niveau 1 et il reçoit un petit cadeau de départ. */
 /* Peuple d'origine (comme une classe) : une spécialité dès le départ, puis deux talents aux niveaux 5 et 10 du personnage. Le personnage devient le Relieur des quatre peuples, mais garde les talents de son peuple. */
 const VOIES = {
@@ -9650,6 +9654,9 @@ function make(P) {
   /* surprise du jour (parties peuples) : une petite chose différente chaque jour, jamais une des trois dernières. Tirée au premier regard du jour et gardée dans s.surp
      { day, k, …, done, got }, s.surpH = les dernières. La manquer ne coûte rien. Aucun ginkgo ici : ils ne viennent que de l'arbre et des colis. */
   const SURP_DON = { gardiens: [{ paillage: 3 }, 'graine'], semeurs: [{ godet: 1 }, 'graine'], myceliens: [{ paillage: 3 }, { compost: 1 }], veilleurs: [{ compost: 1 }, { paillage: 5 }] };
+  /* première semaine (parties commencées depuis le 30 déc. 2026) : sept surprises dans un ordre choisi, la fête au septième jour.
+     s.sem7.n = jours de jeu déjà ouverts. Seuls comptent les jours où le joueur vient : en manquer un ne fait rien perdre. */
+  const SEM7 = ['geai', 'tresor', 'peuple', 'quiz', 'mycelium', 'rosee', 'fete'];
   function surpSeed(s, rn, f) { const u = unlocked(s), L = pays(s, P.filter(p => u.has(p.strate) && !isExo(p) && f(p)), rn); return L.length ? L[Math.floor(rn() * L.length)].id : null; }
   function surprise(s) {
     if (!s.yali || !s.chosen || s.demo || s.ftue === 1 || !(s.boosters > 0) || s.day <= (s.born || 0)) return null;
@@ -9666,7 +9673,10 @@ function make(P) {
       rosee: () => pl.filter(i => s.grid[i].water < 80).length ? {} : null,
       mycelium: () => { const L = pl.filter(i => phase(s.grid[i]).stage !== 'mature' && (s.grid[i].compostUntil || -1) < s.day), ch = [], u = {}; mix(L).forEach(i => { const id = s.grid[i].pid; if (!u[id] && ch.length < 3) { u[id] = 1; ch.push(i); } }); return ch.length > 1 ? { ch } : null; }
     };
-    const h = s.surpH || [];
+    const h = s.surpH || [], w7 = s.sem7 && s.sem7.n < SEM7.length ? s.sem7 : null;
+    mk.fete = () => { let pid = surpSeed(s, rn, p => p.rarete === 'Rare'); if (pid == null) pid = graine(); return { pid }; };
+    if (w7) { let k = SEM7[w7.n], x = mk[k](); if (!x) { k = 'tresor'; x = mk.tresor(); } w7.n++; s.surp = Object.assign({ day: s.day, k, done: false, sj: w7.n }, x); s.surpH = [k].concat(h).slice(0, 3); return s.surp; }
+    delete mk.fete;
     for (const k of mix(Object.keys(mk).filter(k => !h.includes(k))).concat('tresor')) { const x = mk[k](); if (x) { s.surp = Object.assign({ day: s.day, k, done: false }, x); s.surpH = [k].concat(h).slice(0, 3); return s.surp; } }
   }
   /* répondre à la surprise ; c = choix (numéro de carte ou de tas). Retour : { ok, msg, got: { mats, pid, n, faux } } */
@@ -9675,12 +9685,19 @@ function make(P) {
     const give = o => { got.mats = Object.assign({}, o); Object.keys(o).forEach(k => { s.mats[k] = (s.mats[k] || 0) + o[k]; }); }, seed = src => { if (x.pid != null) { addSeed(s, x.pid, 1, src); got.pid = x.pid; } }, bon = v => Number.isInteger(c) && c >= 0 && c < v.length;
     if (x.k === 'geai') seed('foret');
     else if (x.k === 'rare') seed('foret');
+    else if (x.k === 'fete') { seed('foret'); give({ compost: 1, paillage: 3 }); }
     else if (x.k === 'peuple') { const no = Object.keys(x.don).find(k => (s.mats[k] || 0) < x.don[k]); if (no) return { ok: false, manque: no, msg: 'Il te manque de quoi l’aider. Tu as jusqu’à ce soir.' }; Object.keys(x.don).forEach(k => { s.mats[k] -= x.don[k]; }); if (SURP_DON[x.t][1] === 'graine') seed('colis'); else give(SURP_DON[x.t][1]); }
     else if (x.k === 'quiz') { if (!bon(x.ch)) return { ok: false, msg: 'Choisis une plante.' }; got.pid0 = x.ok; if (x.ch[c] === x.ok) give({ paillage: 3 }); else got.faux = true; }
     else if (x.k === 'tresor') { if (!bon(x.lots)) return { ok: false, msg: 'Choisis un tas de feuilles.' }; const l = x.lots[c]; if (l.pid != null) { x.pid = l.pid; seed('foret'); } else give(l); }
     else if (x.k === 'rosee') { got.n = 0; s.grid.forEach(q => { if (q && !q.treille && P[q.pid] && q.water < 100) { q.water = Math.min(100, q.water + 25); got.n++; } }); }
     else if (x.k === 'mycelium') { const q = bon(x.ch) ? s.grid[x.ch[c]] : null; if (!q || q.treille) return { ok: false, msg: 'Choisis une plante.' }; q.compostUntil = Math.max(q.compostUntil || -1, s.day + 10); got.aide = q.pid; }
     x.done = true; x.got = got; gainXp(s, 15); bump(s, 'surprise'); return { ok: true, got };
+  }
+  /* ce qui attend le joueur demain, calculé en faisant passer un jour à une copie de la partie (la vraie n'est pas touchée).
+     Retour : { grown (plantes qui changent de stade), sems (plants prêts en nursery), visite (un animal nouveau arrive), colis (jours avant le prochain), chap (peuple attendu et jours) } */
+  function demain(s) {
+    const g = JSON.parse(JSON.stringify(s)), r = absence(g, 1), w = s.arcV && !s.arcDone ? arcInfo(s).wait : null;
+    return { grown: r.grown.filter(x => x.from !== x.to), sems: s.nurs && s.sems ? semsReady(g) - semsReady(s) : 0, visite: r.fauna.length > 0, colis: s.boosters > 0 ? boosterIn(s) : null, chap: w && w.d > 0 ? { k: w.i < 4 ? w.k : null, d: w.d } : null };
   }
   /* absence : fait passer n jours sans pertes (s.grace) et raconte ce qui a changé. Retour : { days, grown, fauna, wx, rain, weak }.
      grown : plantes déjà là avant et encore là après, { pid, from, to, a, b } (stades, avancement en %), celles qui ont changé de stade d'abord. */
@@ -10031,7 +10048,7 @@ function make(P) {
      L'état actif reste une partie complète et ordinaire ; les autres jardins sont rangés dans s.autres[lieu], sans les champs du joueur.
      DU_JOUEUR : ce qui voyage avec lui. Tout autre champ appartient au jardin et reste sur place (plantes, ginkgos, matériel, animaux, colis, campagne). */
   const DU_JOUEUR = ['yali', 'nurs', 'chosen', 'chosenTrad', 'hero', 'gardener', 'trad', 'met', 'family', 'eaten', 'outfit', 'team', 'xp', 'pts', 'ptsSpent', 'skills', 'skillNotes', 'maxPlantings', 'rewarded', 'livre', 'livreRw', 'knowledge', 'lessons', 'disc', 'album', 'albumRw', 'snap', 'snapKinds', 'quizDone', 'quizN', 'mgBest', 'firstAnimal', 'firstAnimalSeen',
-    'streak', 'lastActive', 'doneToday', 'actG', 'seedDay', 'seedClaim', 'seedGot', 'surp', 'surpH', 'pochW', 'sendDay', 'sent', 'sendBonus', 'req', 'reqDone', 'prog', 'tuto', 'voieSeen', 'tribeSeen', 'ggAll', 'ftBulle', 'calV3', 'calAnchor', 'monde'];
+    'streak', 'lastActive', 'doneToday', 'actG', 'seedDay', 'seedClaim', 'seedGot', 'surp', 'surpH', 'sem7', 'dem', 'pochW', 'sendDay', 'sent', 'sendBonus', 'req', 'reqDone', 'prog', 'tuto', 'voieSeen', 'tribeSeen', 'ggAll', 'ftBulle', 'calV3', 'calAnchor', 'monde'];
   const VOYAGE_GR = 5;
   function voyageWhy(s, to) {
     if (!s || !s.yali || !s.chosen || s.demo || s.ftue === 1) return 'Termine d’abord tes premiers pas.';
@@ -10492,7 +10509,7 @@ function make(P) {
       s.spots.push({ id: (s.sid = (s.sid || 0) + 1), t: 'guild', n: want, x: ((idx % 4) - 1.5) * 5.2, z: (((idx / 4) | 0) - 1) * 5.2, a: 0, cells: cs }); });
   }
   return { rwLabel, GRAZ, CHEESE, milkInfo, makeCheese, releaseCoop, MACRO, macroPer100, macroGroup, macroStats, balanceOf, spotCands, TF, tfOptions, tfSlots, startJob, jobsReady, collectJobs, useCellar, OUTFIT, dailySeeds, scores, faunaShield, FAUNA, setRhythm(b) { RHYTHM = !!b; }, targetDays, discsOf, spotFx, cleanFurnSpots, adoptLegacy, addSpot, removeSpot, spotOf, cellPos, slotsOf, spotRadius, gkOf, gcells, GW, setGuild(s, k, x, z) { s.free = true; (s.gpos = s.gpos || {})[k] = [x, z]; }, guildEmpty(s, k) { return gcells(k).every(j => !s.grid[j]) && !(s.pq || []).some(q => gkOf(q.i) === k); }, XPM, gainXp, levelOf, xpNeed, xpInfo, skillState, skillUp, advList, advUp, advState, hasAdv, ADV, queuePlant, cancelPlant, finishPlant, flushPlantQueue, plantSpeed, forecastInfo, buildPoulailler, buildGrazer, henInfo, compostInfo, SKILLS, RECIPES, skillLevel, skillList, boutureCheck, bouturer, cutsOf, cutsReady, SEM_MAX, semsOf, semsReady, semisCheck, semer, collectSem, collectSems, collectCut, collectCuts, CUT_DAYS, CUT_MAX, craft, greffeCheck, greffer, takeNotes, SHOP, RECYCLE, shopInfo, shopBuy, shoot, mgToday, mgFinish, mgInfo, quiz, quizInfo, quizResult, pochetteInfo, pochetteBuy, recycleCards, recycleDoubles, recycleValue, hamacOk, useOrtie, usePrele, placeNichoir, useOya, useMycor, useCuve, buildAtelier, installSechoir, useSavoir, preserve, guildPlan, hasGS, isExo, MAT_UNLOCK, guildOf, moveCheck, movePlant, guilds, guildAt, quests, claimQuest, guildeon, P, byName, COLS, ROWS, NCELL, MONTHS, newGame, demo, nextDay, skip, plant, placeTreille, mulch, compost, remove, waterCells, harvest, mow, openBooster, cook, learn, tips,
-    DU_JOUEUR, PAYS, duPays, guideOf, guideMission, guideTip, monde, foretLink, voyage, voyageWhy, lieuOf, LIEUX, VOYAGE_GR, surprise, surpriseDo, absence, shopList, shopNeeds, seedOrigins, firstAnimalQuest, FAB_BOIS, fabWood, recycleLitter, lifeHalos, mabuProgress, corridorNet, hedgeSeason, slotsOf, hasAtelier: hasAtel, BOOSTER_SIZE, VOIES, voieInfo, ARCS, ARCS2, ACT2_INTRO, HEROES, heroOf, leadName, leadAlt, swapTxt, LEAD_SWAP, LESSONS, CJOBS, arcInfo, arcTick, arcLevel, lessonAnswer, conseilSet, conseilJoy, BITUME, bitZones, plantSeason, setRealWx, canFormTrogne, bitStart, bitCheck, sendInfo, sendParcel, sendPick, SEND_MIN, SEND_MAX, SEND_GAP, livreUpdate, laboNotes, laboRecord, livreClaim, LIVRE_PALIERS, INDIRA, ZURI, YUNA, MEI, HABITANTS, needsStrat, fridgeOf, fridgeMax, fridgeReady, fridgeReadyCount, fridgePut, stratFree, stratMins, germMins, STRAT_DAYS, questPeuple, TRIBE_INTRO, ginkgoStage, ginkgoGrow, ginkgoRate, ginkgoStock, ginkgoNext, sowGinkgo, harvestGinkgo, puitsState, puitsCheck, puitsStart, litterLeft, takeLitter, LEAF_N, leafReady, leafWait, leafTake, leafGive, takeAllLitter, recycleLitter, treeSown, treeGrowth, treeGrown, sowTrogne, seedNoyau, LITTER_N, chainCur, chapterOf, semReady, succession, revolution, CHAPTERS, sowSeed, seedKind, germDays, addSeed, seedsTotal, semMax, blockOf, cellTall, blockTall, mowBlock, harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, grassOf, grassStage, grassRate, MOWT, MOW_USE, SOLAR_COST, activeMowTool, buySolar, mowToolsOf, buyMowTool, setMowTool, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, famCount, parcelArrive, parcelOpen, PARCEL_MSGS, TRADS, INDIRA, TRAD_KEYS, communities, learnTrad, chooseCommunity, TRAD_GIFT, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, useCalendar, weather, climate, warmOf, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
+    DU_JOUEUR, PAYS, duPays, guideOf, guideMission, guideTip, monde, foretLink, voyage, voyageWhy, lieuOf, LIEUX, VOYAGE_GR, surprise, surpriseDo, SEM7, demain, absence, shopList, shopNeeds, seedOrigins, firstAnimalQuest, FAB_BOIS, fabWood, recycleLitter, lifeHalos, mabuProgress, corridorNet, hedgeSeason, slotsOf, hasAtelier: hasAtel, BOOSTER_SIZE, VOIES, voieInfo, ARCS, ARCS2, ACT2_INTRO, HEROES, heroOf, leadName, leadAlt, swapTxt, LEAD_SWAP, LESSONS, CJOBS, arcInfo, arcTick, arcLevel, lessonAnswer, conseilSet, conseilJoy, BITUME, bitZones, plantSeason, setRealWx, canFormTrogne, bitStart, bitCheck, sendInfo, sendParcel, sendPick, SEND_MIN, SEND_MAX, SEND_GAP, livreUpdate, laboNotes, laboRecord, livreClaim, LIVRE_PALIERS, INDIRA, ZURI, YUNA, MEI, HABITANTS, needsStrat, fridgeOf, fridgeMax, fridgeReady, fridgeReadyCount, fridgePut, stratFree, stratMins, germMins, STRAT_DAYS, questPeuple, TRIBE_INTRO, ginkgoStage, ginkgoGrow, ginkgoRate, ginkgoStock, ginkgoNext, sowGinkgo, harvestGinkgo, puitsState, puitsCheck, puitsStart, litterLeft, takeLitter, LEAF_N, leafReady, leafWait, leafTake, leafGive, takeAllLitter, recycleLitter, treeSown, treeGrowth, treeGrown, sowTrogne, seedNoyau, LITTER_N, chainCur, chapterOf, semReady, succession, revolution, CHAPTERS, sowSeed, seedKind, germDays, addSeed, seedsTotal, semMax, blockOf, cellTall, blockTall, mowBlock, harmony, albumInfo, albumClaim, finishAct, actStatus, hasFurn, calmBonus, FSLOTS, TSP, PLANTABLE, FOREST_MAXPLANT, FOREST_MAXFAUNA, MUSH, ANI, mushOf, mushSpots, mushLook, mushPick, basketSummary, basketCheck, basketCook, faunaOf, faunaWelcome, faunaWatch, FOREST_PLANT, forestOf, slotState, forestCut, forestPlant, lianeChoices, forestLiane, lianeReady, lianeHarvest, forestHealth, FIELD_PRICE, FCROPS, fieldsOf, fieldBuy, fieldSowCheck, fieldSow, fieldGrowth, fieldReady, fieldHarvest, trapPick, trapTree, trapSpots, PJ, jobInfo, jobLeft, tfUsed, scareWild, WILD, flReady, flSeason, dogScareWild, meadowOf, sowMeadow, mReady, harvestMeadow, mCount, moveOldMeadows, LAWN_N, missionCatalog, WILDF, harvestFleurs, neglect, dayOfDate, migrateGrid, climbSupport, plantCheck, buildTasks, runTask, isWoody, waterSave, synergy, gshare, boosterReady, boosterIn, recycleLeft, discover, placeFurn, pathEdgeOk, pathLinked, pathLinkedEdges, pathAccess, addPath, removePath, pathJoy, pk, pparse, honeyReady, honeyKg, harvestHoney, placeDuck, duckNear, resistance, heal, fixSave, lawnReady, grassOf, grassStage, grassRate, MOWT, MOW_USE, SOLAR_COST, activeMowTool, buySolar, mowToolsOf, buyMowTool, setMowTool, mowLawn, treeReady, formTrogne, cutTrogne, LAWN_N, TREE_N, LAWN_DAYS, TREE_DAYS, prune, needsPrune, defaultFamily, famNeed, famCount, parcelArrive, parcelOpen, PARCEL_MSGS, TRADS, INDIRA, TRAD_KEYS, communities, learnTrad, chooseCommunity, TRAD_GIFT, FURN, FURN_UNLOCK, MAT_QTY, dims, isActive, canExpand, expand, SIZES, SIZE_REQ, MILESTONES, phase, ready, yieldKg, stats, stockTotals, unlocked, sowable, inWindow, monthRange, dateOf, useCalendar, weather, climate, warmOf, neigh, waterCost, mowReady, UNLOCK, NEED_KCAL, SAVE_VERSION };
 }
 const api = { make, MONTHS, COLS, ROWS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
@@ -12633,6 +12650,7 @@ function gmJour(g, tk) {
   if (L.length) h += '<h4 class="gm-s">À faire aujourd’hui</h4>' + L.map(t => { const e = GM_TASK[t.id] || ['🌿', '⭐ XP']; return gmRow('data-act="task" data-id="' + t.id + '"', e[0], t.label, '', '<span class="gm-r"><i>' + e[1] + '</i></span>'); }).join('');
   else if (!d || d.claimed) h += '<div class="gm-vide"><span>✅</span><b>Tout est fait pour aujourd’hui</b><small>Reviens demain.</small></div>';
   h += '<h4 class="gm-s">Les soins du jardin</h4>' + gmRow('data-act="guil-soins"', '💧', 'Arroser, pailler, récolter', n ? String(n) : '✓');
+  if (isY() && S.chosen && LIVE) h += '<h4 class="gm-s">Bientôt</h4>' + gmRow('data-act="demain"', '🌙', 'Ce qui t’attend demain');
   return h + (g.boost ? '<p class="gm-f">🚀 Tes plantes poussent plus vite : encore ' + g.boost + ' j</p>' : '');
 }
 function gmVoyage() {
@@ -13383,6 +13401,7 @@ function retourHtml(r) {
   const T = retourTodo();
   const su = G.surprise(S), sb = su && !su.done ? '<button type="button" class="re-su" data-act="surprise">' + SI('cadeau', 30) + '<span><b>La surprise du jour</b></span><i>›</i></button>' : '';
   h += sec('utile', 'À faire maintenant', T.length || sb ? '<div class="re-t">' + sb + T.map(t => '<button type="button" data-act="guil-go" data-go="' + t[3] + '">' + RI(t[0], 30) + '<span><b>' + t[1] + '</b> ' + t[2] + '</span><i>›</i></button>').join('') + '</div>' : '<p class="nu-v">Rien d’urgent : profite du jardin.</p>');
+  h += semHtml();
   const st = S.streak || 0, m = 7 - st % 7;
   if (st >= 2) h += '<p class="nu-v">🌱 <b>' + st + ' jours</b> passés au jardin' + (m <= 3 ? ' : plus que ' + m + (isY() ? ' pour un sac de compost offert.' : ' pour 6 ginkgos offerts.') : '.') + '</p>';
   return '<div class="nu re">' + h + '</div>';
@@ -13407,6 +13426,7 @@ const SI = (function () {
     tresor: '<path d="M2 27c2-9 7-14 14-14s12 5 14 14z" fill="#c9772f" ' + K + '/><path d="M8 23c-2-4 0-7 4-8 1 4 0 7-4 8zM19 17c4-1 7 1 8 5-4 1-7-1-8-5zM13 25c1-3 4-5 7-4-1 4-4 5-7 4z" fill="#e8a02b" ' + K + '/>',
     rosee: '<path d="M4 25C5 13 14 6 28 6c0 14-9 21-20 20" fill="#69b04f" ' + K + '/><path d="M3 29C9 20 15 15 22 11" fill="none" ' + K + '/><path d="M14 11c2 3 3 4 3 6a3 3 0 0 1-6 0c0-2 1-3 3-6zM22 14c1.500 2 2.200 3 2.200 4.500a2.200 2.200 0 0 1-4.400 0c0-1.500.700-2.500 2.200-4.500z" fill="#a9dcf5" ' + K + '/>',
     mycelium: '<path d="M4 15c0-7 5-11 12-11s12 4 12 11z" fill="#d2553b" ' + K + '/><path d="M13 15h6l1 8h-8z" fill="#fff3d0" ' + K + '/><circle cx="11" cy="10" r="1.800" fill="#fff"/><circle cx="18" cy="8" r="1.800" fill="#fff"/><circle cx="23" cy="12" r="1.500" fill="#fff"/><path d="M12 23c-3 1-6 2-8 6M16 23v7M20 23c3 1 6 2 8 6M10 25l-1 4M22 25l1 4" fill="none" stroke="#b58a5a" stroke-width="1.800" stroke-linecap="round"/>',
+    fete: '<path d="M4 13h24v5H4z" fill="#fff3d0" ' + K + '/><path d="M6 18h20v10H6z" fill="#8cc75f" ' + K + '/><path d="M4 16c2 4 4 4 6 0 2 4 4 4 6 0 2 4 4 4 6 0 2 4 4 4 6 0" fill="#fff3d0" ' + K + '/><path d="M10 13V7M16 13V6M22 13V7" stroke="#4f93cf" stroke-width="2.400" stroke-linecap="round"/><path d="M10 5V3M16 4V2M22 5V3" stroke="#f0932b" stroke-width="2.800" stroke-linecap="round"/>',
     paillage: '<path d="M3 26h26l-4-9H7z" fill="#e3c06a" ' + K + '/><path d="M7 22l5-4M12 25l6-6M19 25l5-6M9 17l3-4M16 17l1-5M22 17l-2-4" fill="none" stroke="#a8823a" stroke-width="1.800" stroke-linecap="round"/>',
     compost: '<path d="M5 12h22l-2.500 17h-17z" fill="#a8683a" ' + K + '/><path d="M5 12c2-4 6-5 11-5s9 1 11 5z" fill="#5f3f28" ' + K + '/><path d="M16 7c0-3 2-5 5-5 0 3-2 5-5 5z" fill="#69b04f" ' + K + '/>'
   };
@@ -13423,12 +13443,13 @@ function surpHtml(x) {
   const tete = (img, t) => '<div class="su-h">' + img + '<p>' + t + '</p></div>', ch = L => '<div class="su-l">' + L.join('') + '</div>', gr = SI(x.k, 104);
   if (x.done) {
     const g = x.got || {}, de = 'Une autre surprise arrive demain.';
-    const T = g.faux ? 'Pas tout à fait. C’était celle-ci :' : x.k === 'quiz' ? 'Bravo, c’est la bonne !' : x.k === 'rosee' ? '<b>' + g.n + '</b> plante' + (g.n > 1 ? 's ont' : ' a') + ' bu la rosée.' : x.k === 'mycelium' ? 'Le champignon la nourrit. Elle pousse plus vite pendant 10 jours.' : x.k === 'peuple' ? 'Merci ! Voilà pour toi :' : 'Tu as trouvé :';
+    const T = g.faux ? 'Pas tout à fait. C’était celle-ci :' : x.k === 'quiz' ? 'Bravo, c’est la bonne !' : x.k === 'rosee' ? '<b>' + g.n + '</b> plante' + (g.n > 1 ? 's ont' : ' a') + ' bu la rosée.' : x.k === 'mycelium' ? 'Le champignon la nourrit. Elle pousse plus vite pendant 10 jours.' : x.k === 'peuple' ? 'Merci ! Voilà pour toi :' : x.k === 'fete' ? 'Les peuples t’offrent :' : 'Tu as trouvé :';
     const pid = g.aide != null ? g.aide : g.pid0 != null ? g.pid0 : g.pid;
     return '<div class="su">' + tete(gr, T) + (pid != null ? ch([suPl(pid, null, g.pid != null ? '1 graine, à la nursery' : '')]) : '') + (g.mats ? '<div class="su-g">' + suMat(g.mats) + '</div>' : '') + '<p class="nu-v su-d">' + de + '</p></div>';
   }
   let b = '';
-  if (x.k === 'geai') b = tete(gr, 'Un geai s’envole et laisse tomber une graine.') + suBtn('La ramasser');
+  if (x.k === 'fete') b = tete(gr, '<b>Sept jours au jardin !</b> Les peuples fêtent ta première semaine.') + feteBilan() + suBtn('Ouvrir le cadeau');
+  else if (x.k === 'geai') b = tete(gr, 'Un geai s’envole et laisse tomber une graine.') + suBtn('La ramasser');
   else if (x.k === 'rare') b = tete(gr, 'Une fleur rare s’est ouverte cette nuit.') + suBtn('Récolter sa graine');
   else if (x.k === 'rosee') b = tete(gr, 'La rosée couvre le jardin ce matin.') + suBtn('Secouer les feuilles');
   else if (x.k === 'tresor') b = tete('', 'Quelque chose est caché sous les feuilles. Choisis un tas.') + ch(x.lots.map((l, i) => '<button type="button" class="su-c su-t" data-act="surprise-do" data-i="' + i + '" aria-label="Tas de feuilles ' + (i + 1) + '">' + SI('tresor', 84) + '</button>'));
@@ -13446,6 +13467,51 @@ function surpFab() {
   const el = $('surfab'); if (!el) return; const x = LIVE && !VIS && S && !ftueOn() ? G.surprise(S) : null, on = !!x && !x.done; el.hidden = !on;
   if (on && !el.innerHTML) el.innerHTML = SI('cadeau', 30);
 }
+
+/* ---------- À demain ----------
+   En fin de visite : ce qui attend le joueur la prochaine fois, en images (G.demain fait passer un jour à une copie de la partie).
+   S'ouvre seul une fois par jour pendant la première semaine, quand tout est fait et que le joueur ne touche plus à rien. Ensuite : Guildéon, « Aujourd'hui ». */
+const DE_ST = { pousse: 'aura germé', croissance: 'aura bien grandi', jeune: 'sera une jeune plante', mature: 'sera adulte' };
+const DE_SU = { geai: 'Un geai passera au jardin', tresor: 'Un trésor sous les feuilles', peuple: 'Un voisin aura besoin de toi', quiz: 'Une devinette', mycelium: 'Un champignon voudra t’aider', rosee: 'La rosée du matin', fete: 'La fête de ta première semaine' };
+const deLi = (im, t, x, st) => '<li><span class="pa' + (st ? ' ec-pa t-' + st : '') + '">' + im + '</span><span><b>' + t + '</b>' + x + '</span></li>';
+/* premier : une ligne à mettre en tête, [image, quand, texte] */
+function demListe(premier) {
+  const D = G.demain(S), L = [], j = n => n <= 1 ? 'Demain' : 'Dans ' + n + ' jours', w = S.sem7, vus = {};
+  if (premier) L.push(deLi(RI(premier[0], 44), premier[1], premier[2]));
+  if (w && w.n < G.SEM7.length) L.push(deLi(SI(G.SEM7[w.n], 44), 'Demain', DE_SU[G.SEM7[w.n]])); else if (!w || S.boosters > 0) L.push(deLi(SI('cadeau', 44), 'Demain', 'Une nouvelle surprise'));
+  D.grown.filter(g => !vus[g.pid] && (vus[g.pid] = 1)).slice(0, 2).forEach(g => L.push(deLi(cardArt(P[g.pid]), 'Demain', esc(P[g.pid].name) + ' ' + (DE_ST[g.to] || 'aura poussé'), P[g.pid].strate)));
+  if (D.visite) L.push(deLi(RI('faune', 44), 'Demain', 'Un animal approche du jardin'));
+  if (D.sems > 0) L.push(deLi(RI('pret', 44), 'Demain', D.sems > 1 ? D.sems + ' plants prêts en nursery' : 'Un plant prêt en nursery'));
+  if (D.colis > 0 && D.colis <= 3) L.push(deLi(RI('colis', 44), j(D.colis), 'Un colis de graines'));
+  if (D.chap) L.push(deLi(SI('peuple', 44), j(D.chap.d), D.chap.k ? G.TRADS[D.chap.k].g + ' arrivent' : 'Les quatre peuples se réunissent'));
+  return '<ul class="de-l">' + L.slice(0, 4).join('') + '</ul>';
+}
+/* les sept jours : passés, aujourd'hui, demain en image, la fête au bout */
+function semHtml() {
+  const w = S.sem7; if (!w || !isY()) return ''; const auj = S.surp && S.surp.sj && S.surp.day === S.day ? S.surp.sj : 0; if (w.n >= G.SEM7.length && !auj) return '';
+  return '<section class="de-s"><h3>Ta première semaine</h3><ol class="de-j">' + G.SEM7.map((k, i) => { const n = i + 1, on = n === auj, ok = n <= w.n && (!on || S.surp.done), vu = n <= w.n + 1 || k === 'fete'; return '<li class="' + (ok ? 'ok' : '') + (on ? ' on' : '') + '" aria-label="Jour ' + n + (on ? ', aujourd’hui' : ok ? ', passé' : '') + '">' + (vu ? SI(k, 26) : '<i>?</i>') + n + '</li>'; }).join('') + '</ol></section>';
+}
+/* la fête du septième jour : ce que le joueur a fait vivre */
+function feteBilan() {
+  const pl = S.grid.filter(c => c && !c.treille && P[c.pid]), f = Object.keys(S.fauna || {}).length, e = new Set(pl.map(c => c.pid)).size, c = (n, a, b) => '<span><b>' + n + '</b>' + (n > 1 ? b : a) + '</span>';
+  return '<div class="de-b">' + c(pl.length, 'plante', 'plantes') + c(e, 'espèce', 'espèces') + (f ? c(f, 'animal revenu', 'animaux revenus') : '') + '</div>';
+}
+/* tout est fait : la surprise, les soins, les récompenses */
+const demFini = () => { const x = G.surprise(S); return !!x && x.done && !retourTodo().length && !G.quests(S).some(q => q.done && !q.claimed); };
+function openDemain() {
+  const fini = demFini(), im = document.querySelector('#gmasc img');
+  modal('À demain', '<div class="de-h">' + (im ? '<img src="' + im.src + '" alt="' + esc(im.alt || 'Guildéon') + '">' : '') + '<p>' + (fini ? '<b>L’essentiel est fait.</b> Le jardin continue sans toi.' : 'Voilà ce qui se prépare au jardin.') + '</p></div>' + demListe() + semHtml()
+    + '<div class="acts" style="justify-content:flex-end;margin-top:14px">' + (CLOUD.sess ? '' : '<button type="button" class="btn" data-act="compte">Sauvegarder en ligne</button>') + '<button type="button" class="btn primary" data-act="close">' + (fini ? 'À demain !' : 'D’accord') + '</button></div>');
+}
+let demTouch = Date.now(); ['pointerdown', 'keydown', 'wheel'].forEach(e => window.addEventListener(e, () => { demTouch = Date.now(); }, { passive: true, capture: true }));
+function demainAuto() {
+  try {
+    if (!LIVE || VIS || document.hidden || !S || !S.yali || !S.chosen || S.demo || ftueOn() || !S.sem7 || S.dem === S.day || S.retour || Date.now() - demTouch < (ui.gOpen ? 25000 : 12000)) return;
+    if (!(S.surp && S.surp.sj && S.surp.day === S.day) || ui.tool !== 'select' || ui.sel >= 0 || $('layer').innerHTML.trim() || !demFini()) return;
+    S.dem = S.day; ui.gOpen = false; save(); render(); openDemain();
+  } catch (e) {}
+}
+setInterval(demainAuto, 4000);
 
 /* ---------- Les forêts du monde ----------
    Le premier corridor mène à Białowieża : une arrivée en images explique la forêt tempérée, puis la carte du monde s'ouvre.
@@ -13748,11 +13814,8 @@ function ftEnd(skip) {
   S.ftue = 0; S.tuto = { done: true }; ui.tool = 'select'; ui.spade = null; FT.cur = null; if (!skip && S.arcNew === 'gardiens') S.arcNew = null;
   const got = []; if (!skip) for (let k = 0; k < 12; k++) { const q = G.quests(S).find(x => x.chain && x.done && !x.claimed); if (!q || !G.claimQuest(S, q.id).ok) break; got.push(q.t); }
   save(); render(); if (skip) { toast('Touche Guildéon quand tu veux : il garde ton prochain objectif.'); return; }
-  const n = G.boosterIn(S), sem = G.semsOf(S)[0];
-  modal('La révolution a commencé', '<p class="tr-lead">Bravo ' + esc(pName()) + ' ! Là où il n’y avait que de la terre nue, une petite forêt commence.</p><h3 class="gh">Et maintenant ?</h3><ul class="ftn">'
-    + (sem ? '<li><b>Dans une minute</b><span>ta graine de ' + esc(P[sem.pid].name.toLowerCase()) + ' aura germé à la nursery.</span></li>' : '')
-    + '<li><b>Demain</b><span>tes plantes auront poussé, et une nouvelle graine t’attendra. Un jour dans le jeu dure un vrai jour.</span></li>'
-    + '<li><b>' + (n > 0 ? 'Dans ' + n + ' jour' + (n > 1 ? 's' : '') : 'Bientôt') + '</b><span>l’oiseau messager reviendra avec un autre colis.</span></li></ul>'
+  const sem = G.semsOf(S)[0];
+  modal('La révolution a commencé', '<p class="tr-lead">Bravo ' + esc(pName()) + ' ! Là où il n’y avait que de la terre nue, une petite forêt commence.</p><h3 class="gh">Et maintenant ?</h3>' + demListe(sem ? ['pousse', 'Dans une minute', 'Ta graine de ' + esc(P[sem.pid].name.toLowerCase()) + ' aura germé'] : null) + semHtml()
     + '<div class="acts" style="justify-content:flex-end;margin-top:12px">' + (CLOUD.sess ? '' : '<button type="button" class="btn" data-act="compte">Sauvegarder en ligne</button>') + '<button type="button" class="btn primary" data-act="ftue-go">Continuer</button></div>');
 }
 function renderFtue() {
@@ -14013,6 +14076,7 @@ document.addEventListener('click', e => {
     case 'quiz': openQuiz(+a.dataset.pid); break;
     case 'cam': openCam(); break;
     case 'surprise': openSurprise(); break;
+    case 'demain': ui.gOpen = false; openDemain(); break;
     case 'monde': openMonde(); break;
     case 'monde-f': openMonde(a.dataset.k); break;
     case 'monde-a': openArrivee(+a.dataset.i, a.dataset.k); break;

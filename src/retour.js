@@ -51,6 +51,7 @@ function retourHtml(r) {
   const T = retourTodo();
   const su = G.surprise(S), sb = su && !su.done ? '<button type="button" class="re-su" data-act="surprise">' + SI('cadeau', 30) + '<span><b>La surprise du jour</b></span><i>›</i></button>' : '';
   h += sec('utile', 'À faire maintenant', T.length || sb ? '<div class="re-t">' + sb + T.map(t => '<button type="button" data-act="guil-go" data-go="' + t[3] + '">' + RI(t[0], 30) + '<span><b>' + t[1] + '</b> ' + t[2] + '</span><i>›</i></button>').join('') + '</div>' : '<p class="nu-v">Rien d’urgent : profite du jardin.</p>');
+  h += semHtml();
   const st = S.streak || 0, m = 7 - st % 7;
   if (st >= 2) h += '<p class="nu-v">🌱 <b>' + st + ' jours</b> passés au jardin' + (m <= 3 ? ' : plus que ' + m + (isY() ? ' pour un sac de compost offert.' : ' pour 6 ginkgos offerts.') : '.') + '</p>';
   return '<div class="nu re">' + h + '</div>';

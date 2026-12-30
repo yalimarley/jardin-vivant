@@ -44,6 +44,7 @@ function gmJour(g, tk) {
   if (L.length) h += '<h4 class="gm-s">À faire aujourd’hui</h4>' + L.map(t => { const e = GM_TASK[t.id] || ['🌿', '⭐ XP']; return gmRow('data-act="task" data-id="' + t.id + '"', e[0], t.label, '', '<span class="gm-r"><i>' + e[1] + '</i></span>'); }).join('');
   else if (!d || d.claimed) h += '<div class="gm-vide"><span>✅</span><b>Tout est fait pour aujourd’hui</b><small>Reviens demain.</small></div>';
   h += '<h4 class="gm-s">Les soins du jardin</h4>' + gmRow('data-act="guil-soins"', '💧', 'Arroser, pailler, récolter', n ? String(n) : '✓');
+  if (isY() && S.chosen && LIVE) h += '<h4 class="gm-s">Bientôt</h4>' + gmRow('data-act="demain"', '🌙', 'Ce qui t’attend demain');
   return h + (g.boost ? '<p class="gm-f">🚀 Tes plantes poussent plus vite : encore ' + g.boost + ' j</p>' : '');
 }
 function gmVoyage() {

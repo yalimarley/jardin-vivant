@@ -4,6 +4,15 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 30 décembre 2026 · Claude · branche `premiere-semaine` (publiée)
+
+- Demande de Yali : éviter que le joueur décroche après les premiers pas. Accord donné avant (« Corrigé et Publie direct »).
+- **Première semaine** : dans une nouvelle partie, les sept premières surprises du jour suivent un ordre choisi (`SEM7` dans `src/engine.js`) : geai, trésor, voisin à aider, devinette, champignon, rosée, puis la fête du septième jour (bilan, une graine rare, 1 compost, 3 paillages). Seuls comptent les jours où le joueur vient : une absence ne fait rien perdre.
+- **« À demain »** (`src/demain.js`, nouveau) : ce qui attend le joueur, en images. `G.demain` fait passer un jour à une copie de la partie, donc ce qui est annoncé est calculé. S'ouvre seul une fois par jour pendant la première semaine, quand l'essentiel est fait et que le joueur ne touche plus à rien ; ensuite, Guildéon, onglet « Aujourd’hui ». La fin des premiers pas utilise les mêmes images.
+- Sauvegarde : `s.sem7` et `s.dem`, absents des anciennes parties, qui ne changent pas. Aucun ginkgo ajouté. Supabase non touché.
+- Vérifié : tests du moteur (8 de plus) ; écrans en 390×844, 844×390, 360×640 et 1200×850 ; parcours des premières minutes ; ancienne partie. Non vérifié : un vrai téléphone, sept vrais jours de jeu. Image : `docs/essais/premiere_semaine.png`.
+- Pas fait, demande l'accord de Yali : rappel par e-mail, mesure des retours (lendemain, 7 jours). GDD sur Notion pas encore mis à jour.
+
 ## 30 décembre 2026 · Claude · branche `ecrans-clairs` (publiée)
 
 - Demande de Yali : refaire les autres espaces trop chargés, dans le style de Guildéon, du Comptoir et de la nursery. Tout est dans `src/ecrans.js` (nouveau, inséré par `src/build.py`), styles « écrans clairs » dans `src/template.html`.

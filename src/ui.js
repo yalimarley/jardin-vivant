@@ -2274,6 +2274,7 @@ function renderHL() {
 /*__BOUTIQUE__*/
 /*__RETOUR__*/
 /*__SURPRISE__*/
+/*__DEMAIN__*/
 /*__MONDE__*/
 /*__SONS__*/
 /*__FTUE__*/
@@ -2521,6 +2522,7 @@ document.addEventListener('click', e => {
     case 'quiz': openQuiz(+a.dataset.pid); break;
     case 'cam': openCam(); break;
     case 'surprise': openSurprise(); break;
+    case 'demain': ui.gOpen = false; openDemain(); break;
     case 'monde': openMonde(); break;
     case 'monde-f': openMonde(a.dataset.k); break;
     case 'monde-a': openArrivee(+a.dataset.i, a.dataset.k); break;

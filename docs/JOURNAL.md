@@ -4,6 +4,14 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 30 décembre 2026 · Claude · branche `secret-guildeon` (publiée)
+
+- Décisions de Yali : **Guildéon est l'esprit de Białowieża**, et le dernier esprit, le plus secret, attend à Mabu.
+- Une image de plus à l'arrivée à Białowieża, « Le secret de Guildéon », entre le bison et l'indice sur Mabu (`biaEsprit` dans `src/monde.js`). La visite compte sept images. Les joueurs déjà passés la voient avec « Revoir la visite ».
+- Vérifié : tests du moteur ; visite entière en 390×844, 844×390, 820×1180 et 1200×850. Image : `docs/essais/secret_de_guildeon.png`.
+- Reste à choisir : le nom et la parure de l'esprit de Mabu.
+- Publié sur `main` avec l'accord de Yali (« Tu peux publier »). Supabase non touché.
+
 ## 30 décembre 2026 · Claude · branche `guides-guildeons` (publiée)
 
 - Décision de Yali : les guides des forêts ne sont pas des humains, ce sont des **Guildéons**, les petites boules orange. Chacun est l'**esprit de son biotope**.

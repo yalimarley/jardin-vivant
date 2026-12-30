@@ -10,10 +10,10 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Arrivée en six images, à la première visite ; « Revoir la visite » depuis la carte. `ARR` et `MO_ET` (`src/monde.js`) sont maintenant rangés par forêt.
 - Climat propre au lieu (`weatherAlc`, `METEO_LIEU` dans `src/engine.js`) : hiver doux et pluvieux, été presque sans pluie, canicule, vent, brume de mer qui donne un peu d'eau certains matins d'été. Ni gel ni neige. La météo réelle du joueur ne compte pas là-bas.
 - Plantes : liste `PAYS.alc` (29 plantes), choisies en premier dans les colis, les graines du jour et les surprises ; le premier colis contient toujours un chêne-liège. Deux plantes ajoutées à la fin de `data/plants2.json` : 700 Caroubier, 701 Pistachier lentisque (non compté comme nourriture). Elles peuvent aussi sortir dans le premier jardin.
-- Guide : portrait, conseil de saison, cinq missions une à la fois (chez Guildéon). **Nom provisoire « Jara » : une seule ligne à changer, `GUIDES` dans `src/engine.js`.**
+- Guide : portrait, conseil de saison, cinq missions une à la fois (chez Guildéon). Nom choisi par Yali : **Jara** (`GUIDES` dans `src/engine.js`).
 - 3D : herbe verte l'hiver, blonde l'été, pas de sapins, forêt de chênes-lièges à l'horizon.
 - Vérifié : tests du moteur (climat, plantes, missions, pertes sur une année égales à celles du premier jardin avec le même entretien) ; arrivée en 390×844, 844×390, 820×1180, 1200×850 ; aller-retour en 390×844. Images : `docs/essais/alcornocales_arrivee.png`, `docs/essais/alcornocales_saisons.png` (partie d'essai).
-- Le feu est raconté dans les images, ce n'est pas encore une règle du jeu. Non vérifié : vrai téléphone, sauvegarde en ligne réelle. Reste : nom du guide (choix de Yali), publication, GDD.
+- Le feu est raconté dans les images, ce n'est pas encore une règle du jeu. Non vérifié : vrai téléphone, sauvegarde en ligne réelle. Reste : publication (accord à demander), GDD.
 - Non publié. Supabase non touché.
 
 ## 30 décembre 2026 · Claude · branche `voyage-entre-forets` (non publiée)

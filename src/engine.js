@@ -2007,7 +2007,7 @@ function make(P) {
     { id: 'alc', nm: 'Los Alcornocales', pays: 'Espagne', type: 'forêt méditerranéenne', lat: 36.3, lon: -5.5, txt: 'Son défi : la sécheresse et le feu. Les chênes-lièges y poussent avec l’aide des habitants.', indice: 'Elle pousse sur une montagne isolée.' },
     { id: 'kom', nm: 'Komi', pays: 'Russie', type: 'forêt boréale', lat: 63, lon: 58.5, txt: 'Son défi : un froid long et un été très court. Les sapins et les mélèzes y règnent.' }];
   const LIEUX = { jardin: 'ton premier jardin', alc: 'Los Alcornocales' }, lieuOf = s => s && s.lieu || 'jardin';
-  /* le guide sur place : une mission à la fois. Le nom se change ici, et seulement ici (choix de Yali en attente). */
+  /* le guide sur place : une mission à la fois. Nom choisi par Yali : Jara (le ciste, en espagnol). */
   const GUIDES = { alc: { n: 'Jara', r: 'Guide de Los Alcornocales', d: 'Récolte le liège sans abattre les arbres, comme ses grands-parents.', tips: ['L’hiver est la saison de la pluie : c’est le meilleur moment pour planter.', 'Au printemps, tout fleurit. Paille avant l’été.', 'L’été, il ne pleut presque pas. Arrose peu de plantes, mais arrose-les bien.', 'La pluie revient à l’automne : sème et plante de nouveau.'],
     q: [
       { id: 'liege', t: 'Plante un chêne-liège', say: 'C’est l’arbre de cette forêt. Son écorce épaisse le protège du feu.', need: 1, have: s => vivants(s).filter(c => P[c.pid].name === 'Chêne-liège').length, rw: { paillage: 4 }, go: 'c-plant' },

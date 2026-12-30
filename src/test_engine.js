@@ -572,6 +572,9 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
   sa.gq.claimed.guilde2 = sa.gq.claimed.repas5 = sa.gq.claimed.auto25 = sa.gq.claimed.fete1 = true; G.quests(sa); G.quests(sa); ok(sa.act2Done, 'acte II terminé'); }
 /* --- premiers pas (FTUE) : nouvelles parties seulement --- */
 { const sf = NGR(); G.chooseCommunity(sf, 'Yali', 'semeurs'); ok(sf.ftue === 1, 'premiers pas : actifs dans une nouvelle partie du mode peuples');
+  { const g = NGR(); g.nurs = true; g.seeds = { 10: 1 }; g.seedSrc = undefined; let o = G.seedOrigins(g, 10); ok(o.autre === 1 && !o.colis, 'graines : une ancienne partie garde ses graines, sans provenance');
+    g.seeds[10] = 4; g.seedSrc = { 10: { colis: 1, jardin: 2 } }; g.mats.godet = 9; g.sems = []; ok(G.sowSeed(g, 10, 'jardin').ok && g.sems[0].src === 'jardin' && G.seedOrigins(g, 10).jardin === 1 && G.seedOrigins(g, 10).colis === 1, 'graines : on sème la provenance choisie');
+    g.seeds[10] = 1; o = G.seedOrigins(g, 10); ok(o.colis + o.jardin + o.foret + o.autre === 1, 'graines : la provenance suit le total quand des graines partent ailleurs'); G.sowSeed(g, 10); ok(!g.seeds[10] && !g.seedSrc[10], 'graines : plus de graine, plus de provenance'); }
   { const fa = NGR(); G.chooseCommunity(fa, 'Yali', 'semeurs'); ok(G.firstAnimalQuest(fa) === null, 'premier animal : pas de mission validée sans animal');
     fa.firstAnimal = { id: 'abeille', day: fa.day }; const pa = fa.mats.paillage, q1 = G.firstAnimalQuest(fa); ok(q1 && fa.gq.claimed.vivant1 && fa.mats.paillage === pa + 2, 'premier animal : mission validée à son arrivée, avec sa récompense');
     ok(G.firstAnimalQuest(fa) === null && fa.mats.paillage === pa + 2, 'premier animal : récompense donnée une seule fois'); }

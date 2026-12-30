@@ -4,6 +4,16 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 30 décembre 2026 · Claude · branche `nursery-lisible` (non publiée)
+
+- Demande de Yali : nursery plus lisible, moins de texte, un pictogramme par étape, provenance des graines visible, filtres.
+- `src/nursery.js` (nouveau, injecté dans `src/ui.js` par `src/build.py`) : écran `openNursery` pour les parties avec nursery (`S.nurs`). Cinq étapes en images (graines, frigo, semis, boutures, à planter) qui servent de filtre ; un chemin d'étapes sur chaque carte ; compteurs de godets et de places. `openSerre` y renvoie, sauf pour l'onglet des Gardiens ; l'ancien écran reste pour les parties sans nursery.
+- Provenance : `s.seedSrc[pid] = { colis, jardin, foret }` (`addSeed`, `seedOrigins`, `takeSeed` dans `src/engine.js`), suivie au frigo et en semis. Champ facultatif : les graines des anciennes parties restent sans marque.
+- Graines du jour, pochettes et mini-jeux sont comptés comme « reçues ».
+- Vérifié : tests du moteur (4 nouveaux) ; semer, frigo, récolte, bouture, récupération, filtres à 390×844 dans un navigateur simulé ; affichage à 1200×850 ; partie sans nursery ; aucune erreur. Image : `docs/essais/nursery_en_images.png`.
+- Non vérifié : vrai téléphone, tablette.
+- Branche poussée, `main` non touché, Supabase non touché.
+
 ## 29 décembre 2026 · Claude · branche `sons-et-rythme` (publiée)
 
 - Demande de Yali après la revue game design : corriger le bilan du matin et la mission du premier animal, ajouter les sons.

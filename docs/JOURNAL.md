@@ -4,6 +4,15 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 30 décembre 2026 · Claude · branche `ecrans-clairs` (non publiée)
+
+- Demande de Yali : refaire les autres espaces trop chargés, dans le style de Guildéon, du Comptoir et de la nursery. Tout est dans `src/ecrans.js` (nouveau, inséré par `src/build.py`), styles « écrans clairs » dans `src/template.html`.
+- Refaits : compétences, atelier de fabrication, cuisine, conservation, cellier, Table d'Abondance, maisons des peuples, fiches des peuples et des habitants, Conseil, Tanière et ses pages, personnage (onglets Moi et Actions), pelle, fiche de guilde, aménager, menu, scores, saisons, animaux à accueillir, composteur, poulailler, puits, source, ginkgo.
+- Aménager ne montre plus que ce qu'on possède ; le reste s'achète au Comptoir. Cuisine : « Tout » puis « Cuisiner » remplace « Tout cuisiner d'un coup ».
+- Corrigé : « undefined » (ginkgo pas encore planté, poulailler), « La leçon d'Mei », « Assiette de œufs », et l'aperçu de la cuisine qui annonçait deux fois trop de kcal.
+- Règles du jeu, récompenses et sauvegardes inchangées.
+- Vérifié : tests du moteur ; écrans en six formats et parties ; environ 260 boutons touchés un par un sans erreur, y compris sur une ancienne partie ; parcours des premières minutes. Pas essayé sur un vrai téléphone. Images : `docs/essais/ecrans_clairs_1.png` et `ecrans_clairs_2.png`.
+
 ## 30 décembre 2026 · Claude · branche `guildeon-clair` (publiée)
 
 - Demande de Yali : le panneau de Guildéon avait trop de texte et mélangeait tout. Il est refait dans `src/missions.js`, avec **quatre onglets** : 🎯 Missions, ☀️ Aujourd’hui, 🌍 Voyage, 📖 Histoire.

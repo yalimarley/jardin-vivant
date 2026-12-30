@@ -1155,11 +1155,11 @@ function make(P) {
   function mealName(used) {
     const n = used.map(p => p.name.toLowerCase());
     const has = st => used.some(p => p.strate === st);
-    const list = n.length === 1 ? n[0] : n.slice(0, -1).join(', ') + ' et ' + n[n.length - 1];
-    if (used.some(p => p.kcal > 300)) return 'Assiette de ' + list;
-    if (has('Racine') && n.length >= 2) return 'Soupe de ' + list;
-    if (has('Arbre') || has('Arbuste')) return 'Assiette fraîche de ' + list;
-    return 'Salade de ' + list;
+    const l0 = n.length === 1 ? n[0] : n.slice(0, -1).join(', ') + ' et ' + n[n.length - 1], list = (/^[aeiouyàâéèêëîïôœ]/.test(l0) ? 'd’' : 'de ') + l0;
+    if (used.some(p => p.kcal > 300)) return 'Assiette ' + list;
+    if (has('Racine') && n.length >= 2) return 'Soupe ' + list;
+    if (has('Arbre') || has('Arbuste')) return 'Assiette fraîche ' + list;
+    return 'Salade ' + list;
   }
 
   // ----- savoir du jour -----

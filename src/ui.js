@@ -284,25 +284,12 @@ const MAC_TIP = { p: 'légumineuses (haricots, fèves, pois), œufs, quinoa', l:
 let macSig = null, macUntil = 0, macTm = 0;
 function macHud() { const M = G.macroStats(S), sg = M.p.g + '|' + M.l.g + '|' + M.g.g; if (macSig !== null && sg !== macSig) { macUntil = Date.now() + 14000; clearTimeout(macTm); macTm = setTimeout(() => { try { render(); } catch (e) {} }, 14200); } macSig = sg; return Date.now() < macUntil ? macRow() : ''; }
 function macRow() { const M = G.macroStats(S); return '<div class="macrow">' + ['p', 'l', 'g'].map(k => '<button type="button" class="pill mac mac-' + k + '" data-act="macros" title="' + M[k].n + ' récoltées cette semaine : ' + M[k].g + ' g sur ' + M[k].target + ' g visés. Touche pour le détail.">' + MAC_ICO[k] + '<b>' + M[k].pct + '<small>%</small></b><span class="mbar"><i style="width:' + M[k].pct + '%"></i></span></button>').join('') + '</div>'; }
-function openMacros() {
-  const M = G.macroStats(S);
-  let h = '<p class="note-p">Chaque récolte remplit la jauge de ce qu’elle apporte. Elles couvrent la <b>semaine écoulée</b> et visent le quart des besoins de la famille (' + S.family.length + ' personne' + (S.family.length > 1 ? 's' : '') + '), comme l’autonomie du jardin.</p><div class="macs">' + ['p', 'l', 'g'].map(k => '<div class="macb mac-' + k + '"><div class="mh">' + MAC_ICO[k] + '<b>' + M[k].n + '</b><span>' + M[k].g + ' / ' + M[k].target + ' g</span></div><div class="mbar big"><i style="width:' + M[k].pct + '%"></i></div><small>Pour en récolter : ' + MAC_TIP[k] + '.</small></div>').join('') + '</div><p class="note-p">Dans la cuisine, les ingrédients sont rangés par famille : un plat qui mélange protéines, lipides et glucides est bien plus équilibré, et la famille s’en réjouit davantage.</p><div class="acts" style="justify-content:flex-end"><button type="button" class="btn primary" data-act="kitchen">Aller en cuisine</button></div>';
-  modal('Équilibre nutritif', h);
-}
 /* ---------- compteur de saisons ---------- */
 function seasonInfo() {
   const nm = d => SEASON(G.dateOf(d).m), cur = nm(S.day); let a = S.day, b = S.day;
   while (a > 0 && S.day - a < 140 && nm(a - 1) === cur) a--; while (b - S.day < 140 && nm(b + 1) === cur) b++;
   const next = nm(b + 1), left = b + 1 - S.day, len = b - a + 1, pct = Math.min(1, Math.max(0, (S.day - a + 1) / len));
   return { cur, next, left, pct, start: a, end: b, nextTxt: next + ' dans ' + left + ' j' };
-}
-function openSeasons() {
-  const si = seasonInfo(), order = ['Printemps', 'Été', 'Automne', 'Hiver'], key = { 'Printemps': 'spring', 'Été': 'summer', 'Automne': 'autumn', 'Hiver': 'winter' };
-  let h = '<p class="note-p">Un jour de jeu passe par jour réel. <b>' + si.cur + '</b> : jour ' + (S.day - si.start + 1) + ' sur ' + (si.end - si.start + 1) + '.</p><div class="seabar big"><b style="width:' + Math.round(si.pct * 100) + '%;background:' + SEASON_COL[si.cur] + '"></b></div>';
-  let day = si.end + 1, nx = si.next, rows = [];
-  for (let k = 0; k < 4; k++) { let e = day; while (e - day < 140 && SEASON(G.dateOf(e + 1).m) === nx) e++; rows.push([nx, day - S.day, e - day + 1]); day = e + 1; nx = SEASON(G.dateOf(day).m); }
-  h += '<div class="seasons">' + [[si.cur, 0, si.end - si.start + 1]].concat(rows.slice(0, 3)).map(([n, d, len]) => '<div class="seas" style="border-left:6px solid ' + SEASON_COL[n] + '"><b>' + n + '</b><span>' + (d === 0 ? 'en cours · encore ' + si.left + ' jour' + (si.left > 1 ? 's' : '') : 'dans ' + d + ' jour' + (d > 1 ? 's' : '') + ' (' + len + ' jours)') + '</span><small>' + GJ_SEASON[key[n]][1] + '</small></div>').join('') + '</div>';
-  modal('Les saisons', h);
 }
 /* ---------- calendrier de saisons ---------- */
 const sw = p => ['Arbre', 'Arbuste', 'Grimpante'].includes(p.strate) ? 'Plantation' : 'Semis';
@@ -393,195 +380,20 @@ function face(k, joy, sz) {
   return '<svg class="face" width="' + (sz || 44) + '" height="' + (sz || 44) + '" viewBox="-18 -18 36 36" aria-hidden="true"><circle r="15" fill="' + SKIN[k % 4] + '"/><path d="M-15 -3a15 15 0 0 1 30 0q-8 -9 -15 -8t-15 8z" fill="' + HAIR[k % 4] + '"/>' + (k === 2 ? '<circle cx="-14" cy="-2" r="4" fill="' + HAIR[k % 4] + '"/><circle cx="14" cy="-2" r="4" fill="' + HAIR[k % 4] + '"/>' : '') + '<circle cx="-5" cy="0" r="1.8" fill="#2b2018"/><circle cx="5" cy="0" r="1.8" fill="#2b2018"/><path d="' + m + '" stroke="#7a3b2a" stroke-width="1.8" fill="none" stroke-linecap="round"/>' + (joy < 22 ? '<path d="M-8 -5l4 1M8 -5l-4 1" stroke="#2b2018" stroke-width="1.4"/>' : '') + '</svg>';
 }
 const mood = j => j >= 80 ? 'Radieux' : j >= 60 ? 'Content' : j >= 40 ? 'Tranquille' : j >= 22 ? 'Grognon' : 'A faim';
-function familyHtml() {
-  const f = S.family, avg = Math.round(f.reduce((a, b) => a + b.joy, 0) / f.length);
-  return '<p class="note-p">' + (isY() ? 'Les quatre peuples vivent autour du jardin. Plus elles mangent de ta récolte, avec des repas variés, plus elles sont heureuses.' : 'Plus ils mangent de ton jardin, des repas variés, plus ils sont heureux.') + ' Bonheur moyen : <b>' + avg + ' %</b>.</p><div class="fam">' + f.map((m, k) => {
-    const t = m.hist.filter(x => S.day - x.day < 1).reduce((a, b) => a + b.kcal, 0);
-    return '<div class="fm' + (m.joy < 25 ? ' sad' : '') + '">' + face(k, m.joy, 46) + '<div><b>' + m.n + '</b> <span class="k">' + (isY() && m.trad && G.TRADS[m.trad] ? G.TRADS[m.trad].m.join(', ') : m.members ? m.members.join(', ') : m.role) + '</span><div class="bar"><i style="width:' + Math.round(m.joy) + '%"></i></div><span class="k">' + mood(m.joy) + ' · ' + t + ' / ' + m.need + ' kcal aujourd’hui</span></div></div>'; }).join('') + '</div><div class="acts"><button type="button" class="btn sm primary" data-act="kitchen">' + ico('pot') + (isY() ? 'Cuisiner pour les peuples' : 'Cuisiner pour la famille') + '</button></div>';
-}
-function openSource() {
-  const sc = G.succession(S), pct = Math.round(sc * 100), flow = Math.round(10 + 50 * sc);
-  modal('La source', '<p class="note-p">Au bord du terrain, un filet d’eau subsiste. Il remplit <b>le puits</b> chaque jour : c’est au puits que tu puises l’eau pour arroser. À mesure que la vie revient (plantes, racines, humus, ombre), le sol garde mieux l’eau et la source coule plus fort.</p><p class="note-p">Débit actuel : <b>environ ' + flow + ' L par jour</b>, en plus de la pluie.</p><p class="note-p">Retour de la vie sur le terrain : <b>' + pct + ' %</b>.</p>');
-}
-function openGinkgo() {
-  const n = G.ginkgoStock(S);
-  if (n > 0) { const r = G.harvestGinkgo(S); toast(r + ' noyau' + (r > 1 ? 'x' : '') + ' de ginkgo récolté' + (r > 1 ? 's' : '') + ' : la monnaie du Comptoir.'); save(); render(); return; }
-  const st = G.ginkgoStage(S), NM = ['Une pousse fragile', 'Un jeune ginkgo', 'Un grand ginkgo', 'Le ginkgo doré'], nx = G.ginkgoNext(S), rate = G.ginkgoRate(S);
-  modal('Le ginkgo fondateur', '<p class="note-p"><b>' + NM[st] + '</b>. Le ginkgo est l’arbre survivant dont les noyaux servaient de monnaie : c’est lui qui nourrit les échanges de la Communauté du Noyau.</p><p class="note-p">' + (st === 0 ? 'Il est encore trop jeune pour donner des noyaux.' : 'Il produit environ <b>' + (Math.round(rate * 10) / 10).toString().replace('.', ',') + ' noyau' + (rate >= 2 ? 'x' : '') + ' par jour</b>, jusqu’à trois jours de réserve : reviens régulièrement. Plus la vie revient sur le terrain, plus il donne.') + '</p>' + (nx > 0 ? '<p class="note-p">Prochain stade dans environ <b>' + nx + ' jour' + (nx > 1 ? 's' : '') + '</b>.</p>' : '<p class="note-p">C’est son plein éclat.</p>'));
-}
 function takeLitter(i) { if (G.takeLitter(S, i)) { toast('Déchet ramassé (' + (S.dechets || 0) + ' en réserve) : 2 déchets = 1 pot.'); render(); } }
-function openPuits() {
-  const ps = G.puitsCheck(S);
-  if (ps !== 'ok') { modal('Le vieux puits', '<p class="note-p">' + (ps === 'ruine' ? 'Un puits abandonné, envahi par les ronces : les pierres sont descellées et la margelle s’effondre. Il y a sûrement de l’eau au fond, mais tant qu’on ne l’a pas remis en état, tu dois te contenter de ta réserve et de la pluie.</p><p class="note-p">Lance la tâche <b>« Réhabiliter le puits »</b> (une journée de travail).' : 'Les travaux sont en cours : le puits sera prêt demain.') + '</p>'); return; }
-  const sc = G.succession(S), tk = Math.round(S.tank), tm = Math.round(S.tankMax), flow = Math.round(10 + 50 * sc);
-  modal('Le puits', '<p class="note-p">C’est ici que tu puises l’eau pour arroser tes plantes.</p><p class="note-p">Réserve : <b>' + tk + ' / ' + tm + ' L</b>.</p><p class="note-p">Chaque jour, le puits se remplit de la source (environ <b>' + flow + ' L</b>) et de la pluie. Plus la vie revient sur le terrain, plus il se remplit.</p>');
-}
 /* La Tanière du Savoir : habitation neutre, mémoire commune des quatre peuples */
-const TAN_BACK = '<div class="acts" style="justify-content:center"><button type="button" class="btn sm" data-act="taniere">Retour à la Tanière</button></div>';
-function openTaniere() {
-  G.livreUpdate(S); save();
-  const nl = Object.keys(S.livre || {}).length, al = G.albumInfo(S), ng = G.guilds(S).n;
-  modal('La Tanière du Savoir', '<p class="note-p" style="text-align:center"><i>« Pour régénérer le monde de demain, il faut comprendre le vivant d’aujourd’hui. »</i></p>'
-    + '<p class="note-p">Cette habitation n’appartient à aucun peuple : elle garde leur intelligence collective. Ce que tu observes dans ton jardin s’y inscrit, et devient un savoir de la communauté.</p>'
-    + '<p class="note-p" style="text-align:center"><b>' + nl + '</b> association' + (nl > 1 ? 's' : '') + ' dans le grand livre · <b>' + al.n + ' / ' + al.total + '</b> espèces animales · <b>' + ng + '</b> guilde' + (ng > 1 ? 's' : '') + '</p>'
-    + '<div class="acts" style="justify-content:center;flex-wrap:wrap"><button type="button" class="btn sm primary" data-act="taniere-livre">Grand livre du vivant</button><button type="button" class="btn sm" data-act="album">Encyclopédie du vivant</button><button type="button" class="btn sm" data-act="skills">Arbre des connaissances</button><button type="button" class="btn sm" data-act="taniere-plantes">Plantothèque</button><button type="button" class="btn sm" data-act="taniere-guildes">Bibliothèque des guildes</button><button type="button" class="btn sm" data-act="taniere-labo">Laboratoire</button><button type="button" class="btn sm" data-act="taniere-archives">Archives du Noyau</button><button type="button" class="btn sm" data-act="taniere-transmission">Transmission</button>' + (S.yali ? '<button type="button" class="btn sm" data-act="monde">Carte du monde</button>' : '') + '</div>'
-    + '<p class="note-p" style="text-align:center;margin-top:12px"><b>Rejoindre la vraie vie</b><br>Des jardiniers documentent leurs plantes pour de vrai. Rejoins-les : ce que tu apprends ici te sert dans ton propre jardin.</p>'
-    + '<div class="acts" style="justify-content:center;flex-wrap:wrap"><a class="btn sm primary" href="https://www.jflab.earth" target="_blank" rel="noopener">Rejoindre le JF Lab</a><a class="btn sm" href="https://board.jflab.earth/community" target="_blank" rel="noopener">Communauté du Noyau</a><a class="btn sm" href="https://www.jflab.earth/catalogue-plantes/" target="_blank" rel="noopener">Catalogue de plantes</a></div>');
-}
 /* Plantothèque : toutes les cartes de plantes du jeu, avec recherche et filtre par strate */
-const PTQ = { q: '', st: '', n: 24 };
-function openPlantotheque() {
-  const STS = ['Arbre', 'Arbuste', 'Herbacée', 'Racine', 'Grimpante', 'Couvre-sol'], q = PTQ.q.trim().toLowerCase();
-  const all = P.filter(p => !p.retired), list = all.filter(p => (!PTQ.st || p.strate === PTQ.st) && (!q || (p.name + ' ' + p.latin).toLowerCase().includes(q))), shown = list.slice(0, PTQ.n), own = new Set(Object.keys(S.cards || {}).map(Number)), kn = new Set(S.knowledge || []);
-  modal('Plantothèque', '<p class="note-p">Toutes les plantes du jeu : <b>' + all.length + '</b> cartes. Cherche par nom, ou filtre par strate.</p>'
-    + '<div class="acts" style="justify-content:flex-start;flex-wrap:wrap;gap:6px"><input id="ptq" value="' + esc(PTQ.q) + '" placeholder="Nom ou nom latin" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;flex:1 1 140px"><button type="button" class="btn sm primary" data-act="pt-search">Chercher</button></div>'
-    + '<div class="acts" style="justify-content:flex-start;flex-wrap:wrap;gap:6px;margin:8px 0">' + ['', ...STS].map(x => '<button type="button" class="pill ' + (PTQ.st === x ? 'on' : '') + '" data-act="pt-st" data-k="' + x + '">' + (x || 'Toutes') + '</button>').join('') + '</div>'
-    + '<p class="note-p">Retrouve les fiches complètes, avec les retours de jardiniers, sur le <a href="https://www.jflab.earth/catalogue-plantes/" target="_blank" rel="noopener">catalogue du JF Lab</a>.</p>'
-    + '<p class="note-p"><small>' + list.length + ' résultat' + (list.length > 1 ? 's' : '') + '</small></p>'
-    + '<div class="gcards">' + shown.map(p => '<div>' + cardHtml(p, {}) + (own.has(p.id) ? '<p class="note-p" style="text-align:center"><small>Dans ta réserve</small></p>' : kn.has(p.id) ? '<p class="note-p" style="text-align:center"><small>Apprise</small></p>' : '') + '</div>').join('') + '</div>'
-    + (list.length > shown.length ? '<div class="acts" style="justify-content:center"><button type="button" class="btn sm" data-act="pt-more">Voir plus</button></div>' : '') + TAN_BACK, true);
-}
-const LABO = { a: '', b: '' };
-function openTaniereLabo(res) {
-  const all = P.filter(p => !p.retired).slice().sort((x, y) => x.name.localeCompare(y.name, 'fr')), opt = v => '<option value="">Choisis une plante</option>' + all.map(p => '<option value="' + p.id + '"' + (String(v) === String(p.id) ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('');
-  let out = '';
-  if (res) out = '<div style="margin:10px 0">' + (res.notes.length ? '<ul style="margin:6px 0 10px 18px;padding:0;line-height:1.5">' + res.notes.map(n => '<li>' + (n.t === 'good' ? '✔ ' : '✖ ') + esc(n.text) + '</li>').join('') + '</ul>' : '<p class="note-p">Ces deux plantes se côtoient sans s’aider ni se gêner, d’après ce que la communauté sait.</p>')
-    + (res.nouveaux ? '<p class="note-p" style="text-align:center"><b>' + res.nouveaux + ' nouvelle' + (res.nouveaux > 1 ? 's' : '') + ' association' + (res.nouveaux > 1 ? 's' : '') + ' inscrite' + (res.nouveaux > 1 ? 's' : '') + ' dans le grand livre du vivant.</b></p>' : '') + '</div>';
-  modal('Laboratoire d’expérimentation', '<p class="note-p">Rapproche deux plantes et regarde ce qu’elles se font. Ce que tu découvres ici s’inscrit dans le grand livre du vivant.</p>'
-    + '<div style="display:grid;gap:8px"><select id="laboa" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px">' + opt(LABO.a) + '</select><select id="labob" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px">' + opt(LABO.b) + '</select></div>'
-    + '<div class="acts" style="justify-content:center"><button type="button" class="btn sm primary" data-act="labo-go">Expérimenter</button></div>' + out + TAN_BACK, true);
-}
-function openTaniereLivre() {
-  G.livreUpdate(S); save(); const L = S.livre || {}, ks = Object.keys(L).sort((a, b) => L[b] - L[a]);
-  const nn = ks.length, rw = S.livreRw || {}, nxt = G.LIVRE_PALIERS.find(([k]) => !rw[k]), due = G.LIVRE_PALIERS.some(([k]) => nn >= k && !rw[k]);
-  modal('Grand livre du vivant', '<p class="note-p">Chaque association bénéfique que tu observes dans ton jardin, ou que tu étudies au laboratoire, est inscrite ici une fois pour toutes. C’est le savoir que ta communauté a acquis par l’expérience.</p>'
-    + (due ? '<div class="acts" style="justify-content:center"><button type="button" class="btn sm primary" data-act="livre-claim">Récupérer la récompense du savoir</button></div>' : nxt ? '<p class="note-p" style="text-align:center"><small>Prochain palier : ' + nxt[0] + ' associations' + (isY() ? '' : ' (+' + nxt[1] + ' ginkgos)') + '</small></p>' : '')
-    + (ks.length ? '<ul class="log">' + ks.map(k => '<li><span class="d">' + dateStr(L[k], true) + '</span> ' + esc(k) + '</li>').join('') + '</ul>' : '<p class="note-p">Le livre est encore vierge. Plante un arbre entouré d’arbustes, de plantes basses, de racines et de grimpantes : les premières associations viendront s’y écrire.</p>') + TAN_BACK, true);
-}
-function openTaniereGuildes() {
-  const ng = G.guilds(S).n;
-  modal('Bibliothèque des guildes', '<p class="note-p">Une <b>guilde</b> est un arbre entouré de plantes qui s’entraident. Pour qu’elle compte, il lui faut au moins <b>quatre strates différentes</b> autour de l’arbre (arbuste, herbacée, racine, grimpante, couvre-sol) et <b>cinq espèces</b>.</p>'
-    + '<ul style="margin:6px 0 10px 18px;padding:0;line-height:1.5"><li>Une plante qui <b>fixe l’azote</b> nourrit ses voisines gourmandes.</li><li>Une plante <b>mellifère</b> attire les pollinisateurs : plus de fruits.</li><li>Une plante à <b>odeur forte</b> éloigne une partie des ravageurs.</li><li>Un <b>couvre-sol</b> garde l’humidité : tu arroses moins.</li><li>Une plante à <b>faucher</b> nourrit le sol en paillage.</li><li>Deux arbres côte à côte <b>se disputent</b> la lumière et l’eau : laisse-leur de la place.</li></ul>'
-    + '<p class="note-p">Tu as <b>' + ng + '</b> guilde' + (ng > 1 ? 's' : '') + ' dans ton jardin. Une guilde avec de l’azote et des pollinisateurs ou des plantes répulsives devient autonome.</p>' + TAN_BACK, true);
-}
-function openTaniereArchives() {
-  const T = G.TRIBE_INTRO, d = G.TRADS;
-  modal('Archives du Noyau', G.TRAD_KEYS.map(k => '<div style="margin:0 0 12px"><b>' + T[k].ico + ' ' + esc(T[k].h) + '</b><br><i>' + esc(T[k].lead) + '</i>' + T[k].p.map(x => '<p class="note-p">' + esc(x) + '</p>').join('') + '<p class="note-p"><small>Refuge : ' + esc(d[k].refuge.toLowerCase()) + ' · ' + esc(d[k].m.join(', ')) + '</small></p></div>').join('') + TAN_BACK, true);
-}
-function openTaniereTransmission() {
-  modal('Transmission', '<p class="note-p">Les anciens transmettent ce qu’ils savent : des missions pour avancer au fil des peuples, et un défi de connaissance chaque jour.</p><div class="acts" style="justify-content:center;flex-wrap:wrap"><button type="button" class="btn sm primary" data-act="gj-open">Missions des peuples</button><button type="button" class="btn sm" data-act="taniere-learn">Savoir du jour</button></div>' + (S.yali ? sendBlock() : '') + TAN_BACK);
-}
 /* Transmettre (parties peuples) : renvoyer ses graines en surplus aux autres communautés par l'oiseau messager */
-function sendBlock() {
-  const f = G.sendInfo(S), names = f.pick.map(it => P[it.pid].name.toLowerCase());
-  return '<h3 style="margin:12px 0 4px">Transmettre un colis de graines</h3><p class="note-p">Une graine gardée ne sert qu’une fois ; une graine transmise fait naître une autre forêt. Prépare un colis avec tes sachets en surplus (tu gardes toujours les 8 meilleurs pour ton jardin) : l’oiseau messager le porte à une autre communauté, qui te répondra par une plante rare dans ton prochain colis.</p>'
-    + (f.pick.length ? '<p class="note-p"><small>Dans le colis (' + f.pick.length + ' sachet' + (f.pick.length > 1 ? 's' : '') + ') : ' + names.join(', ') + '.</small></p>' : '')
-    + '<p class="note-p" style="text-align:center"><small>' + (f.sent ? f.sent + ' colis déjà envoyé' + (f.sent > 1 ? 's' : '') : 'Aucun colis envoyé pour l’instant') + '</small></p>'
-    + '<div class="acts" style="justify-content:center">' + (f.can ? '<button type="button" class="btn sm primary" data-act="send-parcel">Confier le colis à l’oiseau messager</button>' : '<p class="note-p"><small>' + f.why + '</small></p>') + '</div>';
-}
 function sendParcelUI() {
   const r = G.sendParcel(S); if (!r.ok) { toast(r.msg); return; } save();
   modal(r.first ? 'Ton premier colis s’envole' : 'Colis envoyé', '<p class="note-p">L’oiseau messager emporte <b>' + r.n + ' sachets</b> vers une autre communauté : ' + r.names.map(n => n.toLowerCase()).join(', ') + '.</p>' + (r.first ? '<p class="note-p"><i>« Ce que tu donnes aujourd’hui reviendra en forêt demain. »</i> La révolution du Noyau dépasse maintenant les limites de ton jardin.</p>' : '') + '<p class="note-p">' + (r.fv ? '+' + r.fv + ' ginkgos. ' : '') + 'La communauté répondra par une plante rare dans ton prochain colis.</p>');
   render();
 }
 /* La Table d’Abondance (La Taverne des Quatre Peuples) : lieu commun, neutre, où l’on cuisine et où l’on se retrouve */
-function openTable() {
-  const rd = G.jobsReady(S).length, nj = (S.jobs || []).length, cel = (S.cellar || []).reduce((a, x) => a + x.n, 0);
-  modal('La Table d’Abondance', '<p class="note-p" style="text-align:center"><b>La Taverne des Quatre Peuples</b><br><i>« Quatre peuples, une terre, une même table. »</i></p>'
-    + '<p class="note-p">Une grande salle commune, une terrasse couverte de vigne, des lanternes et des tables garnies des récoltes de la forêt comestible. Ici, on <b>cuisine</b> les fruits, légumes et champignons, et on <b>transforme</b> la récolte pour la garder : confitures, sirops, pickles, desserts, tisanes séchées.</p>'
-    + '<p class="note-p" style="text-align:center"><small>' + nj + ' préparation' + (nj > 1 ? 's' : '') + ' en cours' + (rd ? ' · <b>' + rd + ' prête' + (rd > 1 ? 's' : '') + '</b>' : '') + ' · ' + cel + ' au cellier</small></p>'
-    + '<div class="acts" style="justify-content:center;flex-wrap:wrap"><button type="button" class="btn sm primary" data-act="kitchen">Cuisiner un repas</button><button type="button" class="btn sm primary" data-act="atelier">Transformer la récolte</button><button type="button" class="btn sm" data-act="house-tab" data-t="cellier">Le cellier</button>' + (rd ? '<button type="button" class="btn sm" data-act="table-collect">Récupérer les préparations prêtes</button>' : '') + '</div>'
-    + '<div class="acts" style="justify-content:center;flex-wrap:wrap"><button type="button" class="btn sm" data-act="gj-open">Missions des peuples</button><button type="button" class="btn sm" data-act="taniere">La Tanière du Savoir</button></div>');
-}
 /* écran commun aux quatre habitations des peuples (même mise en page que la Tanière et la Table) */
-function openHab(r) {
-  const d = G.TRADS[r], T0 = G.TRIBE_INTRO[r]; if (!d) return;
-  const k = G.TRAD_KEYS.indexOf(r), m = (S.family || [])[k], on = ((S.trad || {})[r] || 0) > 0, met = ((S.met || {})[r] || 0) > 0, pn = pName();
-  const RES = { gardiens: ['mei', G.MEI], semeurs: ['zuri', G.ZURI], myceliens: ['indira', G.INDIRA], veilleurs: ['yuna', G.YUNA] }[r];
-  const st = on ? pn + ' connaît cette tradition.' : met ? pn + ' a rencontré ce peuple et va apprendre auprès d’eux.' : pn + ' ne connaît pas encore ce peuple : on le rencontrera en jouant.';
-  const btn = (act, label, pri, extra) => '<button type="button" class="btn sm' + (pri ? ' primary' : '') + '" data-act="' + act + '"' + (extra || '') + '>' + label + '</button>';
-  const rdy = G.semsReady ? G.semsReady(S) : 0, mt = S.mats || {};
-  const ACTS = {
-    gardiens: [btn('serre-open', 'Entrer dans la serre', 1)],
-    semeurs: [btn('gj-spade', 'Poser une guilde', 1), btn('fab-open', 'Atelier de fabrication')],
-    myceliens: [btn(isY() ? 'table-open' : 'house-open', isY() ? 'La Table d’Abondance' : 'Le cellier et les peuples', 1)].concat((mt.paillage > 0 ? [btn('mode-mat', 'Pailler', 0, ' data-k="paillage"')] : []), (mt.compost > 0 ? [btn('mode-mat', 'Composter', 0, ' data-k="compost"')] : [])),
-    veilleurs: [btn('fauna', 'Les visiteurs du jardin', 1), btn('photos', 'Mes photos')]
-  }[r] || [];
-  const who = RES ? '<div class="fy-card">' + (portraitImg(RES[0], 96) || '') + '<div class="fy-id"><b>' + esc(RES[1].n) + '</b><span>' + esc(RES[1].t) + '</span><strong>' + esc(d.n) + '</strong></div></div>' + habQ(RES[1].n) + '<p class="fy-role">' + esc(RES[1].d) + '</p>' : '';
-  const sub = r === 'gardiens' ? (rdy ? rdy + ' semis prêt' + (rdy > 1 ? 's' : '') + ' à la nursery.' : 'Graines et noyaux germent ici, avant de partir au jardin.') : '';
-  const fN = S.feuilles || 0, give = r === 'myceliens' && fN > 0 ? '<div class="acts" style="justify-content:center;margin:4px 0 10px">' + btn('leaf-give', '🍂 Donner ' + (fN > 1 ? 'tes ' + fN + ' brassées' : 'ta brassée') + ' de feuilles', 1) + '</div>' : '';
-  modal(d.refuge, '<p class="note-p" style="text-align:center"><b>' + esc(d.g) + '</b>' + (T0 ? '<br><i>' + esc(T0.lead) + '</i>' : '') + '</p>' + give + who
-    + '<p class="note-p">' + esc(d.d) + (sub ? ' ' + esc(sub) : '') + '</p>'
-    + habList(r, RES && RES[1].n) + (isY() ? habWith(r) : '')
-    + '<p class="note-p" style="text-align:center"><small>' + esc(st) + '</small></p>'
-    + '<div class="acts" style="justify-content:center;flex-wrap:wrap">' + ACTS.join('') + '</div>'
-    + '<div class="acts" style="justify-content:center;flex-wrap:wrap">' + btn('tribe-info', 'À propos de ce peuple', 0, ' data-p="' + r + '"') + btn('famille', 'Les quatre peuples') + btn('gj-open', actLabel()) + '</div>');
-}
 /* les membres d'un peuple qui travaillent avec le joueur (Conseil), même bloc dans les quatre habitations et la nursery */
-const LEAD_OF0 = { gardiens: 'Mei', semeurs: 'Zuri', myceliens: 'Indira', veilleurs: 'Yuna' };
-const leadOf = r => G.leadName(S, LEAD_OF0[r]);
-function habWith(r) {
-  const d = G.TRADS[r], mine = (S.conseil || []).filter(c => c.k === r), J = G.CJOBS || {};
-  let h = '<h3 style="margin:12px 0 6px">' + esc(d.g) + ' à tes côtés</h3>';
-  if (mine.length) h += '<ul class="gl">' + mine.map(c => '<li><b>' + esc(c.n) + '</b> · ' + (c.job && J[c.job] ? 'chantier : ' + esc(J[c.job].t.toLowerCase()) + ' (' + esc(J[c.job].d) + ')' : 'sans chantier pour l’instant') + '</li>').join('') + '</ul><div class="acts" style="justify-content:center"><button type="button" class="btn sm" data-act="conseil-open">Donner un chantier</button></div>';
-  else h += '<p class="note-p">Personne de ce peuple ne travaille encore avec toi. Quand Guildéon te proposera la leçon ' + (/^[AEIOU]/.test(leadOf(r)) ? 'd’' : 'de ') + esc(leadOf(r)) + ', réponds-y : ce peuple te confiera alors des membres pour t’aider au jardin.</p>';
-  return h;
-}
-const yFirst = () => (S && S.gardener && S.gardener.first) || '';
-const actLabel = () => !isY() ? 'Actions du jardinier' : yFirst() ? 'Actions de ' + yFirst() : 'Mes actions';
 /* les habitants d'un peuple, avec leur rôle et leur réplique */
-function habList(k, skip) { const H = G.HABITANTS, m = G.TRADS[k].m, he = G.HEROES[k]; return '<div class="habl">' + m.concat(m.includes(he) ? [] : [he]).filter(n => n !== skip && !(isY() && S.chosen && n === G.heroOf(S))).map(n => { const h = H[n] || {}; return '<div class="habi"><b>' + esc(n) + '</b>' + (h.r ? '<span>' + esc(h.r) + '</span>' : '') + (h.q ? '<i>« ' + esc(h.q) + ' »</i>' : '') + '</div>'; }).join('') + '</div>'; }
-const habQ = n => { const h = G.HABITANTS[n]; return h ? '<p class="tr-tip">« ' + esc(h.q) + ' »</p>' : ''; };
-function openRefuge(r) {
-  if (r === 'savoir') { openTaniere(); return; }
-  if (r === 'table') { openTable(); return; }
-  openHab(r);
-}
-function openTribe(k) {
-  const T0 = G.TRIBE_INTRO[k], d = G.TRADS[k]; if (!T0) return; S.tribeSeen = S.tribeSeen || {}; S.tribeSeen[k] = true;
-  modal(T0.h, '<div class="tr-card"><div class="tr-ico">' + T0.ico + '</div><p class="tr-lead">' + esc(T0.lead) + '</p></div>' + T0.p.map(x => '<p class="note-p">' + esc(x) + '</p>').join('')
-    + habList(k) + '<p class="note-p"><b>Refuge :</b> ' + esc(d.refuge) + '</p><p class="tr-tip">💡 ' + esc(T0.tip) + '</p><button type="button" class="btn pri" data-act="close">Compris</button>');
-}
-function tribeCheck(qs) {
-  if (!S.yali || S.arcV) return; S.tribeSeen = S.tribeSeen || {};
-  if ($('layer').innerHTML || ui.gOpen || (S.tuto && !S.tuto.done) || ui.tribeT > Date.now()) return;
-  const q = qs.find(x => !x.done && !x.daily && G.questPeuple(x.id) && !S.tribeSeen[G.questPeuple(x.id)]); if (!q) return;
-  ui.tribeT = Date.now() + 4000; openTribe(G.questPeuple(q.id));
-}
-function openIndira() {
-  const I = G.INDIRA, d = G.TRADS.myceliens, on = ((S.trad || {}).myceliens || 0) > 0;
-  const img = portraitImg('indira', 118);
-  modal('Indira', habQ('Indira') + '<div class="fy-card">' + (img || '') + '<div class="fy-id"><b>' + esc(I.n) + '</b><span>' + esc(I.t) + '</span><strong>' + esc(d.n) + '</strong><small class="sk-xp">Refuge : ' + esc(d.refuge.toLowerCase()) + '</small></div></div>'
-    + '<p class="fy-role">' + esc(I.d) + '</p><p class="note-p"><b>Son conseil :</b> ' + esc(I.tip) + '</p>'
-    + '<p class="note-p">' + (on ? esc(pName()) + ' connaît déjà la tradition des Mycéliens.' : 'Tu la connaîtras mieux en nourrissant le sol : paillage, compost, champignons.') + '</p>');
-}
-function openZuri() {
-  const alt = G.leadAlt(S, 'Zuri'), I = alt || G.ZURI, nN = I.n, d = G.TRADS.semeurs, on = ((S.trad || {}).semeurs || 0) > 0;
-  const img = portraitImg('zuri', 118);
-  modal(nN, habQ(nN) + '<div class="fy-card">' + (img || '') + '<div class="fy-id"><b>' + esc(I.n) + '</b><span>' + esc(I.t) + '</span><strong>' + esc(d.n) + '</strong><small class="sk-xp">Refuge : ' + esc(d.refuge.toLowerCase()) + '</small></div></div>'
-    + '<p class="fy-role">' + esc(I.d) + '</p><p class="note-p"><b>Son conseil :</b> ' + esc(I.tip) + '</p>'
-    + '<p class="note-p">' + (on ? esc(pName()) + ' connaît déjà la tradition des Semeurs.' : (alt ? 'Tu le connaîtras mieux en plantant et en semant avec lui.' : 'Tu la connaîtras mieux en plantant et en semant avec elle.')) + '</p>');
-}
-function openMei() {
-  const I = G.MEI, d = G.TRADS.gardiens, on = ((S.trad || {}).gardiens || 0) > 0;
-  const img = portraitImg('mei', 118);
-  modal('Mei', habQ('Mei') + '<div class="fy-card">' + (img || '') + '<div class="fy-id"><b>' + esc(I.n) + '</b><span>' + esc(I.t) + '</span><strong>' + esc(d.n) + '</strong><small class="sk-xp">Refuge : ' + esc(d.refuge.toLowerCase()) + '</small></div></div>'
-    + '<p class="fy-role">' + esc(I.d) + '</p><p class="note-p"><b>Son conseil :</b> ' + esc(I.tip) + '</p>'
-    + '<p class="note-p">' + (on ? esc(pName()) + ' connaît déjà la tradition des Gardiens.' : 'Tu la connaîtras mieux en semant et en gardant les graines avec elle.') + '</p>');
-}
 /* fiche d'un habitant (hors guides) : portrait, rôle, peuple et réplique */
-function openHabitant(n) {
-  const h = G.HABITANTS[n]; if (!h) return; const d = G.TRADS[h.k], img = portraitImg(n.toLowerCase(), 118);
-  modal(n, habQ(n) + '<div class="fy-card">' + (img || '<div class="tr-ico">' + ((G.TRIBE_INTRO[h.k] || {}).ico || '') + '</div>') + '<div class="fy-id"><b>' + esc(n) + '</b><span>' + esc(h.r) + '</span><strong>' + esc(d.n) + '</strong><small class="sk-xp">Refuge : ' + esc(d.refuge.toLowerCase()) + '</small></div></div>');
-}
-function openYuna() {
-  const alt = G.leadAlt(S, 'Yuna'), I = alt || G.YUNA, nN = I.n, d = G.TRADS.veilleurs, on = ((S.trad || {}).veilleurs || 0) > 0;
-  const img = portraitImg('yuna', 118);
-  modal(nN, habQ(nN) + '<div class="fy-card">' + (img || '') + '<div class="fy-id"><b>' + esc(I.n) + '</b><span>' + esc(I.t) + '</span><strong>' + esc(d.n) + '</strong><small class="sk-xp">Refuge : ' + esc(d.refuge.toLowerCase()) + '</small></div></div>'
-    + '<p class="fy-role">' + esc(I.d) + '</p><p class="note-p"><b>Son conseil :</b> ' + esc(I.tip) + '</p>'
-    + '<p class="note-p">' + (on ? esc(pName()) + ' connaît déjà la tradition des Veilleurs.' : (alt ? 'Tu le connaîtras mieux en observant le vivant avec lui.' : 'Tu la connaîtras mieux en observant le vivant avec elle.')) + '</p>');
-}
-function openFamily() { if (isY()) { modal('Les peuples', harmonyHtml() + familyHtml() + (S.arcV ? '<h3 class="gh">Le Conseil</h3>' + conseilHtml() : '') + tradHtml()); return; } modal('La famille', harmonyHtml() + familyHtml() + '<p class="note-p" style="margin-top:10px">Camille et Léa vivent dans la maison. Ils sortent dans la cour de 10 h à 11 h et de 16 h à 17 h (heure de ton appareil), soit 2 h par jour.</p>'); }
 function EXTRA() { const m = S.mats, mode = ui.mode && ui.mode.type === 'mat' ? ui.mode.k : null; const mat = k => (m[k] > 0) ? '<button type="button" class="pill mat ' + (mode === k ? 'on' : '') + '" data-act="mode-mat" data-k="' + k + '">' + MATS[k].n + ' ' + (m[k] || 0) + '</button>' : ''; const h = ''  + mat('treille') + mat('pergola') + mat('serre') + mat('mare') + mat('ruche') + mat('hamac') + mat('prairie') + mat('hotel') + mat('banc') + mat('mangeoire') + mat('boismort') + mat('pierres') + mat('grandeserre') + mat('ortie') + mat('prele') + mat('nichoir') + mat('oya') + mat('cuve') + mat('mycor') + mat('plan') + mat('savoir') + mat('atelier') + mat('poulailler') + mat('sechoir') + mat('bocaux') + (S.atelier ? '<button type="button" class="pill mat" data-act="atelier">Atelier</button>' : '') + mat('trogne') + mat('canard') ; return { h, n: (h.match(/class="pill mat/g) || []).length }; }
 
 /* ---------- découverte progressive (nouvelles parties seulement) : les boutons apparaissent au fil de la progression ---------- */
@@ -1350,21 +1162,6 @@ function renderFoot() {
 }
 
 /* ---------- fenêtres ---------- */
-function openAmenager() {
-  syncDims();
-  const c = G.canExpand(S), mp = S.maxPlantings, bar = (v, t) => '<div class="bar"><i style="width:' + Math.min(100, Math.round(v / t * 100)) + '%"></i></div>';
-  let h = '<h3 style="margin:2px 0 6px">Terrain</h3><p class="note-p">Ton terrain fait <b>' + COLS + ' × ' + ROWS + '</b> parcelles.</p>';
-  if (c.done) h += '<p class="note-p">Tu as atteint la taille maximale. La boutique propose tout le mobilier débloqué.</p>';
-  else h += '<div class="amen-card"><b>Prochain agrandissement : ' + c.to[0] + ' × ' + c.to[1] + '</b><div class="amen-req"><span>Plantations réussies : ' + c.plant[0] + ' / ' + c.plant[1] + '</span>' + bar(c.plant[0], c.plant[1]) + '</div><div class="amen-req"><span>Espèces différentes dans le jardin : ' + c.species[0] + ' / ' + c.species[1] + '</span>' + bar(c.species[0], c.species[1]) + '</div><div class="acts"><button type="button" class="btn primary" data-act="expand"' + (c.ok ? '' : ' disabled') + '>Agrandir le terrain</button></div></div>';
-  h += '<h3 style="margin:14px 0 6px">Embellir la forêt comestible</h3><p class="note-p">Le mobilier s’achète uniquement à la boutique avec des ginkgos (une fois débloqué par tes plantations). Touche « Poser » puis une parcelle libre.</p><div class="amen-grid">';
-  G.FURN.concat(['canard']).forEach(k => {
-    const q = (S.mats[k] || 0), un = mp >= G.FURN_UNLOCK[k], ms = G.MILESTONES.find(x => x[1][k]);
-    const st = !un ? 'Débloqué après ' + G.FURN_UNLOCK[k] + ' plantations (tu en as ' + mp + ')' : q > 0 ? 'En réserve : ' + q : (G.SHOP[k] ? 'À la boutique : ' + G.SHOP[k] + ' ginkgos' : 'Dans les prochains boosters') + '';
-    h += '<div class="amen-item' + (un ? '' : ' lock') + '"><svg viewBox="0 0 80 80" aria-hidden="true">' + MATS[k].svg + '</svg><div><b>' + FURN_INFO[k].n + '</b><p>' + FURN_INFO[k].d + '</p><small>' + st + '</small>' + (q > 0 ? '<div class="acts"><button type="button" class="btn sm primary" data-act="use-furn" data-k="' + k + '">Poser</button></div>' : '') + '</div></div>';
-  });
-  h += '</div><h3 style="margin:14px 0 6px">Atelier, soins et eau</h3><p class="note-p">À la boutique : <b>atelier</b> et <b>séchoir</b> (à côté de la maison, pour garder la récolte), <b>bocaux</b>, <b>purin d’ortie</b> et <b>prêle</b> (soins), <b>nichoir à mésanges</b> (dans un arbre), <b>cuve</b> et <b>oya</b> (eau), <b>inoculum de mycorhizes</b>, <b>plan de guilde</b> et <b>carte Savoir</b>. Purin, prêle, nichoir, oya et cuve se fabriquent aussi avec la compétence Fabrication. Ils apparaissent dans ta barre du haut dès que tu en as. Touche la carte, puis la plante concernée.</p><h3 style="margin:14px 0 6px">Autour du jardin</h3><p class="note-p"><b>Tonte :</b> l’herbe autour du jardin repousse tous les 14 jours. Chaque zone tondue te donne +2 paillage.</p><p class="note-p"><b>Trognes :</b> c’est une compétence (bouton Compétences). Les arbres au bord de la forêt, une fois taillés en têtard, repartent tous les 3 mois : paillage et pousse accélérée à chaque coupe.</p>';
-  modal('Aménager le jardin', h, true);
-}
 function modal(title, body, wide) {
   title = yt(title); body = yt(body);
   setTimeout(wantPhotos, 0);
@@ -1387,9 +1184,6 @@ function mowSheet() {
   const solar = S.solar ? '<p class="note-p">☀ Panneau solaire installé · batterie <b>' + Math.round(S.batt || 0) + ' %</b>. Elle se recharge au soleil (plus lentement l’hiver et sous la pluie). Toutes les machines sont électriques.</p>' : '<button type="button" class="spadeopt" data-act="solar-buy"' + ((S.feves || 0) >= G.SOLAR_COST ? '' : ' style="opacity:.55"') + '><b>Panneau solaire + batterie</b><span>Indispensable pour le rotofil et la tondeuse : tout est électrique, pas d’essence. <i>À acheter : ' + G.SOLAR_COST + ' ginkgos.</i></span></button>';
   return '<h3 style="margin:12px 0 6px">Tondre</h3><p class="note-p">Choisis ton outil, puis glisse le doigt sur l’herbe pour tracer des chemins, ou touche une zone de prairie où l’herbe a poussé : le jardinier se met au travail.</p>' + solar + '<div class="spadelist">' + Object.keys(G.MOWT).map(k => { const o = G.MOWT[k], have = T[k]; return '<button type="button" class="spadeopt' + (cur === k && have ? ' on' : '') + '" data-act="mow-pick" data-k="' + k + '"' + (have || (S.feves || 0) >= o.cost ? '' : ' style="opacity:.55"') + '><b>' + o.nm + (cur === k && have ? ' (en main)' : '') + '</b><span>' + o.d + (have ? '' : ' <i>À acheter : ' + o.cost + ' ginkgos.</i>') + '</span></button>'; }).join('') + '</div>';
 }
-function openSpade() {
-  modal('Aménager : que veux-tu faire ?', '<h3 style="margin:4px 0 6px">Poser</h3><div class="spadelist">' + SPADE.map((o, k) => '<button type="button" class="spadeopt" data-act="spade-pick" data-k="' + k + '"><b>' + o.nm + '</b><span>' + o.d + '</span></button>').join('') + '</div>' );
-}
 function spadeTap(x, z, a, bounds) {
   if (!ui.spade) { openSpade(); return; }
   const r = G.addSpot(S, ui.spade.t, ui.spade.n, x, z, a, bounds); if (!r.ok) { toast(r.msg); return; }
@@ -1409,37 +1203,6 @@ function spotPickSlot(sp, p) {
 function amenTags(c) {
   const t = []; if (c.nichoir) t.push('Nichoir à mésanges'); if ((c.oyaUntil || -1) >= S.day) t.push('Oya (' + (c.oyaUntil - S.day + 1) + ' j)'); if (c.mulch) t.push('Paillée'); if ((c.compostUntil || -1) >= S.day) t.push('Compost');if (c.supp) t.push((FURN_INFO[c.supp] || {}).n || 'Support');
   return t;
-}
-function openSpot(id) {
-  if (VIS) return;
-  const sp = (S.spots || []).find(o => o.id === id); if (!sp) return;
-  const sl = G.slotsOf(sp), m = G.dateOf(S.day).m, nm = spadeName(sp), LB = { 'Arbre': 'Arbre', 'Arbuste': 'Arbuste', 'Grimpante': 'Liane', 'Herbacée': 'Herbacée', 'Racine': 'Racine', 'Couvre-sol': 'Couvre-sol' };
-  const prLb = pr => !pr ? (sp.b ? 'Annuelle' : 'Plante') : pr.length >= 3 ? 'Petite plante' : pr.map(x => LB[x]).join(' ou ');
-  const filled = sp.cells.filter(i => S.grid[i] && !S.grid[i].treille && P[S.grid[i].pid]), nFree = sp.cells.filter(i => !S.grid[i] && !(S.pq || []).some(q => q.i === i)).length;
-  const have = new Set(filled.map(i => P[S.grid[i].pid].strate)), mine = [];
-  const hasAny = sp.cells.some(i => S.grid[i]) || (S.pq || []).some(q => sp.cells.includes(q.i));
-  const actsH = '<div class="acts" style="margin:8px 0">' + (sp.t === 'hedge' ? '<button type="button" class="btn sm" data-act="hedge-orient" data-sp="' + sp.id + '">' + (sp.b ? 'Tourner la butte' : 'Tourner la haie') + '</button> ' : '') + (ui.spotDel === sp.id ? '<span class="note-p">Tu perds ' + (hasAny ? 'toutes les plantes de ' : '') + 'cet emplacement. Sûr ?</span> <button type="button" class="btn sm danger" data-act="spot-del" data-sp="' + sp.id + '">Oui, supprimer</button> <button type="button" class="btn sm" data-act="spot-del-ask" data-sp="0">Non</button>' : '<button type="button" class="btn sm" data-act="spot-del-ask" data-sp="' + sp.id + '">Supprimer ' + (sp.t === 'hedge' ? 'la haie' : sp.t === 'single' ? 'la plante' : 'la guilde') + (hasAny ? ' et ses plantes' : '') + '</button>') + '</div>';
-  // plantothèque de la guilde : les cartes de ses plantes, avec leur état
-  let h = '<p class="note-p">' + filled.length + '/' + sp.cells.length + ' plantes' + (sp.t === 'guild' ? ' · ' + have.size + ' strate' + (have.size > 1 ? 's' : '') + ' présente' + (have.size > 1 ? 's' : '') : '') + '.' + (nFree ? '' : ' Tout est planté.') + '</p>' + actsH + '@@ADD@@<h3 class="gh">Plantées dans cet emplacement</h3><div class="gcards">';
-  sp.cells.forEach((i, k) => {
-    const c = S.grid[i], q = (S.pq || []).find(o => o.i === i);
-    if (c && c.treille) { h += '<div class="gslot"><b>' + ((FURN_INFO[c.furn || 'treille'] || {}).n || 'Meuble') + '</b><span>Aménagement</span></div>'; return; }
-    if (c && P[c.pid]) { const ph = G.phase(c); h += '<div class="gone">' + cardHtml(P[c.pid], {}) + '<p class="gst">' + (c.ready ? 'Prête à récolter' : ph.stage === 'graine' ? 'Graine en terre' : 'Croissance ' + Math.round(ph.prog * 100) + ' %') + ' · eau ' + Math.round(c.water) + ' %</p>' + (amenTags(c).length ? '<p class="gst gam">' + amenTags(c).map(x => '<span class="amtag">' + x + '</span>').join('') + '</p>' : '') + '</div>'; return; }
-    if (q) { h += '<div class="gslot on"><b>' + P[q.pid].name + '</b><span>Plantation en cours…</span></div>'; return; }
-    h += '<div class="gslot"><b>Libre</b><span>' + prLb(sl[k][2]) + '</span></div>';
-  });
-  h += '</div>';
-  const fx = G.spotFx(S, sp.cells[0]); h += '<p class="note-p">' + (sp.t === 'single' ? 'Plante isolée : elle occupe environ 11 m² pour une seule plante, croît ' + Math.abs(Math.round((fx.g - 1) * 100)) + ' % moins vite, demande plus d’arrosage et craint davantage le gel, la chaleur et les tempêtes. Une guilde fait mieux sur moins de place.' : (sp.t === 'hedge' ? 'Haie' : 'Guilde') + ' : pousse ×' + fx.g.toFixed(1).replace('.', ',') + ' (' + (fx.g >= 1 ? '+' : '') + Math.round((fx.g - 1) * 100) + ' %), résistance aux aléas ' + (fx.r >= 0 ? '+' : '') + Math.round(fx.r * 100) + ' %' + (sp.t === 'guild' ? ' (plus la guilde est complète et variée, plus c’est fort).' + (fx.hb ? ' Bordée par une haie : protégée du vent et du gel.' : ' Une haie plantée le long de son bord la protégerait du vent et la relierait au corridor.') : sp.t === 'hedge' && !sp.b ? '. Elle relie les guildes qu’elle touche au corridor vers Mabu dès que 4 de ses 6 arbustes sont plantés.' + (sp.hs === 0 ? ' Plantée hors saison : reprise plus lente les premiers mois.' : '') : '.')) + '</p>';
-  const need = new Set(), miss = []; sp.cells.forEach((i, k) => { if (!S.grid[i] && !(S.pq || []).some(q => q.i === i) && sl[k][2]) { sl[k][2].forEach(s => need.add(s)); miss.push(prLb(sl[k][2]).toLowerCase()); } });
-  const mc = {}; miss.forEach(x => { mc[x] = (mc[x] || 0) + 1; });
-  if (sp.t === 'guild' && miss.length) h += '<p class="note-p">Il manque : <b>' + Object.keys(mc).map(x => (mc[x] > 1 ? mc[x] + ' ' : '') + x + (mc[x] > 1 ? 's' : '')).join(', ') + '</b>.</p>';
-  const ids = Object.keys(S.cards || {}).map(Number).filter(x => P[x] && S.cards[x] > 0);
-  const ck = {}; ids.forEach(id => { const ci = spotPickSlot(sp, P[id]); ck[id] = ci === undefined ? { ok: false, msg: 'Pas d’emplacement libre pour cette strate (' + P[id].strate.toLowerCase() + ').' } : G.plantCheck(S, ci, id); });
-  ids.sort((a, b) => (ck[b].ok - ck[a].ok) || (need.has(P[b].strate) - need.has(P[a].strate)) || P[a].name.localeCompare(P[b].name));
-  { const am = []; filled.forEach(i => { amenTags(S.grid[i]).forEach(x => am.push(x + ' · ' + P[S.grid[i].pid].name)); }); sp.cells.forEach(i => { const c = S.grid[i]; if (c && c.treille) am.push((FURN_INFO[c.furn || 'treille'] || {}).n || 'Aménagement'); });
-    h += '<p class="note-p">Soin du jour : une plante arrosée aujourd’hui pousse 25 % plus vite cette nuit.</p>' + '<h3 class="gh">Aménagements</h3>' + (am.length ? '<ul class="amlist">' + am.map(x => '<li>' + x + '</li>').join('') + '</ul>' : '<p class="note-p">Aucun pour l’instant. Pose un nichoir sur un arbre, une oya près d’une plante, du paillage… depuis ton matériel.</p>'); }
-  let addH = ''; if (nFree) addH += '<h3 class="gh">Plantes à planter ici</h3>' + (ids.length ? '<div class="gcards">' + ids.map(id => '<div class="cpick' + (ck[id].ok ? '' : ' off') + (need.has(P[id].strate) ? ' want' : '') + '" title="' + (ck[id].ok ? '' : ck[id].msg.replace(/"/g, '')) + '" role="button" tabindex="0" data-act="spot-plant" data-pid="' + id + '" data-sp="' + sp.id + '">' + cardHtml(P[id], { count: S.cards[id] }) + '</div>').join('') + '</div><p class="note-p">Touche une carte de ta réserve : elle est plantée à l’emplacement de sa strate. Cerclées de vert : elles comblent une strate manquante. Grisées : pas plantables maintenant (touche-les pour savoir pourquoi).</p>' : '<p class="note-p">Tu n’as aucune carte en réserve : ouvre un booster pour en gagner.</p>');
-  h = h.replace('@@ADD@@', addH); modal(nm + ' · ' + filled.length + '/' + sp.cells.length, h, true);
 }
 function pubBlock() {
   const p = S.pub || {}, on = !!(CLOUD.sess);
@@ -1478,20 +1241,6 @@ function enterVisit(row) {
 }
 function endVisit() {
   if (!VIS) return; S = VIS.mine; ui = VIS.ui; VIS = null; document.body.classList.remove('visiting'); const bar = $('visitbar'); if (bar) bar.remove(); $('layer').innerHTML = ''; render();
-}
-function openScores() {
-  const sc = G.scores(S), bar = (n, v, d) => '<div class="scrow"><div class="row"><b>' + n + '</b><strong>' + v + ' / 100</strong></div><div class="bar"><i style="width:' + v + '%"></i></div><p class="note-p">' + d + '</p></div>';
-  modal('Mon jardin ★ ' + sc.total + ' / 100',
-    bar('Biodiversité', sc.bio, 'Variété des espèces, strates, habitats et animaux découverts (' + Object.keys(S.fauna || {}).length + ' / ' + G.FAUNA.length + ').') +
-    bar('Récolte', sc.rec, 'Ce que ton jardin a produit sur les 30 derniers jours (' + (sc.kcal30 >= 1000 ? Math.round(sc.kcal30 / 1000) + ' 000' : sc.kcal30) + ' kcal). Le score suit ton activité récente, pas ton ancienneté.') +
-    bar('Esthétique', sc.esth, 'Bonheur de la famille (' + sc.parts.joy + ' %), aménagements, fleurs différentes (' + sc.parts.fleurs + '), couleurs, strates et nombre de parcelles.') +
-    pubBlock(), true);
-}
-function openFauna() {
-  const seen = S.fauna || {}, n = Object.keys(seen).length;
-  let h = '<p class="note-p"><b>' + n + ' / ' + G.FAUNA.length + '</b> visiteurs découverts. Les pollinisateurs augmentent les récoltes, les prédateurs réduisent limaces et maladies. Chaque habitat (mare, hôtel à insectes, bois mort, tas de pierres, prairie fleurie, nichoir) attire de nouveaux animaux.</p><div class="faunalist">';
-  G.FAUNA.forEach(a => { h += seen[a.id] ? '<div class="fa on"><b>' + a.n + '</b><span>' + a.d + '</span><em>Vu le ' + dateStr(seen[a.id]) + '</em></div>' : '<div class="fa off"><b>? ? ?</b><span>Indice : ' + a.h + '</span></div>'; });
-  modal('Faune du jardin', h + '</div>', true);
 }
 function closeModal() { $('layer').innerHTML = ''; render(); }
 function openBooster() {
@@ -1832,36 +1581,15 @@ function openAlbum() {
   const inf = G.albumInfo(S), A = S.album || {};
   const cards = G.FAUNA.map(f => { const a = A[f.id], seen = !!(S.fauna && S.fauna[f.id]); return '<div class="alb-c' + (a && a.n ? ' got' : seen ? ' seen' : ' lock') + '"><div class="alb-e">' + (seen || (a && a.n) ? anArt(f.id) : (sprKey(f.id) ? anArt(f.id) : '<span class="an-em">❓</span>')) + (a && a.rare ? '<i class="pol-rare">Rare</i>' : '') + '</div><b>' + (seen || (a && a.n) ? f.n : '???') + '</b><span>' + (a && a.n ? stars((a.best || 40) / 100) + ' · ' + a.n + ' photo' + (a.n > 1 ? 's' : '') : seen ? 'Vu, à photographier' : f.h) + '</span></div>'; }).join('');
   const ms = inf.ms.map(m => '<span class="alb-m' + (m.done ? ' done' : m.ok ? ' ok' : '') + '">' + m.k + ' espèces' + (isY() ? '' : ' · ' + m.g + ' ginkgos') + '</span>').join('');
-  modal('Album de la faune', '<div class="acts" style="justify-content:flex-start;margin:0 0 8px"><button type="button" class="btn sm" data-act="photos">Mes photos (' + photosLoad().length + ')</button><button type="button" class="btn sm" data-act="cam">Appareil photo</button></div><p class="note-p"><b>' + inf.n + ' / ' + inf.total + '</b> espèces photographiées. Photographie les visiteurs du jour, pose un piège photo ou guette à la tombée de la nuit.</p><div class="alb-ms">' + ms + '</div>' + (inf.ms.some(m => m.ok && !m.done) ? '<div class="acts" style="justify-content:flex-start;margin:6px 0"><button type="button" class="btn sm" data-act="album-claim">Récupérer les récompenses</button></div>' : '') + '<div class="alb-g">' + cards + '</div>', true);
-}
-const GRPN = { p: ['Protéines', 'légumineuses, œufs, graines'], l: ['Lipides', 'fruits à coque, huiles'], g: ['Glucides', 'fruits, légumes, racines, miel'], f: ['Autres', 'fleurs comestibles'] };
-function kitGroups(t, ids, hasE, hasF, hasH) {
-  const L = { p: [], l: [], g: [], f: [] };
-  if (hasE) L.p.push('<label class="ing"><input type="checkbox" data-pid="eggs"><span><b>Œufs</b> <span class="k">· des poules du poulailler</span></span><span class="k">' + Math.floor(S.eggs) + '</span></label>');
-  if (hasF) L.f.push('<label class="ing"><input type="checkbox" data-pid="fleurs"><span><b>Fleurs comestibles</b> <span class="k">· salade ou tisane</span></span><span class="k">' + Math.round(S.fleurs * 1000) + ' g</span></label>');
-  if (hasH) L.g.push('<label class="ing"><input type="checkbox" data-pid="honey"><span><b>Miel</b> <span class="k">· ne se perd pas</span></span><span class="k">' + fmt(S.honey, 2) + ' kg</span></label>');
-  Object.keys(G.CHEESE).forEach(k => { const kg = (S.cheese || {})[k] || 0; if (kg > .02) L.p.push('<label class="ing"><input type="checkbox" data-pid="ch_' + k + '"><span><b>' + G.CHEESE[k].n.replace('fromage', 'Fromage') + '</b> <span class="k">· de l’atelier</span></span><span class="k">' + fmt(kg, 2) + ' kg</span></label>'); });
-  ids.forEach(id => { const p = P[id], it = S.stock.filter(x => x.pid === id), kp = it.filter(x => x.keep).reduce((a, b) => a + b.kg, 0), age = S.day - Math.min(...it.map(x => x.day)); L[G.macroGroup(p)].push('<label class="ing"><input type="checkbox" data-pid="' + id + '"><span><b>' + p.name + '</b> <span class="k">· ' + p.strate.toLowerCase() + (p.cons ? ' · se garde ' + p.cons + ' j (récolté il y a ' + age + ' j)' : '') + (kp > .01 ? ' · dont ' + fmt(kp, 2) + ' kg en conserve' : '') + '</span></span><span class="k">' + fmt(t[id], 2) + ' kg</span></label>'); });
-  return ['p', 'l', 'g', 'f'].filter(k => L[k].length).map(k => '<div class="kgrp mac-' + k + '"><h4>' + (MAC_ICO[k] || '') + GRPN[k][0] + ' <small>' + GRPN[k][1] + '</small></h4>' + L[k].join('') + '</div>').join('');
-}
-function openKitchen(res) {
-  const t = G.stockTotals(S), ids = Object.keys(t).map(Number).filter(id => t[id] > .03), hasH = (S.honey || 0) > .02, hasE = (S.eggs || 0) >= 1, hasF = (S.fleurs || 0) > .01, hasC = Object.values(S.cheese || {}).some(v => v > .02);
-  let h = '';
-  if (res) h += '<div class="fam fam-res">' + S.family.map((m, k) => face(k, m.joy, 40)).join('') + '</div><div class="note-p">' + (isY() ? 'Les peuples' : S.family.map(m => m.n).join(', ')) + ' : ' + (res.kcal / res.need >= .6 ? (isY() ? 'elles se régalent.' : 'ils se régalent.') : (isY() ? 'c’est un peu léger pour tous les peuples.' : 'c’est un peu léger pour toute la famille.')) + '</div><div class="sum"><div class="nm">' + res.name + '</div><div>' + res.kcal + ' kcal · ' + fmt(res.prot) + ' g de protéines · ' + res.grams + ' g de récolte</div><div class="bar"><i style="width:' + res.balance + '%"></i></div><div class="note-p">Équilibre du repas : ' + res.balance + ' %. ' + (res.balance < 60 ? 'Mélange des strates (racine, feuille, fruit) pour l’améliorer.' : 'Un repas varié, bien joué.') + '</div></div>';
-  { const L = G.basketSummary(S); if (L.length) h += '<h3 class="gh">Champignons cueillis</h3><div class="kit">' + L.map(r => { const M = G.MUSH[r.sp]; return '<div class="ing"><span><b>' + (r.known ? esc(M.n) : 'Champignon inconnu') + '</b> <span class="k">× ' + r.n + '</span>' + (r.known ? ' ' + mushVerdict(M) : '<br><span class="k">' + esc(M.t[0]) + '</span>') + '</span></div>'; }).join('') + '</div><div class="acts" style="justify-content:flex-start"><button type="button" class="btn primary" data-act="basket-check">Faire contrôler à la pharmacie (gratuit)</button><button type="button" class="btn" data-act="basket-cook">Cuisiner sans contrôle</button></div>'; }
-  if (!ids.length && !hasH && !hasE && !hasF && !hasC) h += '<p class="empty-f">Le garde-manger est vide. Récolte d’abord quelques cultures.</p>';
-  else h += '<p class="note-p">Choisis les ingrédients du repas de la famille (jusqu’à 180 g par personne et par ingrédient). Les fruits et légumes frais se gardent peu de temps.</p><div class="acts" style="justify-content:flex-start;margin:0 0 6px"><button type="button" class="btn sm" data-act="kall">Tout sélectionner</button><button type="button" class="btn sm" data-act="knone">Tout désélectionner</button></div><div class="kit" id="kit">' + kitGroups(t, ids, hasE, hasF, hasH) + '</div><div class="sum" id="kprev"><div class="nm">Aucun ingrédient choisi</div></div><div class="acts" style="justify-content:flex-end"><button type="button" class="btn" data-act="cookall">' + ico('pot') + 'Tout cuisiner d’un coup</button><button type="button" class="btn primary" id="cookBtn" data-act="cook" disabled>' + ico('pot') + 'Cuisiner la sélection</button></div>';
-  modal('Garde-manger et cuisine', h);
-  const kit = $('kit'); if (kit) kit.addEventListener('change', kitchenPreview);
+  modal('Album de la faune', '<div class="acts" style="justify-content:flex-start;margin:0 0 8px"><button type="button" class="btn sm" data-act="photos">Mes photos (' + photosLoad().length + ')</button><button type="button" class="btn sm" data-act="cam">Appareil photo</button></div><p class="note-p"><b>' + inf.n + ' / ' + inf.total + '</b> espèces photographiées. </p><div class="alb-ms">' + ms + '</div>' + (inf.ms.some(m => m.ok && !m.done) ? '<div class="acts" style="justify-content:flex-start;margin:6px 0"><button type="button" class="btn sm" data-act="album-claim">Récupérer les récompenses</button></div>' : '') + '<div class="alb-g">' + cards + '</div>', true);
 }
 const pidOf = x => (x.dataset.pid === 'honey' || x.dataset.pid === 'eggs' || x.dataset.pid === 'fleurs' || x.dataset.pid.slice(0, 3) === 'ch_') ? x.dataset.pid : +x.dataset.pid;
 function kitchenPreview() {
   const t = G.stockTotals(S), sel = [...document.querySelectorAll('#kit input:checked')].map(pidOf);
   let kcal = 0, prot = 0; const used = [];
-  sel.forEach(id => { if (typeof id === 'string' && id.slice(0, 3) === 'ch_') { const ck = id.slice(3), C = G.CHEESE[ck], g = Math.min(40 * S.family.length, Math.round(((S.cheese || {})[ck] || 0) * 1000)); kcal += g * C.kcal / 100; prot += g * C.prot / 100; used.push({ strate: 'Fromage', grp: 'p' }); return; } if (id === 'eggs') { const n = Math.min(2 * S.family.length, Math.floor(S.eggs || 0)); kcal += n * 86; prot += n * 7.5; used.push({ strate: 'Œuf', grp: 'p' }); return; } if (id === 'fleurs') { const g = Math.min(15 * S.family.length, Math.round(S.fleurs * 1000)); kcal += g * .3; used.push({ strate: 'Fleur' }); return; } if (id === 'honey') { const g = Math.min(40 * S.family.length, Math.round(S.honey * 1000)); kcal += g * 3; used.push({ strate: 'Miel', grp: 'g' }); return; } const g = Math.min(180 * S.family.length, Math.round(t[id] * 1000)), p = P[id]; kcal += g * p.kcal / 100; prot += g * p.prot / 100; used.push(p); });
-  const bal = G.balanceOf(used, prot), grpset = new Set(used.filter(p => p.strate !== 'Fleur').map(G.macroGroup)), miss = ['p', 'l', 'g'].filter(k => !grpset.has(k)).map(k => G.MACRO[k].n.toLowerCase());
-  const fn = G.famNeed(S);
-  $('kprev').innerHTML = sel.length ? '<div class="nm">' + Math.round(kcal) + ' kcal · ' + fmt(prot) + ' g de protéines</div><div class="note-p">La famille a besoin d’environ ' + fn + ' kcal par jour (le jardin vise un quart : fruits, légumes, aromatiques) : ce repas en couvre ' + Math.round(kcal / fn * 100) + ' %.</div><div class="bar"><i style="width:' + bal + '%"></i></div><div class="note-p">Équilibre estimé : ' + bal + ' %. ' + (miss.length ? 'Il manque ' + (miss.length === 1 ? 'des ' : 'des ') + miss.join(' et des ') + ' pour un plat complet.' : 'Protéines, lipides et glucides sont réunis : plat équilibré !') + '</div>' : '<div class="nm">Aucun ingrédient choisi</div>';
+  sel.forEach(id => { if (typeof id === 'string' && id.slice(0, 3) === 'ch_') { const ck = id.slice(3), C = G.CHEESE[ck], g = Math.min(40 * G.famCount(S), Math.round(((S.cheese || {})[ck] || 0) * 1000)); kcal += g * C.kcal / 100; prot += g * C.prot / 100; used.push({ strate: 'Fromage', grp: 'p' }); return; } if (id === 'eggs') { const n = Math.min(2 * G.famCount(S), Math.floor(S.eggs || 0)); kcal += n * 86; prot += n * 7.5; used.push({ strate: 'Œuf', grp: 'p' }); return; } if (id === 'fleurs') { const g = Math.min(15 * G.famCount(S), Math.round(S.fleurs * 1000)); kcal += g * .3; used.push({ strate: 'Fleur' }); return; } if (id === 'honey') { const g = Math.min(40 * G.famCount(S), Math.round(S.honey * 1000)); kcal += g * 3; used.push({ strate: 'Miel', grp: 'g' }); return; } const g = Math.min(180 * G.famCount(S), Math.round(t[id] * 1000)), p = P[id]; kcal += g * p.kcal / 100; prot += g * p.prot / 100; used.push(p); });
+  const bal = G.balanceOf(used, prot), grp = new Set(used.filter(p => p.strate !== 'Fleur').map(G.macroGroup));
+  $('kprev').innerHTML = ecC(['p', 'l', 'g'].map(k => [grp.has(k) ? '✅' : KGRP[k][0], KGRP[k][1], sel.length && !grp.has(k) ? 'low' : ''])) + (sel.length ? ecBar('⚖️', bal, 100, bal + ' %') + ecC([['🔥', Math.round(kcal) + ' kcal'], ['👥', Math.round(kcal / G.famNeed(S) * 100) + ' % du besoin du jour']]) : '');
   $('cookBtn').disabled = !sel.length;
 }
 function openQuiz(pid) {
@@ -1910,24 +1638,6 @@ function openPlan(r) {
   render(); modal('Plan de guilde', h);
 }
 function collectAtelier() { const r = G.collectJobs(S); if (!r.ok) { toast(r.msg); return; } toast(r.items.map(j => G.jobInfo(j).e).join(' ') + ' Récupéré à l’atelier : cellier ou garde-manger.'); try { V3D.fx && V3D.fx('heal'); } catch (e) {} save(); render(); if ($('layer').innerHTML) openAtelier(); }
-function openAtelier() {
-  if (!(S.atelier || S.yali)) { toast('Pas encore d’atelier : achète-le à la boutique.'); return; }
-  const JKG = [0, .5, .7, 1][Math.max(1, G.skillLevel(S, 'transformation'))], DCAP = [0, 3, 5, 8][Math.max(1, G.skillLevel(S, 'sechage'))];
-  const fresh = {}, kept = {}; S.stock.forEach(it => { const o = it.keep ? kept : fresh; o[it.pid] = (o[it.pid] || 0) + it.kg; });
-  const dried = S.dryDay === S.day ? S.dryKg : 0, jars = S.mats.bocaux || 0, fid = Object.keys(fresh).map(Number).filter(id => fresh[id] > .03), kid = Object.keys(kept).map(Number).filter(id => kept[id] > .03);
-  let h = '<p class="note-p">Ici tu transformes la récolte fraîche pour la garder longtemps. <b>Bocaux</b> : ' + jars + ' en réserve (un bocal = ' + fmt(JKG, 1) + ' kg, se garde plus d’un an). <b>Séchoir</b> : ' + (S.sechoir ? fmt(Math.max(0, DCAP - dried), 1) + ' kg libres aujourd’hui sur ' + DCAP + ' kg.' : 'pas encore installé.') + '</p>';
-  h += '<div class="acts" style="justify-content:flex-start"><button type="button" class="btn sm" data-act="fab-open">Atelier de fabrication : godets, purins, abris ›</button></div>';
-  if (!S.sechoir) h += S.mats.sechoir > 0 ? '<div class="acts" style="justify-content:flex-start"><button type="button" class="btn sm primary" data-act="inst-sechoir">Installer le séchoir</button></div>' : '<p class="note-p">Achète un séchoir à la boutique pour sécher herbes et fruits.</p>';
-  { const jb = S.jobs || [], rd = G.jobsReady(S).length, opt = G.tfOptions(S);
-    h += '<h3 style="margin:10px 0 6px">En préparation <span class="k">· ' + G.tfUsed(S) + ' / ' + G.tfSlots(S) + ' places</span></h3>' + (jb.length ? '<div class="cuts">' + jb.map(j => { const I = G.jobInfo(j), left = j.ready - S.day, rdy = left <= 0, tot = Math.max(1, j.ready - j.day), pc = Math.max(4, Math.min(100, Math.round((S.day - j.day) / tot * 100))); return '<div class="cut' + (rdy ? ' ok' : ' grow') + '"><span class="pa" style="font-size:26px">' + I.e + '</span><b>' + I.n + '</b><small>' + esc(j.name) + (j.kg ? ' · ' + fmt(j.kg, 2) + ' kg' : '') + '</small>' + (rdy ? '<small><b>Prêt !</b></small>' : '<div class="bar"><i style="width:' + pc + '%"></i></div><small>⏱ prêt dans ' + left + ' jour' + (left > 1 ? 's' : '') + '</small>') + '</div>'; }).join('') + '</div>' + (rd ? '<div class="acts" style="justify-content:flex-start"><button type="button" class="btn sm primary" data-act="collect">Ranger au cellier (' + rd + ')</button></div>' : '<p class="note-p">Reviens dans quelques jours : une icône apparaîtra au-dessus de l’atelier quand c’est prêt.</p>') : '<p class="empty-f">Rien en cours. Lance une confiture, un sirop, des pickles, un dessert ou une tisane.</p>');
-    h += '<h3 style="margin:12px 0 6px">Lancer une préparation</h3>';
-    const byK = {}; opt.forEach(o => (byK[o.k] = byK[o.k] || []).push(o));
-    h += Object.keys(G.TF).map(k => { const t = G.TF[k], L = byK[k] || []; return '<div class="tf-row"><div class="tf-h"><b>' + t.e + ' ' + t.n + '</b> <span class="k">· ' + t.d + ' · ' + fmt(t.kg, 2) + ' kg' + (t.jar ? ' + 1 bocal' : '') + '</span></div>' + (L.length ? '<div class="wd-opts">' + L.map(o => '<button type="button" class="btn sm" data-act="tf-start" data-k="' + k + '" data-pid="' + o.pid + '"' + (o.why ? ' disabled title="' + o.why + '"' : '') + '>' + o.name + (o.why ? ' · ' + o.why : '') + '</button>').join('') + '</div>' : '<span class="k">Rien de frais qui convient pour l’instant.</span>') + '</div>'; }).join(''); }
-  h += '<h3 style="margin:10px 0 6px">À transformer</h3>' + (fid.length ? '<div class="kit">' + fid.map(id => '<div class="ing"><span><b>' + P[id].name + '</b> <span class="k">· ' + fmt(fresh[id], 2) + ' kg frais</span></span><span class="acts" style="margin:0;gap:6px"><button type="button" class="btn sm" data-act="preserve" data-pid="' + id + '" data-kind="bocal"' + (jars > 0 ? '' : ' disabled') + '>Bocaux</button><button type="button" class="btn sm" data-act="preserve" data-pid="' + id + '" data-kind="sec"' + (S.sechoir && dried < DCAP ? '' : ' disabled') + '>Sécher</button></span></div>').join('') + '</div>' : '<p class="empty-f">Rien de frais pour l’instant. Récolte d’abord.</p>');
-  if (kid.length) h += '<h3 style="margin:12px 0 6px">En conserve</h3><p class="note-p">' + kid.map(id => P[id].name + ' ' + fmt(kept[id], 2) + ' kg').join(' · ') + '</p><p class="note-p">La cuisine utilise d’abord le frais, puis la conserve : rien ne se perd pendant l’hiver.</p>';
-  { const MI = G.milkInfo(S); h += '<h3 style="margin:12px 0 6px">Fromagerie</h3>'; if (!MI.some(x => x.has) && !MI.some(x => x.milk > 0 || x.cheese > 0)) h += '<p class="note-p">Installe des chèvres, des moutons ou des vaches sur la prairie (boutique, « Faune ») : elles broutent l’herbe et donnent du lait. Ici, 4 L de lait font une tomme de 0,4 kg.</p>'; else h += '<p class="note-p">4 L de lait font une tomme de 0,4 kg, riche en protéines et en lipides. Le troupeau donne du lait chaque jour.</p><div class="kit">' + MI.filter(x => x.has || x.milk > 0 || x.cheese > 0).map(x => '<div class="ing"><span><b>' + x.n.replace('fromage', 'Fromage') + '</b> <span class="k">· lait : ' + fmt(x.milk, 1) + ' L · en réserve : ' + fmt(x.cheese, 1) + ' kg</span></span><button type="button" class="btn sm primary" data-act="cheese-make" data-k="' + x.k + '"' + (x.can ? '' : ' disabled') + '>Faire une tomme</button></div>').join('') + '</div>'; }
-  modal(S.yali && !S.atelier ? 'La Table d’Abondance · transformation' : 'Atelier de transformation', roomImg('cellier') + h);
-}
 function decorAtelier(x, y, sech, jars) {
   const a = 26, b = 13, H = 28, L = [x - a, y], R = [x + a, y], B = [x, y + b];
   const up = (p, h) => [p[0], p[1] - h], f = p => p[0].toFixed(1) + ',' + p[1].toFixed(1), ap = [x, y - H - 13], o = 1.14, Lo = [x - a * o, y - H + 3], Ro = [x + a * o, y - H + 3], Bo = [x, y + b * o - H + 3];
@@ -1952,10 +1662,6 @@ function decorPoulailler(x, y) {
   [[-30, 8, '#f6efe0'], [-20, 14, '#c0652f'], [-36, 16, '#f6efe0']].forEach(([dx, dy, f], n) => { s += '<g transform="translate(' + (x + dx) + ' ' + (y + dy) + ')"><g class="duck d' + n + '"><ellipse cx="0" cy="2" rx="5" ry="1.8" fill="#000" opacity=".18"/><ellipse cx="0" cy="-3" rx="5.5" ry="4.2" fill="' + f + '" stroke="#8f7a54" stroke-width=".7"/><circle cx="4.6" cy="-7" r="2.6" fill="' + f + '" stroke="#8f7a54" stroke-width=".7"/><path d="M7 -7l3 1-3 .9z" fill="#e8892b"/><path d="M3.6 -10c.6-2 2.4-2 3-.4" stroke="#d2402c" stroke-width="1.4" fill="none"/></g></g>'; });
   return s + '<ellipse cx="' + x + '" cy="' + (y - 10) + '" rx="42" ry="30" fill="transparent"/></g>';
 }
-function openPoulailler() {
-  const c = G.henInfo(S), pc = Math.round(c.eggs / c.cap * 100), m = G.dateOf(S.day).m, season = (m >= 3 && m <= 8) ? 'pleine ponte' : (m === 2 || m === 9) ? 'ponte ralentie' : 'ponte au plus bas (l’hiver, les jours courts)';
-  modal('Poulailler', '<p class="note-p">' + (S.poulailler ? 'Les poules se baladent dans toute la forêt comestible ; si un renard rôde, elles grimpent aux arbres pour se mettre à l’abri. ' : '') + 'Elles mangent les restes du jardin (déchets en attente au composteur), pondent des œufs qui arrivent au garde-manger et laissent de la fiente qui va au composteur. Leur présence réduit un peu les attaques de limaces.</p><div class="sum"><div class="nm">Œufs au garde-manger : ' + c.eggs + ' / ' + c.cap + '</div><div class="bar"><i style="width:' + pc + '%"></i></div><div class="note-p">Saison : ' + season + ' · œufs pondus depuis le début : ' + Math.round(c.made) + '. Sans assez de restes à picorer, elles pondent deux fois moins.</div></div><p class="note-p">Utilise les œufs dans le garde-manger : ils apportent des protéines au repas (2 par personne et par repas au maximum).</p><div class="acts"><button type="button" class="btn sm" data-act="coop-move">Déplacer le poulailler</button><button type="button" class="btn sm primary" data-act="kitchen">Ouvrir le garde-manger</button></div>');
-}
 function decorCompost(x, y, level) {
   const w = 22, h = 16, f = Math.min(1, level);
   let s = '<g class="cmp" data-compost="1" role="button" tabindex="0" aria-label="Composteur"><ellipse cx="' + x + '" cy="' + (y + 4) + '" rx="' + (w + 8) + '" ry="9" fill="#000" opacity=".16"/>';
@@ -1964,10 +1670,6 @@ function decorCompost(x, y, level) {
   s += '<ellipse cx="' + (x - 6) + '" cy="' + (y - h - 4 - f * 3) + '" rx="' + (9 + f * 4) + '" ry="' + (4 + f * 2) + '" fill="#6a8a3a"/><ellipse cx="' + (x + 7) + '" cy="' + (y - h - 6 - f * 2) + '" rx="' + (7 + f * 3) + '" ry="3.6" fill="#8a6a2a"/>';
   s += '<path d="M' + (x - w) + ' ' + (y - 6) + 'l' + w + ' 8 ' + w + ' -8M' + (x - w) + ' ' + (y - 12) + 'l' + w + ' 8 ' + w + ' -8" stroke="#6b4c30" stroke-width="1.6" fill="none"/>';
   return s + '<ellipse cx="' + x + '" cy="' + (y - 8) + '" rx="' + (w + 12) + '" ry="' + (h + 16) + '" fill="transparent"/></g>';
-}
-function openCompost() {
-  const c = G.compostInfo(S), pc = Math.min(100, Math.round(c.pts / c.kg * 100));
-  modal('Composteur', '<p class="note-p">Les tiges, les épluchures et les restes de tes récoltes et de tes repas finissent ici, la fiente des canards de la mare et celle des poules du poulailler aussi. Le composteur transforme jusqu’à ' + fmt(c.rate, 1) + ' kg de déchets par jour : ' + fmt(c.kg, 1) + ' kg de déchets font 1 compost. Plus tu récoltes, plus tu en fabriques.</p><div class="sum"><div class="nm">Déchets en attente : ' + fmt(c.waste, 1) + ' kg</div><div class="bar"><i style="width:' + pc + '%"></i></div><div class="note-p">Prochain compost : ' + pc + ' % · fabriqués depuis le début : ' + c.made + ' · canards à la mare : ' + (c.ducks ? c.ducks + ' (+0,25 kg par jour chacun)' : 'aucun') + '</div></div><p class="note-p">Tu peux aussi acheter du compost à la boutique, ou fabriquer du paillage en tondant et en taillant des trognes.</p>');
 }
 
 const SKILL_SVG = {
@@ -1981,24 +1683,7 @@ const SKILL_SVG = {
 };
 const SKILL_ART = k => ({ trogne: MATS.trogne.svg, fabrication: MATS.ortie.svg, sechage: MATS.sechoir.svg, transformation: MATS.bocaux.svg })[k] || SKILL_SVG[k];
 /* ---------- Atelier de fabrication : recyclage, soins du jardin et aménagements, tout au même endroit ---------- */
-const RECIPE_D = { ortie: 'Engrais et fortifiant : remet d’aplomb une plante faible.', prele: 'Prévient les maladies des feuilles (champignons).', nichoir: 'Accueille les mésanges, qui mangent les chenilles.', oya: 'Pot en terre enterré qui arrose doucement les racines.', cuve: 'Récupère l’eau de pluie du toit.' };
-function openFabrique() {
-  const mt = S.mats || {}, d = S.dechets || 0, nl = G.litterLeft ? G.litterLeft(S) : 0, lv = G.skillLevel(S, 'fabrication'), wood = S.wood || 0;
-  const cost = r => [r.paillage ? r.paillage + ' paillage' + (r.paillage > 1 ? 's' : '') : '', r.compost ? r.compost + ' compost' : ''].filter(Boolean).join(' + ');
-  let h = '<p class="note-p">Ici, rien ne se jette : les déchets, le bois et les restes du jardin deviennent des outils pour la forêt.</p>';
-  h += '<p class="note-p"><b>En réserve :</b> ' + d + ' déchet' + (d > 1 ? 's' : '') + ' · ' + fmt(wood, 1) + ' bûche' + (wood >= 2 ? 's' : '') + ' · ' + (mt.paillage || 0) + ' paillage' + ((mt.paillage || 0) > 1 ? 's' : '') + ' · ' + (mt.compost || 0) + ' compost · ' + (mt.godet || 0) + ' godet' + ((mt.godet || 0) > 1 ? 's' : '') + '</p>';
-  const row = (t, sub, btn) => '<div class="tf-row"><div class="tf-h"><b>' + t + '</b> <span class="k">· ' + sub + '</span></div>' + btn + '</div>';
-  const bt = (act, k, l, dis) => '<div class="acts" style="justify-content:flex-start;margin:4px 0 8px"><button type="button" class="btn sm' + (dis ? '' : ' primary') + '" data-act="' + act + '"' + (k ? ' data-k="' + k + '"' : '') + (dis ? ' disabled title="' + esc(dis) + '"' : '') + '>' + l + '</button>' + (dis ? ' <small class="k">' + esc(dis) + '</small>' : '') + '</div>';
-  h += '<h3 style="margin:12px 0 6px">♻ Recyclage</h3>' + row('Godets de récupération', '2 déchets = 1 godet pour tes semis', bt('fab-pots', '', d >= 2 ? 'Transformer ' + (d - d % 2) + ' déchets en ' + Math.floor(d / 2) + ' godet' + (d >= 4 ? 's' : '') : 'Transformer en godets', d >= 2 ? '' : (nl > 0 ? 'Il faut 2 déchets : ramasse ceux du terrain.' : 'Il faut 2 déchets.')))
-    + (nl > 0 ? '<div class="acts" style="justify-content:flex-start;margin:0 0 8px"><button type="button" class="btn sm" data-act="task" data-id="dechets">Ramasser les déchets du terrain (' + nl + ')</button></div>' : '');
-  const rc = k => { const r = G.RECIPES[k], why = lv < r.lvl ? (lv < 1 ? 'Apprends d’abord la compétence Fabrication (Compétences, possible après ' + G.SKILLS.fabrication.req + ' plantations).' : 'Il faut le niveau ' + r.lvl + ' en Fabrication.') : (r.paillage || 0) > (mt.paillage || 0) ? 'Il te manque du paillage.' : (r.compost || 0) > (mt.compost || 0) ? 'Il te manque du compost.' : ''; return row(RECIPE_N[k], cost(r) + ' · ' + (RECIPE_D[k] || ''), bt('fab-craft', k, 'Fabriquer', why)); };
-  h += '<h3 style="margin:12px 0 6px">🌿 Soins du jardin</h3>' + (lv < 1 ? '<div class="acts" style="justify-content:flex-start"><button type="button" class="btn sm" data-act="skills">Voir les compétences ›</button></div>' : '') + ['ortie', 'prele'].map(rc).join('');
-  h += '<h3 style="margin:12px 0 6px">🪵 Aménagements et abris</h3>' + Object.keys(G.FAB_BOIS).map(k => { const r = G.FAB_BOIS[k]; return row(r.n, r.wood + ' bûches · ' + r.d, bt('fab-wood', k, 'Fabriquer', wood < r.wood ? 'Il te faut ' + r.wood + ' bûches : ramasse du bois mort en forêt ou taille une trogne.' : '')); }).join('') + ['nichoir', 'oya', 'cuve'].map(rc).join('');
-  h += '<p class="note-p"><small>Ce que tu fabriques rejoint ta barre de ressources : touche-le ensuite pour le poser au jardin. Les fabrications font progresser la compétence Fabrication (niveau ' + lv + ').</small></p>';
-  modal('Atelier de fabrication', h);
-}
 const RECIPE_N = { ortie: 'Purin d’ortie', prele: 'Prêle', nichoir: 'Nichoir à mésanges', oya: 'Oya', cuve: 'Cuve' };
-const SK_CAT = { plantation: 'culture', bouture: 'culture', greffe: 'culture', tonte: 'entretien', trogne: 'entretien', fabrication: 'entretien', cuisine: 'expertise', sechage: 'expertise', transformation: 'expertise', observation: 'expertise', herboristerie: 'expertise' };
 const SK_ORDER = ['plantation', 'tonte', 'trogne', 'bouture', 'greffe', 'fabrication', 'sechage', 'transformation', 'cuisine', 'observation', 'herboristerie'];
 function gardenerPortrait() {
   return '<svg viewBox="0 0 72 80" width="72" height="80" aria-hidden="true"><rect width="72" height="80" rx="14" fill="#e6efdc"/><path d="M14 80c0-16 10-24 22-24s22 8 22 24z" fill="#5f8f4a"/><path d="M28 56h16v24H28z" fill="#e9d9a8"/><path d="M24 66l4-10M48 66l-4-10" stroke="#3d6a34" stroke-width="3" stroke-linecap="round"/><circle cx="36" cy="38" r="13" fill="#f1c9a0"/><ellipse cx="36" cy="27" rx="25" ry="5.5" fill="#d9ad52"/><path d="M23 27c0-12 6-18 13-18s13 6 13 18z" fill="#e7bf63"/><path d="M23 25h26" stroke="#b9442f" stroke-width="3"/><circle cx="31" cy="38" r="1.6" fill="#2b2018"/><circle cx="41" cy="38" r="1.6" fill="#2b2018"/><path d="M31 44q5 4 10 0" stroke="#8a4b2d" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
@@ -2024,10 +1709,6 @@ function wName(k) { const T = S.team || {}, g = S.gardener || {}; if (k === 'gui
 function gTitle(l) { if (isY()) { const n = G.TRAD_KEYS.filter(k => ((S.trad || {})[k] || 0) > 0).length; const V = G.VOIES[S.chosenTrad], b = V ? V.t + ', Relieur' : 'Relieur des peuples'; return n >= 4 ? b + ' · maître des quatre traditions' : n >= 2 ? b + ' · ' + n + ' traditions' : b; } const f = gF(); return l < 2 ? (f ? 'Apprentie jardinière-forêt' : 'Apprenti jardinier-forêt') : l < 5 ? (f ? 'Jardinière-forêt' : 'Jardinier-forêt') : l < 9 ? (f ? 'Jardinière-forêt confirmée' : 'Jardinier-forêt confirmé') : (f ? 'Maîtresse jardinière-forêt' : 'Maître jardinier-forêt'); }
 function gName() { return wName(wAct()); }
 const isY = () => !!(S && S.yali);
-function tradHtml() {
-  const T = S.trad || {}, Mt = S.met || {};
-  return '<h3 class="gh">Les quatre traditions</h3><div class="trads">' + G.TRAD_KEYS.map(k => { const d = G.TRADS[k], on = (T[k] || 0) > 0; return '<div class="trad' + (on ? ' on' : '') + '"><b>' + d.n + '</b> <span class="k">' + (on ? pName() + ' connaît cette tradition' : (Mt[k] ? 'Rencontrée' : 'À découvrir')) + '</span><div class="k">' + d.refuge + ' · ' + d.d + '</div></div>'; }).join('') + '</div>';
-}
 function gForm(first) {
   const g = S.gardener || {};
   return '<div class="gform"><label>Prénom<input id="g-first" type="text" maxlength="20" value="' + esc(g.first || '') + '" placeholder="Prénom"></label><label>Nom<input id="g-last" type="text" maxlength="24" value="' + esc(g.last || '') + '" placeholder="Nom"></label>' +
@@ -2037,29 +1718,10 @@ function gForm(first) {
 function gardenerCreate() { modal('Crée ton jardinier', '<p class="note-p">Qui va cultiver la forêt comestible ? Donne-lui un prénom et un nom. Tu pourras les changer plus tard dans la serre, onglet « Mon équipe ».</p>' + gForm(true)); }
 function gardenerMaybeCreate() { if ($('layer').querySelector('.introm')) return; if (!S.gardener && !S.demo && !(S.maxPlantings > 0) && S.tuto && !S.tuto.done) { if (!S.prog) S.prog = { seen: {} }; render(); gardenerCreate(); } }
 
-function harmonyHtml() {
-  const H = G.harmony(S), nm = isY() ? 'Les peuples' : ((S.family || []).map(m => m.n).join(' et ') || 'La famille');
-  if (!H.started) return '<div class="harm"><b>Harmonie du jardin</b><p class="note-p">Dès que ton jardin commence à être planté, ' + (isY() ? 'les peuples' : esc(nm)) + (isY() ? ' diront' : ' dira') + ' ce qu’il manque pour être pleinement ' + (isY() ? 'contentes' : 'content') + '.</p></div>';
-  return '<div class="harm"><b>Harmonie du jardin : ' + H.score + ' %</b><div class="bar"><i style="width:' + H.score + '%"></i></div><p class="note-p">' + (H.happy ? esc(nm) + (isY() ? ' sont pleinement contentes' : ' sont pleinement contents') + ' : le jardin est équilibré et joli.' : esc(nm) + ' aimeraient encore :') + '</p>' + (H.tips.length ? '<ul class="harm-l">' + H.tips.slice(0, 4).map(t => '<li>' + t.text + ' <span class="k">+' + t.gain + ' points</span></li>').join('') + '</ul>' : '') + '</div>';
-}
 function openHouse(tab) {
   if (isY() && tab !== 'cellier') { openTable(); return; } /* mode peuples : plus de maison, tout se passe à la Table d’Abondance */
-  ui.houseTab = tab === 'cellier' ? 'cellier' : 'famille'; const t = ui.houseTab, X = G.xpInfo(S);
-  const title = gTitle(X.lvl);
-  let h = isY() ? '' : '<div class="sk-tabs" role="tablist">' + [['famille', isY() ? 'Les peuples' : 'La famille'], ['cellier', 'Le cellier']].map(([k, n]) => '<button type="button" role="tab" aria-selected="' + (t === k) + '" class="sk-tab' + (t === k ? ' on' : '') + '" data-act="house-tab" data-t="' + k + '">' + n + '</button>').join('') + '</div>';
-  h += roomImg(t === 'cellier' ? 'cellier' : 'maison');
-  if (t === 'famille') {
-    h += harmonyHtml();
-    h += '<p class="note-p">' + (isY() ? 'Les quatre peuples vivent autour du jardin. Plus elles mangent de ta récolte, plus elles sont heureuses.' : 'Plus ils mangent de ton jardin, des repas variés, plus ils sont heureux.') + '</p><div class="fam">' + S.family.map((m, k) => { const img = isY() ? '' : k === 0 ? portraitImg('camille', 64) : k === 1 ? portraitImg('lea', 64) : ''; const tk = m.hist.filter(x => S.day - x.day < 1).reduce((a, b) => a + b.kcal, 0); return '<div class="fm' + (m.joy < 25 ? ' sad' : '') + '">' + (img || face(k, m.joy, 56)) + '<div><b>' + m.n + '</b> <span class="k">' + m.role + '</span><div class="bar"><i style="width:' + Math.round(m.joy) + '%"></i></div><span class="k">' + mood(m.joy) + ' · ' + tk + ' / ' + m.need + ' kcal aujourd’hui</span></div></div>'; }).join('') + '</div><div class="acts"><button type="button" class="btn sm primary" data-act="kitchen">' + ico('pot') + (isY() ? 'Cuisiner pour les peuples' : 'Cuisiner pour la famille') + '</button></div>' + (isY() ? tradHtml() : '');
-  } else {
-    const it = cellarItems(), groups = {}; it.forEach(x => (groups[x.t] = groups[x.t] || []).push(x));
-    h += '<p class="note-p">Le cellier garde tes paniers, conserves et transformations de l’atelier.</p><div class="hearth"><b>🔥 Cheminée</b> · ' + fmt(S.wood || 0, 1) + ' bûches · ' + (S.fire ? 'allumée' : (G.dateOf(S.day).m >= 10 || G.dateOf(S.day).m <= 2 ? 'éteinte : coupe une trogne !' : 'éteinte (pas besoin en cette saison)')) + '<br><span class="k">En hiver, elle brûle une demi-bûche par jour. Chaque trogne coupée donne du bois, le bois mort aussi.</span></div><p class="note-p" hidden></p>';
-    if (!it.length) h += '<p class="empty-f">Le cellier est vide. Récolte, puis transforme à l’atelier.</p>';
-    else h += Object.keys(CELLAR_N).filter(k => groups[k]).map(k => '<h3 style="margin:10px 0 4px">' + CELLAR_E[k] + ' ' + CELLAR_N[k] + (k === 'panier' ? ' (à cuisiner vite)' : '') + '</h3><div class="cel">' + groups[k].map(x => '<span class="cel-i"><b>' + x.name + '</b> · ' + (x.kg != null ? fmt(x.kg, 2) + ' kg' : '×' + x.n + ' <button type="button" class="btn sm" data-act="cellar-use" data-i="' + x.i + '">Servir</button>') + '</span>').join('') + '</div>').join('');
-    h += '<div class="acts" style="justify-content:flex-start"><button type="button" class="btn sm" data-act="kitchen">Garde-manger et cuisine</button>' + ((S.atelier || S.yali) ? '<button type="button" class="btn sm" data-act="atelier">Atelier</button>' : '') + '</div>';
-  }
-  if (isY()) h += '<div class="acts" style="justify-content:center"><button type="button" class="btn sm" data-act="table-open">Retour à la Table d’Abondance</button></div>';
-  modal(isY() ? 'Le cellier de la Taverne' : 'La maison', h, true);
+  const t = ui.houseTab = tab === 'cellier' ? 'cellier' : 'famille';
+  modal(isY() ? 'Le cellier' : 'La maison', ecW((isY() ? '' : ecTabs('house-tab', t, [['famille', '👨‍👩‍👧', 'La famille'], ['cellier', '🧺', 'Le cellier']])) + (t === 'cellier' ? cellierHtml() : harmonyHtml() + familyHtml() + ecBtn('kitchen', '🍲 Cuisiner', { pri: 1 }))), true);
 }
 function openSerre(tab) {
   if (S.gq && S.gq.cnt) S.gq.cnt.serre = (S.gq.cnt.serre || 0) + 1;
@@ -2209,10 +1871,6 @@ function openGuide() {
   h += seen.length ? '<div class="kit">' + seen.map(k => { const M = G.MUSH[k], kn = !!B.known[k]; return '<div class="ing" style="display:block"><b>' + (kn ? esc(M.n) : 'Espèce notée, à identifier') + '</b>' + (kn ? ' <i class="k">' + esc(M.lat) + '</i> ' + mushVerdict(M) : '') + '<br><span class="k">' + M.t.map(esc).join(' ') + '</span>' + (kn ? '<br><span class="k"><b>Saison :</b> ' + monthsTxt(M.m) + ' · <b>Vit près de :</b> ' + M.h.map(x => ({ pre: 'prairie et lisière', bois: 'bois mort', any: 'sol de la forêt' }[x] || (G.TSP[x] ? G.TSP[x].n.toLowerCase() : x))).join(', ') + '<br>' + esc(M.info) + '</span>' : '') + '</div>'; }).join('') + '</div>' : '<p class="note-p">Tu n’as encore rien noté. Touche un 🍄 en forêt.</p>';
   modal('Guide des champignons', h + MUSH_WARN);
 }
-function openFauna() {
-  const f = G.faunaOf(S), n = Object.keys(f).length;
-  modal('Accueillir des animaux', '<p class="note-p">' + n + ' sur ' + G.FOREST_MAXFAUNA + ' animaux accueillis. Un refuge coûte quelques ginkgos (tu en as ' + (S.feves || 0) + ').</p><div class="kit">' + Object.keys(G.ANI).map(k => { const a = G.ANI[k], inn = f[k] !== undefined, ok = !a.need || a.need(S); return '<div class="ing"><span><b>' + a.n + '</b> <span class="k">· ' + (inn ? 'installé' : a.cost + ' ginkgos') + '</span><br><span class="k">' + esc(inn ? a.fact : a.why) + '</span></span>' + (inn ? '<button type="button" class="btn sm" data-act="fauna-watch" data-k="' + k + '">Observer</button>' : '<button type="button" class="btn sm primary" data-act="fauna-welcome" data-k="' + k + '"' + (ok && n < G.FOREST_MAXFAUNA && (S.feves || 0) >= a.cost ? '' : ' disabled') + '>Accueillir</button>') + '</div>'; }).join('') + '</div>');
-}
 function openAnimal(k) {
   const a = G.ANI[k]; if (!a) return; modal(a.n, '<p class="note-p">' + esc(a.fact) + '</p><div class="acts" style="justify-content:flex-start"><button type="button" class="btn primary" data-act="fauna-watch" data-k="' + k + '">L’observer</button></div>');
 }
@@ -2253,80 +1911,6 @@ function gjTick() {
     if (b !== shown) { clearInterval(tk); openGardener(); return; }
     if (b) { const E = gEtas(); E.forEach(q => { const el = q.id && document.querySelector('#layer [data-gjeta="' + q.id + '"]'); if (el) el.textContent = Math.ceil(q.eta); }); E.filter(q => !q.cur).forEach((q, n) => { const el = document.querySelector('#layer [data-gjeta="q' + n + '"]'); if (el) el.textContent = Math.ceil(q.eta); }); const e = GJ.cur && document.querySelector('#layer [data-gjt]'), br = document.querySelector('#layer [data-gjbar]'); if (e) { const left = Math.ceil(gjRemain()), el = (Date.now() - GJ.cur.t0) / 1000; e.textContent = left; if (br) br.style.width = Math.max(5, Math.min(96, Math.round(el / (el + left) * 100))) + '%'; } }
   }, 700);
-}
-function ficheY() {
-  const X = G.xpInfo(S), k0 = S.chosenTrad, T0 = G.TRADS[k0] || {}, tr = S.trad || {}, sk = G.skillList(S).filter(x => x.lv > 0);
-  const img = portraitImg('gardener', 118) || gardenerPortrait();
-  let h = '<div class="fy-card">' + img + '<div class="fy-id"><b>' + esc(pName()) + '</b><span>' + esc(gTitle(X.lvl)) + '</span><strong>Niveau ' + X.lvl + '</strong><div class="bar"><i style="width:' + Math.round(X.into / X.need * 100) + '%"></i></div><small class="sk-xp">' + Math.round(X.into) + ' / ' + Math.round(X.need) + ' XP</small></div></div>';
-  h += '<p class="fy-role">🌱 Tu rends la vie à une terre dévastée et tu relies les quatre peuples de la Communauté du Noyau.</p><p class="tr-tip">« ' + esc((G.HABITANTS[G.heroOf(S)] || G.HABITANTS.Yali).q) + ' »</p>';
-  h += '<div class="fy-row"><i>Peuple d’origine</i><span class="fy-chip on">' + esc(T0.n || 'Gardiens du Noyau') + '</span></div>';
-  h += voieHtml();
-  h += '<div class="fy-row"><i>Traditions</i>' + G.TRAD_KEYS.map(k => '<span class="fy-chip ' + (tr[k] > 0 ? 'on' : '') + '" title="' + esc(G.TRADS[k].d) + '">' + (tr[k] > 0 ? '✔ ' : '○ ') + esc(G.TRADS[k].n) + '</span>').join('') + '</div>';
-  h += '<div class="fy-row"><i>Savoir-faire</i>' + (sk.length ? sk.slice(0, 6).map(x => '<span class="fy-chip on">' + esc(x.n) + ' ' + x.lv + '/' + x.max + '</span>').join('') : '<span class="fy-chip">Chaque geste rapporte de l’expérience</span>') + '</div>';
-  h += '<button type="button" class="sk-btn" data-act="skills">Ouvrir l’arbre de compétences</button>';
-  return h;
-}
-function openGardener() {
-  const X = G.xpInfo(S), se = season4(), m = G.dateOf(S.day).m, MC = G.missionCatalog(S), allT = G.buildTasks(S).all;
-  const sow = Object.keys(S.cards).map(Number).filter(pid => P[pid] && G.plantSeason(S, P[pid], m) && G.unlocked(S).has(P[pid].strate)).slice(0, 8);
-  const tr = []; for (let k = 0; k < G.TREE_N; k++) if (G.treeReady(S, k)) tr.push(k);
-  const formed = S.trees.filter(t => t.formed).length, wood = S.wood || 0, days = Math.floor(wood / .5), busy = window.__gBusy && window.__gBusy();
-  let h = isY() ? '<div class="gj">' + ficheY() + '<details class="fy-more"><summary>' + esc(actLabel()) + '</summary>' : '<div class="gj"><div class="sk-head">' + (portraitImg('gardener', 72) || gardenerPortrait()) + '<div class="sk-id"><b>Ton jardinier</b><span>' + GJ_SEASON[se][0] + ' · niveau ' + X.lvl + '</span></div></div>';
-  if (!isY()) h += '<p class="note-p">' + GJ_SEASON[se][1] + '</p>';
-  h += '<p class="note-p gj-state">' + (busy ? (isY() ? 'Au travail : la tâche en cours se termine avant la suivante.' : 'Il est à l’ouvrage. Il finit sa tâche avant de passer à la suivante.') : (isY() ? 'Touche une action : ton personnage y va, la fait et revient.' : 'Il attend tes ordres : touche une action, il y va, la fait et revient.')) + '</p>';
-  h += '<h3 class="gj-h"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;fill:none;stroke:#1f1a0e;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M14 3l7 7-3 1-5-5zM13 7l4 4-6 6-3-1-1-3zM5 21l4-4"/></svg>Aménager</h3>';
-  h += '<button type="button" class="gj-row gj-spade" data-act="gj-spade"><b>Prendre la pelle</b><span>Poser une guilde, une haie ou une plante isolée, puis choisir ses plantes tout de suite.</span></button>';
-  h += '<button type="button" class="gj-row gj-spade" data-act="gj-amen"><b>Mobilier, mares et terrain</b><span>Banc, nichoir, mangeoire, hôtel à insectes…' + (G.canExpand(S).ok ? ' · <b>Tu peux agrandir le terrain.</b>' : '') + '</span></button>';
-  if (sow.length) h += sow.map(pid => { const ps = planSlots(pid); return '<button type="button" class="gj-row" data-act="gj-plant" data-pid="' + pid + '"><b>Planter : ' + P[pid].name + '</b><span>' + (ps.n ? ps.n + ' emplacement' + (ps.n > 1 ? 's' : '') + ' possible' + (ps.n > 1 ? 's' : '') + ' · ×' + S.cards[pid] : ps.why) + '</span></button>'; }).join('');
-  else h += '<p class="note-p">Aucune carte de saison à planter. Ouvre un booster (missions de Guildéon) pour trouver des graines et des plants.</p>';
-  const GK = /^(water|harv|mulch|heal|prune|trogne|mow|lawn|fleurs|honey|scare|cook|act-(sauvages|champignons|bois|glanage|feeder|bouquet))$/, GL = MC.list.filter(x => GK.test(x.key)), okL = GL.filter(x => x.ok), koL = GL.filter(x => !x.ok);
-  h += '<h3 class="gj-h">' + esc(actLabel()) + ' : ' + okL.length + ' possible' + (okL.length > 1 ? 's' : '') + '</h3>';
-  h += gjRunBox(busy);
-  h += okL.length ? okL.map(x => allT.filter(t => x.ids.includes(t.id)).map(t => { const pd = pendTrip(t.id), qi = busy && gEtas().find(e => e.id === t.id), cur = !!(qi && qi.cur) || (busy && GJ.cur && GJ.cur.id === t.id && !qi && !pd); if (qi && !cur) return '<div class="gj-row gj-pend"><i class="gj-cat">' + x.cat + ' · dans la file</i>' + gjHg() + '<b>' + t.label + '</b><span class="gj-clock">⏱ prêt dans <b data-gjeta="' + t.id + '">' + Math.ceil(qi.eta) + '</b> s</span></div>'; return (cur ? '<div class="gj-row gj-pend gj-cur">' : '<button type="button" class="gj-row' + (pd ? ' gj-pend' : '') + '" data-act="gj-task" data-id="' + t.id + '">') + '<i class="gj-cat">' + x.cat + (pd ? ' · en route' : '') + '</i>' + (cur ? gjHg() : '') + '<b>' + t.label + '</b><span>' + t.sub + '</span><span class="gj-rew">Résultat : ' + taskRew(t.id) + '</span>' + (cur ? gjClock() : '') + (cur ? '</div>' : '</button>'); }).join('')).join('') : '<p class="note-p">Tout est en ordre : le jardinier se repose.</p>';
-  if (koL.length) h += '<h3 class="gj-h">Pas pour le moment</h3>' + koL.map(x => '<div class="gj-row gj-off"><i class="gj-cat">' + x.cat + '</i><b>' + x.label + (x.done ? ' · fait aujourd’hui' : '') + '</b><span>' + x.cond + '</span></div>').join('');
-  h += '<p class="note-p">Mini-jeux, plante du jour et booster : ce sont les missions de Guildéon, en bas à droite.</p>';
-  h += '<h3 class="gj-h">Trognes et cheminée</h3><p class="note-p">' + formed + ' trogne' + (formed > 1 ? 's' : '') + ' formée' + (formed > 1 ? 's' : '') + ' sur ' + G.TREE_N + ' arbres' + (tr.length ? ', dont ' + tr.length + ' prête' + (tr.length > 1 ? 's' : '') + ' à couper' : '') + '. Réserve de bois : ' + String(Math.round(wood * 10) / 10).replace('.', ',') + ' bûches' + (wood >= .5 ? ' (environ ' + days + ' jour' + (days > 1 ? 's' : '') + ' de chauffage)' : '') + '.</p></div>';
-  if (isY()) h += '</details>';
-  if (isY()) { const mc = meteoCfg(); h += '<p class="note-p" style="margin-top:10px">🌦️ <b>Météo de chez toi :</b> ' + (mc && !mc.off ? 'suivie (pluie, orage, neige)' : 'non suivie') + ' <button type="button" class="btn sm" data-act="meteo-ask">Changer</button></p>'; }
-  modal(isY() ? 'Fiche du personnage' : 'Ton jardinier', h); gjTick();
-}
-function openSkills() {
-  const L = G.skillList(S), X = G.xpInfo(S), tab = ui.skTab || 'all';
-  const title = gTitle(X.lvl);
-  let h = '<div class="sk-head">' + (portraitImg('gardener', 72) || gardenerPortrait()) + '<div class="sk-id"><b>' + (isY() ? esc(pName()) : 'Ton jardinier') + '</b><span>' + title + '</span><strong>Niveau ' + X.lvl + '</strong><div class="bar"><i style="width:' + Math.round(X.into / X.need * 100) + '%"></i></div><small class="sk-xp">' + X.into + ' / ' + X.need + ' XP · encore ' + (X.need - X.into) + ' pour le niveau ' + (X.lvl + 1) + '</small></div></div>';
-  h += '<div class="sk-stats"><div><b>' + X.pts + '</b><span>Points libres</span></div><div><b>' + X.spent + '</b><span>Points investis</span></div><div><b>' + X.acq + '/' + X.total + '</b><span>Skills acquis</span></div></div>';
-  h += '<div class="sk-title"><h3>Arbre de compétences</h3><span class="sk-chip">' + X.pts + ' point' + (X.pts > 1 ? 's' : '') + ' libre' + (X.pts > 1 ? 's' : '') + '</span></div><p class="note-p">Chaque geste rapporte de l’XP. À chaque niveau, tu gagnes 1 point à dépenser ici. Monter une compétence demande 1 point et assez de pratique.</p>';
-  h += '<div class="sk-tabs" role="tablist">' + [['all', 'Toutes'], ['culture', 'Culture'], ['entretien', 'Entretien'], ['expertise', 'Expertise']].map(([t, n]) => '<button type="button" role="tab" aria-selected="' + (tab === t) + '" class="sk-tab' + (tab === t ? ' on' : '') + '" data-act="skill-tab" data-t="' + t + '">' + n + '</button>').join('') + '</div><div class="sk-grid">';
-  SK_ORDER.filter(k => tab === 'all' || SK_CAT[k] === tab).forEach(k => {
-    const s = L.find(x => x.k === k); if (!s) return; const st = s.st;
-    const seg = Array.from({ length: s.max }, (_, i) => '<i><b style="width:' + (i < s.lv ? 100 : 0) + '%"></b></i>').join('');
-    let c = '<div class="sk-card' + (s.locked ? ' lock' : '') + '"><div class="sk-top"><svg viewBox="0 0 80 80" aria-hidden="true">' + SKILL_ART(k) + '</svg><span class="sk-lv">' + s.lv + '/' + s.max + '</span></div><h4>' + s.n + '</h4><p>' + (s.locked ? s.d[0] : s.d[s.lv - 1]) + '</p>';
-    if (!st.max && !s.locked) c += '<p class="sk-next">Niveau suivant : ' + s.d[s.lv].charAt(0).toLowerCase() + s.d[s.lv].slice(1) + '</p>';
-    c += '<div class="sk-seg" style="grid-template-columns:repeat(' + s.max + ',1fr)">' + seg + '</div><small>' + (st.max ? 'Niveau maximum · ' + s.use + ' ' + s.unit : s.locked ? 'Débloquée après ' + s.req + ' plantations' : (st.need ? 'Pratique ' + Math.min(s.use, st.need) + ' / ' + st.need + ' ' + s.unit : 'Aucune pratique requise') + ' · ' + s.how) + '</small>';
-    const A = [];
-    if (!st.max) A.push('<button type="button" class="sk-btn dark" data-act="skill-up" data-k="' + k + '"' + (st.can ? '' : ' disabled') + '>' + (st.can ? (s.locked ? 'Débloquer · 1 pt' : 'Améliorer · 1 pt') : st.why) + '</button>');
-    if (!s.locked) {
-      if (k === 'trogne') A.push('<button type="button" class="sk-btn" data-act="skill-trogne">Tailler une trogne</button>');
-      if (k === 'bouture') A.push('<button type="button" class="sk-btn" data-act="skill-mode" data-k="bouture">Prélever une bouture</button>');
-      if (k === 'greffe') A.push('<button type="button" class="sk-btn" data-act="skill-mode" data-k="greffe">Greffer un arbre</button>');
-      if (k === 'sechage' || k === 'transformation') A.push((S.atelier || S.yali) ? '<button type="button" class="sk-btn" data-act="atelier">Ouvrir l’atelier</button>' : '<button type="button" class="sk-btn" disabled>Il faut un atelier (boutique)</button>');
-      if (k === 'fabrication') A.push(Object.keys(G.RECIPES).map(r => { const rc = G.RECIPES[r], ok = s.lv >= rc.lvl && (S.mats.paillage || 0) >= (rc.paillage || 0) && (S.mats.compost || 0) >= (rc.compost || 0); return '<button type="button" class="sk-btn sm" data-act="craft" data-k="' + r + '"' + (ok ? '' : ' disabled') + ' title="' + (s.lv >= rc.lvl ? '' : 'Niveau ' + rc.lvl + ' requis') + '">' + RECIPE_N[r] + ' · ' + (rc.paillage || 0) + ' paillage' + (rc.compost ? ' + ' + rc.compost + ' compost' : '') + (s.lv >= rc.lvl ? '' : ' (niv. ' + rc.lvl + ')') + '</button>'; }).join(''));
-      if (k === 'plantation') A.push('<button type="button" class="sk-btn" data-act="close">Aller planter</button>');
-      if (k === 'tonte') A.push('<button type="button" class="sk-btn" data-act="close">Aller tondre</button>');
-      if (k === 'observation') A.push('<button type="button" class="sk-btn" data-act="cam">Ouvrir l’appareil photo</button>');
-      if (k === 'cuisine') A.push('<button type="button" class="sk-btn" data-act="kitchen">Ouvrir le garde-manger</button>');
-    }
-    c += '<div class="sk-acts">' + A.join('') + '</div></div>';
-    h += c;
-  });
-  if (tab === 'all' || tab === 'expertise') G.advList(S).forEach(a => {
-    const st = a.st;
-    let c = '<div class="sk-card adv' + (st.have ? '' : ' lock') + '"><div class="sk-top"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="26" fill="#f3e3a8"/><path d="M40 18l6 14 15 2-11 10 3 15-13-8-13 8 3-15-11-10 15-2z" fill="#d9a521"/></svg><span class="sk-lv">' + (st.have ? 'Acquise' : 'Avancée') + '</span></div><h4>' + a.n + '</h4><p>' + a.d + '</p>';
-    if (!st.have) c += '<small>' + st.reqs.map(r => (r.ok ? '✓ ' : '• ') + r.n + ' niveau ' + r.need).join(' · ') + '<br>' + (st.prog >= a.prac.n ? '✓ ' : '• ') + Math.min(st.prog, a.prac.n) + ' / ' + a.prac.n + ' ' + a.prac.t + '</small><div class="sk-acts"><button type="button" class="sk-btn dark" data-act="adv-up" data-k="' + a.k + '"' + (st.can ? '' : ' disabled') + '>' + (st.can ? 'Débloquer · ' + a.cost + ' pts' : st.why) + '</button></div>';
-    h += c + '</div>';
-  });
-  h += '</div>';
-  modal(!isY() ? 'Mon jardinier' : yFirst() ? 'Compétences de ' + yFirst() : 'Mes compétences', h, true);
 }
 
 function openStock() { const e = EXTRA(); modal('Matériel', '<p class="note-p">Touche un objet pour le poser dans le jardin.</p><div class="items" style="display:flex;flex-wrap:wrap;gap:8px">' + e.h + '</div>'); }
@@ -2370,10 +1954,6 @@ function openAvis() {
   const q = { peuple: (S.chosenTrad || ''), jour: String(Math.max(0, (S.day || 0) - (S.born || 0))), chapitre: ch, niveau: String((G.xpInfo(S) || {}).lvl || ''), appareil: (PHONE() ? 'téléphone' : 'ordinateur ou tablette') + ' ' + innerWidth + 'x' + innerHeight };
   const url = AVIS_URL + '?' + Object.keys(q).map(k => k + '=' + encodeURIComponent(q[k])).join('&');
   const w = window.open(url, '_blank', 'noopener'); if (!w) location.href = url;
-}
-function openMenu() {
-  const b = (act, icn, l) => '<button type="button" class="btn" data-act="' + act + '">' + (icn ? ico(icn) : '') + l + '</button>';
-  modal('Menu', '<div class="menu" style="gap:10px">' + b('avis', 'book', 'Donner mon avis') + b('son', '', SON.on() ? 'Couper le son' : 'Remettre le son') + b('fab-open', 'leaf', 'Atelier de fabrication') + b('herbier', 'leaf', 'Herbier') + b('journal', 'book', 'Carnet') + b('album', 'leaf', 'Album de la faune') + (isY() ? '' : b('mglist', 'leaf', 'Mini-jeux')) + (LIVE ? '' : b('time', 'clock', 'Temps')) + b('famille', 'leaf', isY() ? 'Peuples' : 'Famille') + b('compte', 'leaf', CLOUD.sess ? 'Mon compte' : 'Compte en ligne') + '</div><h3 style="margin:16px 0 6px">État du jardin</h3><div class="gauges" style="flex-wrap:wrap">' + $('gauges').innerHTML + '</div><div class="sep" style="height:1px;background:var(--line);margin:16px 0"></div><div class="menu" style="gap:10px">' + b('gardens', '', 'Mes parties (' + MAXG + ' emplacements)') + b('tuto-restart', '', 'Revoir le tutoriel') + b('g-reset', '', 'Recommencer cette partie') + '</div>');
 }
 function applyHud() {
   const tl = document.querySelector('.tools'); if (tl) { tl.classList.toggle('shut', !ui.toolsOpen); tl.classList.toggle('act', !!ui.tool && ui.tool !== 'select'); }
@@ -2485,7 +2065,6 @@ const CHOICES = {
   myceliens: { c: '#8a6a9a', v: 'Dans ta maison à moitié enterrée, tu écoutes le sol : champignons, racines, tout ce qui relie les arbres.' },
   veilleurs: { c: '#4a8ab0', v: 'Depuis ton refuge dans les branches, tu observes l’horizon, les oiseaux et les saisons.' }
 };
-function voieHtml() { const v = G.voieInfo(S); if (!v) return ''; const T0 = G.TRIBE_INTRO[v.k] || {}; return '<div class="voie"><h3 class="gh">Ta voie : ' + (T0.ico || '') + ' ' + esc(v.t) + '</h3><p class="note-p" style="font-size:13px">Tu viens des ' + esc(G.TRADS[v.k].n) + '. Ton peuple d’origine te donne ces talents.</p><ul class="voiel">' + v.list.map(x => '<li class="' + (x.on ? 'on' : '') + '"><em>' + (x.lv === 1 ? 'Don' : 'Niv. ' + x.lv) + '</em><b>' + esc(x.t) + (x.on ? '' : ' 🔒') + '</b><span>' + esc(x.d) + '</span></li>').join('') + '</ul></div>'; }
 function voieMaybe() {
   if (!S || ftueOn() || !S.yali || !S.chosen || S.demo || $('layer').innerHTML) return; const v = G.voieInfo(S); if (!v) return;
   if (S.voieSeen == null) { S.voieSeen = Math.max(...v.list.filter(x => x.on).map(x => x.lv)); save(); modal('Ta voie', '<p class="note-p">Nouveauté : ton peuple d’origine te donne maintenant des talents, comme une classe de personnage. Tu restes le Relieur des quatre peuples.</p>' + voieHtml()); return; }
@@ -2507,6 +2086,7 @@ function choiceGo() {
   save(); closeModal(); render(); if (!ftueOn()) setTimeout(introScene5, 6500);
 }
 /*__MISSIONS__*/
+/*__ECRANS__*/
 function renderStr() {
   const m = $('strmenu'); if (!m) return; m.hidden = !ui.strOpen;
   document.querySelectorAll('#tools [data-act="strate-menu"]').forEach(b => b.classList.toggle('on', !!ui.strF || !!ui.strOpen));
@@ -2746,19 +2326,13 @@ function savoirDo(k) {
 }
 function lessonOpen(k) {
   const L = G.LESSONS[k]; if (!L) return; if ((S.lessons || {})[k] != null) { toast('Tu as déjà répondu à cette question.'); return; }
-  modal('La leçon ' + (k === 'gardiens' ? 'd’' : 'de ') + G.swapTxt(S, L.who), '<p class="note-p"><b>' + esc(L.q) + '</b></p><div class="acts" style="flex-direction:column;align-items:stretch">' + L.a.map((x, i) => '<button type="button" class="btn" data-act="lesson-ans" data-k="' + k + '" data-i="' + i + '">' + esc(x) + '</button>').join('') + '</div>');
+  modal('La leçon ' + (/^[AEIOUYÉ]/.test(G.swapTxt(S, L.who)) && !/^Yu/.test(G.swapTxt(S, L.who)) ? 'd’' : 'de ') + G.swapTxt(S, L.who), '<p class="note-p"><b>' + esc(L.q) + '</b></p><div class="acts" style="flex-direction:column;align-items:stretch">' + L.a.map((x, i) => '<button type="button" class="btn" data-act="lesson-ans" data-k="' + k + '" data-i="' + i + '">' + esc(x) + '</button>').join('') + '</div>');
 }
 function lessonAns(k, i) {
   const r = G.lessonAnswer(S, k, i); if (!r.ok) return; save(); const L = G.LESSONS[k];
   modal(r.good ? 'Bonne réponse !' : 'Pas tout à fait…', (r.good ? '' : '<p class="note-p">La bonne réponse : <b>' + esc(L.a[L.ok]) + '</b>.</p>') + '<p class="note-p">' + esc(r.why) + '</p><p class="note-p">' + esc(G.TRADS[L.tr || k].g) + ' te confient <b>' + r.names.map(esc).join(' et ') + '</b> pour le Conseil. ' + (L.tr ? 'Donne-' + (r.names.length > 1 ? 'leur' : 'lui') + ' un chantier dans « Les peuples ».' : 'Tu leur donneras un chantier quand les quatre peuples seront réunis, ou dès maintenant dans « Les peuples ».') + '</p><div class="acts" style="justify-content:center"><button type="button" class="btn sm primary" data-act="conseil-open">Voir le Conseil</button><button type="button" class="btn sm" data-act="close">Plus tard</button></div>');
   render();
 }
-function conseilHtml() {
-  const H = S.conseil || [], J = G.CJOBS;
-  if (!H.length) return '<p class="note-p">Le Conseil est encore vide : chaque peuple te confie des membres à la fin de son chapitre, après sa leçon.</p>';
-  return '<p class="note-p">Chaque membre fait un chantier par jour, même quand tu n’es pas là. ⭐ = spécialité de son peuple : deux fois plus efficace, et son peuple est plus heureux.</p>' + H.map((h, i) => '<div class="trad on" style="margin:0 0 8px"><b>' + esc(h.n) + '</b> <span class="k">' + esc(G.TRADS[h.k].g) + ((G.HABITANTS[h.n] || {}).r ? ' · ' + esc(G.HABITANTS[h.n].r.charAt(0).toLowerCase() + G.HABITANTS[h.n].r.slice(1)) : '') + '</span><div class="acts" style="justify-content:flex-start;flex-wrap:wrap;margin-top:4px">' + Object.keys(J).map(j => '<button type="button" class="btn sm' + (h.job === j ? ' primary' : '') + '" data-act="conseil-set" data-i="' + i + '" data-j="' + j + '" title="' + esc(J[j].d) + '">' + J[j].t + (J[j].spec === h.k ? ' ⭐' : '') + '</button>').join('') + '<button type="button" class="btn sm' + (!h.job ? ' primary' : '') + '" data-act="conseil-set" data-i="' + i + '" data-j="">Repos</button></div></div>').join('');
-}
-function openConseil() { modal('Le Conseil des quatre peuples', conseilHtml(), true); }
 function firstAnimalMaybe() {
   if (!S || ftueOn() || !S.yali || !S.firstAnimal || S.firstAnimalSeen || S.demo) return; S.firstAnimalSeen = 1; save();
   const a = G.FAUNA.find(f => f.id === S.firstAnimal.id) || { n: 'un animal', d: '' };
@@ -2918,7 +2492,7 @@ document.addEventListener('click', e => {
     case 'strate-set': ui.strF = a.dataset.s || ''; render(); break;
     case 'guil-tab': { ui.gTab = a.dataset.k; ui.gTip = null; const c = $('gcard'); render(); if (c) c.scrollTop = 0; break; }
     case 'guil-why': ui.gTip = ui.gTip === a.dataset.id ? null : a.dataset.id; render(); break;
-    case 'guil-soins': ui.gOpen = false; render(); openGardener(); break;
+    case 'guil-soins': ui.gOpen = false; render(); openGardener('act'); break;
     case 'guil-claim-all': { let n = 0; for (let i = 0; i < 40; i++) { const q = G.guildeon(S).qs.find(x => x.done && !x.claimed && !x.daily); if (!q || !G.claimQuest(S, q.id).ok) break; n++; } if (n) { SON.play('soigner'); toast('🎁 ' + n + ' récompenses reçues.'); ui.gUntil = 0; render(); } break; }
     case 'guil-toggle': ui.gOpen = !ui.gOpen; ui.gUntil = 0; render(); break;
     case 'guil-claim': { const r = G.claimQuest(S, a.dataset.id); if (r.ok) { SON.play('soigner'); toast('Bonus de Guildéon : ' + r.label + '.'); ui.gUntil = 0; render(); } break; }
@@ -3080,7 +2654,10 @@ document.addEventListener('click', e => {
     case 'serre-cut': { const r = G.bouturer(S, +a.dataset.i); if (!r.ok) { toast(r.msg); break; } toast('Bouture de ' + r.name.toLowerCase() + ' mise en pot : prête dans ' + r.days + ' jours.'); save(); render(); S.nurs ? nuBack() : openSerre('bouture'); break; }
     case 'serre-collect': { const r = G.collectCut(S, +a.dataset.k); if (!r.ok) { toast(r.msg); break; } toast('Bouture prête : ' + r.n + ' carte' + (r.n > 1 ? 's' : '') + ' de ' + r.name.toLowerCase() + ' en pot, à planter dans la forêt.'); save(); render(); S.nurs ? nuBack() : openSerre('bouture'); break; }
     case 'serre-collect-all': { const n = G.collectCuts(S); toast(n + ' bouture' + (n > 1 ? 's' : '') + ' récupérée' + (n > 1 ? 's' : '') + ' : elles sont dans tes pots.'); save(); render(); S.nurs ? nuBack() : openSerre('bouture'); break; }
-    case 'gj-open': openGardener(); break;
+    case 'gj-open': openGardener('act'); break;
+    case 'gj-tab': openGardener(a.dataset.t); break;
+    case 'habitant': openHabitant(a.dataset.n); break;
+    case 'skill-sel': ui.skSel = ui.skSel === a.dataset.k ? null : a.dataset.k; openSkills(); break;
     case 'gj-amen': closeModal(); openAmenager(); break;
     case 'gj-spade': closeModal(); ui.tool = 'spade'; ui.mode = null; ui.spade = null; ui.mvFrom = -1; ui.delPending = -1; render(); openSpade(); break;
     case 'gj-plant': { const pid = +a.dataset.pid, ps = planSlots(pid); if (!ps.n) { toast(ps.why); break; } closeModal(); ui.tool = 'select'; ui.mode = { type: 'plant', pid }; render(); toast('Choisis un emplacement : ' + ps.n + ' possible' + (ps.n > 1 ? 's' : '') + '.'); break; }
@@ -3102,7 +2679,6 @@ document.addEventListener('click', e => {
     case 'team-cancel': ui.teamEdit = null; openSerre('jardinier'); break;
     case 'team-save': { const k = a.dataset.k, f = $('t-first'), l = $('t-last'), fv = f ? f.value.trim() : ''; S.team = S.team || {}; if (k === 'guil') S.team.guil = { name: fv || 'Guildéon' }; else { S.team[k] = { first: fv, last: l ? l.value.trim() : '' }; if (k === (S.gardener && S.gardener.g === 'f' ? 'f' : 'm') && S.gardener) S.gardener = Object.assign({}, S.gardener, { first: fv, last: l ? l.value.trim() : '' }); } ui.teamEdit = null; save(); render(); openSerre('jardinier'); break; }
     case 'team-pick': { S.team = Object.assign({}, S.team, { act: a.dataset.k }); save(); if (window.V3D && V3D.setWorker) V3D.setWorker(a.dataset.k); render(); toast(wName(a.dataset.k) + ' est au jardin.'); openSerre('jardinier'); break; }
-    case 'skill-tab': ui.skTab = a.dataset.t; openSkills(); break;
     case 'skill-up': { const r = G.skillUp(S, a.dataset.k); if (r.ok) toast('Compétence « ' + r.name + ' » : niveau ' + r.lv + '.'); else toast(r.msg); save(); render(); openSkills(); break; }
     case 'adv-up': { const r = G.advUp(S, a.dataset.k); if (r.ok) toast('Spécialisation « ' + r.name + ' » acquise !'); else toast(r.msg); save(); render(); openSkills(); break; }
     case 'tuto-skip': S.tuto = { done: true }; save(); renderTuto(); render(); break;
@@ -3116,7 +2692,7 @@ document.addEventListener('click', e => {
     case 'meteo-oui': closeModal(); meteoOn(); break;
     case 'meteo-non': meteoSet({ off: 1 }); closeModal(); toast('D’accord : la météo reste celle du jeu. Tu peux changer d’avis dans ta fiche de personnage.'); break;
     case 'meteo-ask': meteoAsk(); break;
-    case 'profil': if (isY()) openGardener(); else openHouse('famille'); break;
+    case 'profil': if (isY()) openGardener('moi'); else openHouse('famille'); break;
     case 'table-open': openTable(); break;
     case 'avis': openAvis(); break;
     case 'tribe-info': openTribe(a.dataset.p); break;

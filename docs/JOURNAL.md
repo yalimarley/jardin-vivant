@@ -4,14 +4,14 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
-## 30 décembre 2026 · Claude · branche `mesure-retours` (pas encore publiée)
+## 30 décembre 2026 · Claude · branche `mesure-retours` (publiée)
 
 - Demande de Yali (« Oui ») : créer la table qui mesure les retours et mettre le GDD à jour sur Notion.
 - **Supabase touché** : migration `jv_retour` sur `itqvpmdxmzxubhmtezub`, une table neuve et rien d'autre (`supabase/jv_retour.sql`). Le jeu peut seulement ajouter des lignes. Lecture : `supabase/jv_retour_lecture.sql`.
 - Jeu : `rvMesure` dans `src/ftue.js`. Une ligne par jour de visite, de 0 à 30, avec un numéro au hasard propre à cette mesure. Hors de la sauvegarde ; rien si le navigateur refuse le suivi ; numéro effacé à la première visite après 30 jours.
 - Vérifié : tests du moteur ; navigateur simulé (premier jour, même jour, lendemain, coupure de réseau, 7 jours, 37 jours, refus du suivi) ; ajout accepté par la vraie table, puis annulé ; droits de la table ; requête de lecture sur des données inventées. Non vérifié : un vrai envoi depuis le site en ligne.
 - GDD : première semaine, « À demain » et mesure des retours ajoutés.
-- Reste : accord de Yali pour publier sur `main`.
+- Publié sur `main` avec l’accord de Yali (« Ok »).
 
 ## 30 décembre 2026 · Claude · branche `premiere-semaine` (publiée)
 

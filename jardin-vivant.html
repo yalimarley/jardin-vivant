@@ -9948,7 +9948,7 @@ function make(P) {
     { id: 'alc', nm: 'Los Alcornocales', pays: 'Espagne', type: 'forêt méditerranéenne', lat: 36.3, lon: -5.5, txt: 'Son défi : la sécheresse et le feu. Les chênes-lièges y poussent avec l’aide des habitants.', indice: 'Elle pousse sur une montagne isolée.' },
     { id: 'kom', nm: 'Komi', pays: 'Russie', type: 'forêt boréale', lat: 63, lon: 58.5, txt: 'Son défi : un froid long et un été très court. Les pins, les épicéas et les mélèzes y règnent.', indice: 'Un tout petit caméléon ne vit que là.' }];
   const LIEUX = { jardin: 'ton premier jardin', alc: 'Los Alcornocales', kom: 'Komi' }, lieuOf = s => s && s.lieu || 'jardin';
-  /* le guide sur place : une mission à la fois. Jara (le ciste, en espagnol) : choisi par Yali. Zarni (« en or », en komi) : provisoire, choix de Yali en attente. */
+  /* le guide sur place : une mission à la fois. Jara (le ciste, en espagnol) : choisi par Yali. Zarni (« en or », en komi) : gardé après le « Oui » de Yali. */
   const GUIDES = { kom: { n: 'Zarni', r: 'Guide de la forêt de Komi', d: 'Prend soin des élans et connaît chaque sentier de la taïga.', tips: ['La neige est une couverture : laisse-la sur tes plantes. Prépare tes graines en attendant.', 'La neige fond et arrose tout. C’est le moment de planter.', 'L’été est court et les jours sont très longs. Plante vite, et garde du paillage : une gelée peut revenir.', 'Le froid arrive. Plante encore quelques arbres, puis laisse la neige faire le reste.'],
     q: [
       { id: 'pin', t: 'Plante un pin de Sibérie', say: 'C’est le grand pin de cette forêt. Ses pignons nourrissent les oiseaux et les gens.', need: 1, have: s => vivants(s).filter(c => P[c.pid].name === 'Pin de Sibérie').length, rw: { paillage: 4 }, go: 'c-plant' },

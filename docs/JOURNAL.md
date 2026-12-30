@@ -4,7 +4,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
-## 30 décembre 2026 · Claude · branche `boutique-lisible` (non publiée)
+## 30 décembre 2026 · Claude · branche `boutique-lisible` (publiée)
 
 - Demande de Yali : boutique en images avec filtres, qui ne montre que les objets utiles au moment où l'on joue et les débloque quand on en a besoin.
 - `src/boutique.js` (nouveau, injecté par `src/build.py`) : `openShop` s'ouvre sur « Utile maintenant », avec la raison sur chaque carte. Rayons en images (semis, sol, eau, protéger, faune, cuisine, décor), un rayon vide n'apparaît pas ; filtre « Je peux acheter ».
@@ -14,7 +14,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - Vérifié : tests du moteur ; début de partie, partie avancée et partie hors mode peuples à 390×844 ; partie avancée à 1200×850 ; achats et filtres ; aucune erreur. Image : `docs/essais/boutique_en_images.png`.
 - Non vérifié : vrai téléphone, tablette.
 - À faire en fin de journée, à la demande de Yali : mettre à jour le GDD sur Notion (germination, don des Gardiens, mesure des 7 étapes, sons, boutique).
-- Branche poussée, `main` non touché, Supabase non touché.
+- Publié sur `main` avec l'accord de Yali (« Ok »). Supabase non touché.
 
 ## 30 décembre 2026 · Claude · branche `nursery-lisible` (publiée)
 

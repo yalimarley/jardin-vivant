@@ -239,8 +239,11 @@ const BUILD = {tree:buildTree, shrub:buildShrub, herb:buildHerb, broad:buildBroa
 /* ---------- état et utilitaires du jeu ---------- */
 /* Los Alcornocales : arbres toujours verts, herbe verte en hiver et blonde en été */
 const PAL_ALC = { spring: { gA: 0x7fa84f, gB: 0x96b85e, leafA: 0x6f8f4a, leafB: 0x86a35a, blossom: 0x86a35a, tuft: 0x93b45c }, summer: { gA: 0xb9a558, gB: 0xcbb56a, leafA: 0x66834a, leafB: 0x7c9656, blossom: 0x66834a, tuft: 0xc4ae62, sky: 0xcfe6f2 } };
+/* Komi : taïga sombre, été vert et court, bouleaux et mélèzes dorés à l'automne */
+const PAL_KOM = { spring: { gA: 0x86a866, gB: 0x9dbb78, leafA: 0x8fb45a, leafB: 0xa9c95f, blossom: 0xa9c95f }, summer: { gA: 0x5f9a4c, gB: 0x76ac5a, leafA: 0x6f9f4c, leafB: 0x86b25a, blossom: 0x6f9f4c, sky: 0xcbe4f0 }, autumn: { gA: 0x9a9450, gB: 0xb3a75c, leafA: 0xe0b23c, leafB: 0xd0a23a, blossom: 0xe0b23c } };
+const PALS = { alc: PAL_ALC, kom: PAL_KOM };
 let vLieu = null;
-const palS = name => vLieu === 'alc' && PAL_ALC[name] ? Object.assign({}, SEASONS[name], PAL_ALC[name]) : SEASONS[name];
+const palS = name => PALS[vLieu] && PALS[vLieu][name] ? Object.assign({}, SEASONS[name], PALS[vLieu][name]) : SEASONS[name];
 let season = 'summer', curS = SEASONS.summer, trans = null, hour = 15;
 const CELL = 2.1;
 let A = null, R = null, scene, camera, canvas, wrap, bdiv, ro = null;
@@ -1760,6 +1763,7 @@ function triGeo(sp, lod) {
 }
 const TREEDUM = new T.Object3D(), cTc = new T.Color(), cFor = new T.Color(), cBare = new T.Color(0x7d6b5c);
 const TRH = { chene: [4.2, 1.8], bouleau: [4.8, 2], sapin: [4.5, 2.5], cypres: [5.5, 3] };
+const rk = (x, z) => Math.abs(Math.sin(x * 41.3 + z * 17.7) * 9137.31) % 1; /* Komi : surtout des conifères, quelques bouleaux */
 function buildFarTrees() {
   /* forêt tout autour de la parcelle : modèles Tripo en instances, feuillage teinté selon la saison */
   (SC.grp || []).forEach(g => { gTerr.remove(g.leaf); if (g.trunk) gTerr.remove(g.trunk); g.leaf.dispose(); if (g.trunk) g.trunk.dispose(); }); SC.grp = [];
@@ -1769,7 +1773,7 @@ function buildFarTrees() {
     const a = rnd() * 6.283, r = 10 + Math.pow(rnd(), 1.15) * 96, x = Math.cos(a) * r * 1.1, z = Math.sin(a) * r * 1.1;
     if ((Math.abs(x) < x0 && Math.abs(z) < z0) || Math.abs(x) > 106 || Math.abs(z) > 106) continue; if ((z > 0 && Math.hypot(x, z) < 40) || z > 28 || fieldMask(x, z) > .003 || forestMask(x, z) > .003 || nearGate(x, z)) continue; /* pas de grands arbres entre la caméra et le jardin, ni autour de la caméra (z ≈ 50) */
     const f = gnoise(x * .7 + 11, z * .7 - 5) + gnoise(x * 1.9, z * 1.9) * .5; if (f < -.2 && rnd() < .9) continue;
-    const y = hAt(x, z), con = rnd() < (y > 7 ? .75 : .22), q = rnd(), sp = con ? (q < .55 ? 'sapin' : 'cypres') : (q < (phone ? .8 : .65) ? 'bouleau' : 'chene'), hh = TRH[sp];
+    const y = hAt(x, z), con = rnd() < (y > 7 ? .75 : .22), q = rnd(), sp = vLieu === 'kom' ? (rk(x, z) < .72 ? 'sapin' : 'bouleau') : con ? (q < .55 ? 'sapin' : 'cypres') : (q < (phone ? .8 : .65) ? 'bouleau' : 'chene'), hh = TRH[sp];
     P.push({ x, y, z, con, sp, H: (hh[0] + rnd() * hh[1]) * (.4 + Math.hypot(x, z) / 120) * (.85 + rnd() * .35), r1: rnd(), r2: rnd(), r3: rnd(), ry: rnd() * 6.28 });
   }
   const mkI = (geo_, mat_, n) => { const m = new T.InstancedMesh(geo_, mat_, Math.max(1, n)); m.frustumCulled = false; m.count = n; gTerr.add(m); return m; };
@@ -1783,7 +1787,7 @@ function buildFarTrees() {
   // grands arbres de la vallée (modèles Tripo détaillés)
   const hr = srand(321), names = ['chene', 'bouleau', 'sapin', 'chene', 'cypres', 'sapin', 'chene', 'bouleau'];
   for (let i = 0; i < 16; i++) {
-    const nm = names[i % names.length], a = hr() * 6.283, r = 52 + hr() * 30; let x = Math.cos(a) * r * 1.2, z = Math.sin(a) * r;
+    const nm = vLieu === 'kom' ? (i % 4 === 1 ? 'bouleau' : 'sapin') : names[i % names.length], a = hr() * 6.283, r = 52 + hr() * 30; let x = Math.cos(a) * r * 1.2, z = Math.sin(a) * r;
     if (Math.abs(x) < x0 && Math.abs(z) < z0) { x *= 1.8; z *= 1.5; }
     if (z > 28) z = -z; /* la caméra est côté z > 0 : un grand arbre à côté d'elle masquerait l'écran */
     if (forestMask(x, z) > .003 || nearGate(x, z)) continue;
@@ -1795,7 +1799,7 @@ function buildFarTrees() {
 }
 let treeSucc = 1;
 function treeGrow(i, p) { if (treeSucc >= 1) return 1; const h = Math.abs(Math.sin((p.x * 12.9898 + p.z * 78.233) * 43758.5453)) % 1, th = .08 + .8 * h; return Math.max(.001, Math.min(1, (treeSucc - th) / .22)); } /* parties Yali : la forêt du fond pousse avec le retour de la vie */
-/* pas de sapins à Los Alcornocales */
+/* pas de sapins à Los Alcornocales ; à Komi, ni chênes ni cyprès (voir buildFarTrees) */
 function treesLieu() { const n = vLieu === 'alc'; (SC.grp || []).forEach(q => { if (q.sp === 'sapin') { q.leaf.visible = !n; if (q.trunk) q.trunk.visible = !n; } }); (SC.hero || []).forEach(h => { if (h.nm === 'sapin') h.g.visible = !n; }); }
 function treesPlace() {
   treesLieu(); if (!SC.grp) return;
@@ -1922,6 +1926,7 @@ function bitUpdate(st) {
     const m = new T.Mesh(g, new T.MeshLambertMaterial({ map: tx, transparent: z.st === 'travaux', opacity: z.st === 'travaux' ? .55 : 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.renderOrder = 2; m.receiveShadow = true; gTerr.add(m); bitMeshes.push(m);
   });
 }
+const cTN = new T.Color(0xf4f8fb);
 function paintTerrain() {
   const p = tg.attributes.position, col = tg.attributes.color, S = curS; cA.setHex(S.gA); cB.setHex(S.gB);
   for (let i = 0; i < p.count; i++) {
@@ -1931,7 +1936,8 @@ function paintTerrain() {
     { const dd = Math.hypot(x, z); if (dd > HW + 8) { const f = gnoise(x * .7 + 11, z * .7 - 5) + gnoise(x * 1.9, z * 1.9) * .5; cFor.setHex(S.leafA).multiplyScalar(.78); cT.lerp(cFor, smooth(-.15, .5, f) * smooth(HW + 8, HW + 24, dd) * .6); } }
     if (y > 11) cT.lerp(cR, smooth(11, 18, y) * .55); if (season === 'winter') { cT.lerp(cS, smooth(-.5, 2.5, y) * .5 + .3); const sn = gnoise(x * 1.1 + 7, z * 1.1 - 3) + gnoise(x * 2.7, z * 2.7) * .4 + (tvar[i] - .5) * .5; cT.lerp(cSoilW, (1 - smooth(-.2, .6, sn)) * .6); cT.lerp(cFrostW, smooth(.35, .9, sn) * .35); } if (frost) cT.lerp(cF, frost * .35);
     if (succB > 0) { const dd = Math.hypot(x, z), gn2 = gnoise(x * .6 + 3, z * .6 - 8); cT.lerp(cBareY, Math.min(.85, succB * (.55 + .3 * smooth(-.3, .4, gn2)) * (1 - smooth(HW + 14, HW + 60, dd) * .35))); }
-    if (HALO.paint.length) { let hl = 0; for (const q of HALO.paint) { const d = Math.hypot(x - q[0], z - q[1]); if (d < q[2]) hl = Math.max(hl, 1 - smooth(q[2] * .55, q[2], d)); } if (hl > 0) { cHaloG.setHex(0x4f9a3c).lerp(cB, .15); cT.lerp(cHaloG, Math.min(1, hl * .95)); } }
+    const nei = vLieu === 'kom' && season === 'winter'; if (nei) cT.lerp(cTN, .8); /* Komi : la neige couvre même la terre abîmée */
+    if (HALO.paint.length) { let hl = 0; for (const q of HALO.paint) { const d = Math.hypot(x - q[0], z - q[1]); if (d < q[2]) hl = Math.max(hl, 1 - smooth(q[2] * .55, q[2], d)); } if (hl > 0) { cHaloG.setHex(0x4f9a3c).lerp(cB, .15); cT.lerp(cHaloG, Math.min(1, hl * (nei ? .3 : .95))); } }
     if (HALO.prog > 0) { const dd = Math.hypot(x, z), gn3 = gnoise(x * .5 - 4, z * .5 + 9); cHaloG.setHex(0x5aa044); cT.lerp(cHaloG, HALO.prog * .45 * (.7 + .3 * smooth(-.3, .4, gn3)) * (1 - smooth(HW + 4, HW + 22, dd))); }
     col.setXYZ(i, cT.r, cT.g, cT.b);
   }
@@ -2004,19 +2010,20 @@ function haloMesh() {
   const m = new T.Mesh(new T.CircleGeometry(1, 48), new T.MeshBasicMaterial({ map: haloTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
   m.rotation.x = -Math.PI / 2; m.renderOrder = 3; m.visible = false; scene.add(m); return m;
 }
+const mabuKey = () => vLieu === 'kom' && season === 'winter' ? 'kom-neige' : vLieu;
 function buildMabu() {
-  const g = new T.Group(), r = srand(4177), alc = vLieu === 'alc', cols = alc ? [0x6b8a4c, 0x7d9a55, 0x5f7d44, 0x8ca863] : [0x2c6a3a, 0x357a41, 0x3f8a46, 0x2a5f36];
+  const g = new T.Group(), r = srand(4177), alc = vLieu === 'alc', kom = vLieu === 'kom', cols = mabuKey() === 'kom-neige' ? [0x9fb8b4, 0xb7cbc8, 0x86a5a0, 0xc9d8d8] : kom ? [0x2f5f4c, 0x3a6f58, 0x28533f, 0x447a5e] : alc ? [0x6b8a4c, 0x7d9a55, 0x5f7d44, 0x8ca863] : [0x2c6a3a, 0x357a41, 0x3f8a46, 0x2a5f36];
   const sol = new T.Mesh(new T.CircleGeometry(40, 40), new T.MeshBasicMaterial({ color: alc ? 0xa9a05a : 0x3d7a3e, fog: false })); sol.rotation.x = -Math.PI / 2; sol.position.y = .2; g.add(sol);
   for (let i = 0; i < 46; i++) {
     const a = r() * 6.283, d = Math.sqrt(r()) * 33, h = 9 + (1 - d / 33) * 14 + r() * 7, w = h * (.28 + r() * .12);
-    const rond = alc || i % 4 !== 0, m = new T.Mesh(rond ? new T.IcosahedronGeometry(h * .36, 1) : new T.ConeGeometry(w, h, 7), new T.MeshLambertMaterial({ color: cols[i % 4], flatShading: true, fog: false })); /* forêt tempérée : surtout des feuillus, quelques conifères */
-    if (rond) m.scale.y = alc ? .8 : 1.15; m.position.set(Math.cos(a) * d, rond ? h * .6 : h / 2, Math.sin(a) * d); g.add(m);
+    const rond = kom ? i % 7 === 0 : alc || i % 4 !== 0, m = new T.Mesh(rond ? new T.IcosahedronGeometry(h * .36, 1) : new T.ConeGeometry(w, h, 7), new T.MeshLambertMaterial({ color: kom && rond ? (mabuKey() === 'kom-neige' ? 0xb9b3a4 : 0x8fae58) : cols[i % 4], flatShading: true, fog: false })); /* forêt tempérée : surtout des feuillus, quelques conifères */
+    if (kom) m.scale.set(rond ? .5 : .85, rond ? .62 : 1.12, rond ? .5 : .85); else if (rond) m.scale.y = alc ? .8 : 1.15; m.position.set(Math.cos(a) * d, rond ? h * (kom ? .5 : .6) : h / 2, Math.sin(a) * d); g.add(m);
     if (rond) { const tr = new T.Mesh(new T.CylinderGeometry(h * .035, h * .055, h * .4, 5), new T.MeshLambertMaterial({ color: alc ? 0xb8592c : 0x6b4a2c, fog: false })); tr.position.set(m.position.x, h * .2, m.position.z); g.add(tr); }
   }
   const dome = new T.Mesh(new T.SphereGeometry(40, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: 0x7ec8ff, transparent: true, opacity: .2, depthWrite: false, side: T.DoubleSide, fog: false }));
   const rim = new T.Mesh(new T.SphereGeometry(43, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: .1, depthWrite: false, side: T.BackSide, fog: false }));
   dome.renderOrder = 4; rim.renderOrder = 4; g.add(dome, rim); g.position.set(MABU_XZ[0], 0, MABU_XZ[1]); scene.add(g);
-  return { g, dome, rim, k: vLieu };
+  return { g, dome, rim, k: mabuKey() };
 }
 
 /* vie dans les bulles : touffes, fleurs et poussières lumineuses (plus la bulle est large, plus il y en a) */
@@ -2072,7 +2079,7 @@ function syncHalos(S) {
   const key = L.map(h => h.x.toFixed(1) + ',' + h.z.toFixed(1) + ',' + (Math.round(h.r * 4) / 4)).join(';');
   if (key !== HALO.key) { HALO.key = key; HALO.paint = L.map(h => [h.x, h.z, h.r]); HALO.prog = on ? A.G.mabuProgress(S) : 0; if (typeof tg !== 'undefined' && tg) paintTerrain(); rebuildLife(HALO.paint); }
   HALO.prog = on ? A.G.mabuProgress(S) : 0;
-  if (HALO.mabu && HALO.mabu.k !== vLieu) { scene.remove(HALO.mabu.g); HALO.mabu.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); HALO.mabu = null; }
+  if (HALO.mabu && HALO.mabu.k !== mabuKey()) { scene.remove(HALO.mabu.g); HALO.mabu.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); HALO.mabu = null; }
   if (on && !HALO.mabu) HALO.mabu = buildMabu(); if (HALO.mabu) HALO.mabu.g.visible = on;
   syncCorr(S, on);
 }
@@ -2826,8 +2833,8 @@ function sync() {
   { const nb = S.yali ? Math.round((1 - A.G.succession(S)) * 10) / 10 : 0; if (nb !== succB || (nb > 0 && !crackMesh && tg)) { succB = nb; if (tg) paintTerrain(); crackUpdate(nb); } } if (tg) bitUpdate(S);
   { const ts = S.yali ? Math.round(A.G.succession(S) * 20) / 20 : 1; if (ts !== treeSucc) { treeSucc = ts; if (SC.grp) treesPlace(); } }
   if (!S.spots) { if (S.grid.some(c => c)) A.G.adoptLegacy(S); else S.spots = []; }
-  const m = A.G.dateOf(S.day).m, lieu = S.lieu === 'alc' ? 'alc' : null, chg = lieu !== vLieu; vLieu = lieu;
-  const sk = lieu ? ({ winter: 'spring', autumn: 'summer' })[seasonKey(m)] || seasonKey(m) : seasonKey(m);
+  const m = A.G.dateOf(S.day).m, lieu = PALS[S.lieu] ? S.lieu : null, chg = lieu !== vLieu; vLieu = lieu; if (chg && SC.grp && SC.grp.length) buildFarTrees();
+  const sk = lieu === 'kom' ? (m >= 10 || m <= 3 ? 'winter' : m === 4 ? 'spring' : m <= 7 ? 'summer' : 'autumn') : lieu ? ({ winter: 'spring', autumn: 'summer' })[seasonKey(m)] || seasonKey(m) : seasonKey(m);
   COLS = ncols; ROWS = nrows; STRN = A.STR; BCOLS = Math.ceil(COLS / 2); BROWS = Math.ceil(ROWS / 2); HW = BCOLS * GS / 2 + 1.5; HH = BROWS * GS / 2 + 1.5;
   if (sk !== season || first || chg) applySeason(sk, first || chg);
   syncHalos(S);

@@ -4,6 +4,19 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 30 décembre 2026 · Claude · branche `komi` (non publiée)
+
+- Demande de Yali : préparer Komi (forêt boréale, Russie) et proposer trois noms de guide. Avec elle, la carte offre un vrai choix entre deux forêts.
+- Arrivée en six images : la taïga, le climat, les trois étages, le casse-noix qui sème les pins, l'élan, le guide. Dessins dans `src/monde.js` (`kom…`).
+- Climat (`weatherKom`) : neige au sol de novembre à la mi-avril (`w.manteau`), fonte (`w.fonte`), été court, gelées possibles en juin, août et septembre. Nouveauté : **la neige protège** les petites plantes et les jeunes arbres du grand froid et garde l'eau. Une gelée d'été abîme les petites plantes sans paillage ni arbre voisin. `w.nord` : le froid normal n'est pas annoncé comme un gel. Croissance par mois propre au lieu (`SEASONF_LIEU`).
+- Plantes : liste `PAYS.kom` (27). Quatre arbres ajoutés à la fin de `data/plants2.json` : 702 Pin de Sibérie, 703 Épicéa de Sibérie, 704 Mélèze de Sibérie, 705 Bouleau blanc ; trois fiches ajoutées à la fin de `data/herbier.json`. Ils peuvent aussi sortir dans les autres jardins. Le premier colis contient toujours un pin de Sibérie.
+- Guide : cinq missions, un conseil par saison. **Nom provisoire « Zarni »** (`GUIDES` dans `src/engine.js`), choix de Yali en attente.
+- 3D : neige au sol l'hiver, sapins et bouleaux tout autour (`buildFarTrees` est refait au changement de lieu), forêt de conifères à l'horizon. Carte du monde un peu plus haute pour que l'épingle ne soit plus coupée.
+- Indice de Komi sur Mabu : « Un tout petit caméléon ne vit que là. »
+- Vérifié : tests du moteur (Komi, voyage direct Komi → Los Alcornocales) ; arrivée en 390×844, 844×390, 820×1180 ; jardin l'hiver, l'été et l'automne en 1200×850 ; les deux premières forêts inchangées à l'écran. Images : `docs/essais/komi_arrivee.png`, `docs/essais/komi_saisons.png` (partie d'essai).
+- Équilibre à surveiller : avec le même entretien, un robot perd moins de plantes à Komi que dans le premier jardin (10 contre 38 sur 144). Les températures par mois sont une approximation d'après les relevés de la région. Non vérifié : vrai téléphone, sauvegarde en ligne réelle.
+- Non publié. Supabase non touché.
+
 ## 30 décembre 2026 · Claude · branche `voyage-entre-forets`, Los Alcornocales (publiée)
 
 - Demande de Yali : préparer Los Alcornocales (arrivée en images, climat sec, plantes, guide).

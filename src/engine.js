@@ -178,7 +178,26 @@ function weatherAlc(day, hk) {
   }
   return brume ? { tmin, tmax, rain, ev, hail, brume } : { tmin, tmax, rain, ev, hail };
 }
-const METEO_LIEU = { alc: weatherAlc };
+/* Komi (taïga, nord-est de l'Europe) : de novembre à la mi-avril, la neige couvre le sol (« manteau ») ; elle fond au printemps (« fonte ») ; l'été est court et une gelée peut revenir en juin ou en août.
+   nord : le froid y est normal, seule une vraie gelée hors saison (ev « gel ») est annoncée. */
+const CLIM_KOM = [[-21,-13],[-20,-11],[-14,-4],[-5,4],[1,11],[7,18],[11,22],[8,18],[3,11],[-3,3],[-12,-5],[-18,-11]], RAINP_KOM = [0,0,0,.25,.32,.36,.38,.42,.42,.4,0,0];
+const SEASONF_LIEU = { kom: [.15,.15,.2,.55,1.1,1.4,1.4,1.3,.9,.5,.2,.15] }; // été court, mais très longues journées
+function weatherKom(day, hk) {
+  const D = dateOf(day), m = D.m, r = mulberry(day * 7919 + 317), b = CLIM_KOM[m], sw = (r() - .5) * 7, H = 1 + 1.2 * (hk || 0), manteau = m >= 10 || m <= 2 || (m === 3 && D.d <= 15), fonte = !manteau && (m === 3 || (m === 4 && D.d <= 10));
+  let tmin = r1(b[0] + sw), tmax = r1(b[1] + sw + (r() - .5) * 2), rain = !manteau && r() < RAINP_KOM[m] ? r1(1 + r() * r() * 14) : 0, ev = null, hail = false;
+  if (m >= 5 && m <= 7) tmin = Math.max(tmin, 3); if (manteau) tmax = Math.min(tmax, -1);
+  if (day >= 14) {
+    let cold = false; if (m === 11 || m <= 1) for (let k = 0; k < 3; k++) { const d0 = day - k, m0 = dateOf(d0).m; if (d0 >= 14 && (m0 === 11 || m0 <= 1) && xr(d0, 62) < .05) { cold = true; break; } }
+    if (cold) { ev = 'froid'; tmin = r1(-29 - xr(day, 63) * 8); tmax = r1(tmin + 7); }
+    else if ((m === 5 && D.d <= 20 && xr(day, 64) < .12) || (m === 7 && D.d >= 12 && xr(day, 64) < .12) || (m === 8 && xr(day, 64) < .12)) { ev = 'gel'; tmin = r1(-1 - xr(day, 65) * 3); tmax = r1(Math.min(tmax, 13)); }
+    else if (m === 6 && xr(Math.floor(day / 7), 66) < .25 + .2 * (hk || 0) && day % 7 < 4) { ev = 'secheresse'; rain = 0; }
+    else if (m >= 5 && m <= 7 && xr(day, 67) < .05 * H) { ev = 'orage'; rain = r1(rain + 8 + xr(day, 68) * 12); hail = xr(day, 69) < .25; }
+    else if ((m === 9 || m === 4) && xr(day, 70) < .04 * H) { ev = 'tempete'; rain = r1(rain + 5); }
+    else if (xr(day, 71) < .025 * H) ev = 'vent';
+  }
+  const w = { tmin, tmax, rain, ev, hail, nord: true }; if (manteau) w.manteau = true; if (fonte) w.fonte = true; return w;
+}
+const METEO_LIEU = { alc: weatherAlc, kom: weatherKom };
 function weather(day, hk) {
   const m = dateOf(day).m, r = mulberry(day * 7919 + 101), b = CLIM[m], sw = (r() - .5) * 7;
   const tmin = r1(b[0] + sw), tmax = r1(b[1] + sw + (r() - .5) * 2);
@@ -200,7 +219,7 @@ function realMix(w, R, m) {
 /* Début de partie peuples : 3 jours de calme (pas de canicule, gel, orage ni sécheresse), le temps de planter ses premières graines */
 const graceOf = (s, day) => !!(s && s.yali && s.born != null && day - s.born <= 3 && day >= s.born);
 function calmOf(w) { const o = Object.assign({}, w); o.ev = null; o.hail = false; o.tmin = r1(Math.max(o.tmin, 1.2)); o.tmax = r1(Math.min(Math.max(o.tmax, o.tmin + 3), 28)); if (o.rain > 8) o.rain = 8; return o; }
-const climate = (s, day) => { const loc = s && METEO_LIEU[s.lieu]; if (loc) { const w = loc(day, warmOf(s)); return graceOf(s, day) ? calmOf(w) : w; } /* loin de chez soi, la météo réelle du joueur ne compte pas */
+const climate = (s, day) => { const loc = s && METEO_LIEU[s.lieu]; if (loc) { const w = loc(day, warmOf(s)); return graceOf(s, day) ? (w.nord ? Object.assign({}, w, { ev: null, hail: false }) : calmOf(w)) : w; } /* loin de chez soi, la météo réelle du joueur ne compte pas */
   let w = weather(day, warmOf(s)); if (graceOf(s, day)) w = calmOf(w); const R = s && s.realWx; return R && R.day === day ? realMix(w, R, dateOf(day).m) : w; };
 const GW = COLS >> 1, NR = 5.2;
 const gkOf = i => (((i / COLS) | 0) >> 1) * GW + ((i % COLS) >> 1);
@@ -962,7 +981,8 @@ function make(P) {
 
   // ----- booster -----
   /* plantes du pays : sauvages et cultivées de la région ; ailleurs que dans le premier jardin, elles passent en premier dans les colis, les graines du jour et les surprises */
-  const PAYS = { alc: ['Chêne-liège', 'Chêne vert ballote', 'Olivier', 'Olivier Picual', 'Olivier Hojiblanco', 'Caroubier', 'Pin parasol', 'Figuier', 'Amandier', 'Arbousier', 'Myrte', 'Ciste', 'Pistachier lentisque', 'Romarin', 'Laurier sauce', 'Câprier', 'Grenadier', 'Vigne', 'Salsepareille', 'Vesce commune', 'Fenouil commun', 'Pois chiche', 'Fève', 'Lupin à fleurs jaunes', 'Origan', 'Artichaut', 'Sauge', 'Thym', 'Trèfle blanc'] };
+  const PAYS = { kom: ['Pin de Sibérie', 'Épicéa de Sibérie', 'Mélèze de Sibérie', 'Bouleau blanc', 'Sorbier des oiseleurs', 'Sureau rouge', 'Aulne', 'Airelle rouge', 'Myrtillier', 'Mûrier arctique', 'Framboisier', 'Cassissier', 'Viorne obier', 'Genévrier', 'Busserole', 'Chèvrefeuille à baies de miel', 'Fraisier des bois', 'Épilobe à feuilles étroites', 'Reine des prés', 'Angélique vraie', 'Ortie', 'Oseille commune', 'Ciboulette', 'Rhubarbe', 'Raifort', 'Navet', 'Orge de printemps'],
+    alc: ['Chêne-liège', 'Chêne vert ballote', 'Olivier', 'Olivier Picual', 'Olivier Hojiblanco', 'Caroubier', 'Pin parasol', 'Figuier', 'Amandier', 'Arbousier', 'Myrte', 'Ciste', 'Pistachier lentisque', 'Romarin', 'Laurier sauce', 'Câprier', 'Grenadier', 'Vigne', 'Salsepareille', 'Vesce commune', 'Fenouil commun', 'Pois chiche', 'Fève', 'Lupin à fleurs jaunes', 'Origan', 'Artichaut', 'Sauge', 'Thym', 'Trèfle blanc'] };
   const PAYS_ID = {}; Object.keys(PAYS).forEach(k => { PAYS_ID[k] = new Set(PAYS[k].map(n => byName[n] && byName[n].id).filter(x => x != null)); });
   const duPays = (s, pid) => !!(PAYS_ID[s && s.lieu] && PAYS_ID[s.lieu].has(pid));
   const pays = (s, L, rng, part) => { if (!PAYS_ID[s && s.lieu]) return L; const q = L.filter(p => duPays(s, p.id)); return q.length && rng() < (part || .65) ? q : L; };
@@ -1324,12 +1344,14 @@ function make(P) {
     const ev = []; if (s.pq && s.pq.length) flushPlantQueue(s);
     if (assist) autoWater(s);
     if (s.arcV) conseilWork(s, ev);
-    s.day++; puitsCheck(s); bitCheck(s); const w = climate(s, s.day), m = dateOf(s.day).m, tm = (w.tmin + w.tmax) / 2; s.w = w;
+    const w0 = s.w || {}; s.day++; puitsCheck(s); bitCheck(s); const w = climate(s, s.day), m = dateOf(s.day).m, tm = (w.tmin + w.tmax) / 2; s.w = w;
     growGrass(s); chargeSolar(s); grazeLawn(s, ev);
     s.tank = Math.min(s.tankMax, s.tank + w.rain * 10 * (1 + .3 * (s.cuves || 0)));
     if (s.yali) { const sc = succession(s); s.tankMax = Math.max(s.tankMax, 300 + Math.round(300 * sc)); const sf = (w.ev === 'secheresse' || w.ev === 'canicule') ? .2 : (m >= 5 && m <= 7) ? .45 : 1; s.tank = Math.min(s.tankMax, s.tank + (s.puitsOk ? Math.round((10 + 50 * sc) * sf) : 0)); } // la petite source grossit avec la vie du jardin
     { const rg = (m >= 2 && m <= 7 ? .016 : m >= 8 && m <= 10 ? .006 : .002) * (skillLevel(s, 'herboristerie') >= 2 ? 1.5 : 1); (s.meadow || []).forEach(c => { if (c && c.fl != null && c.fl < 1) c.fl = r2(Math.min(1, c.fl + rg)); }); }
-    if (w.tmin < 0) ev.push({ t: 'warn', text: 'Gelée cette nuit (' + String(w.tmin).replace('.', ',') + ' °C).' });
+    if (w.manteau && !w0.manteau) ev.push({ t: 'good', text: 'La neige couvre le jardin. Dessous, les petites plantes sont à l’abri du grand froid.' });
+    if (w.fonte) { s.tank = Math.min(s.tankMax, s.tank + 40); if (!w0.fonte) ev.push({ t: 'good', text: 'La neige fond : elle arrose le sol et remplit ta réserve d’eau.' }); }
+    if (w.tmin < 0 && (!w.nord || w.ev === 'gel')) ev.push({ t: 'warn', text: 'Gelée cette nuit (' + String(w.tmin).replace('.', ',') + ' °C).' });
     if (w.ev) { s.wxCount = s.wxCount || {}; s.wxCount[w.ev] = (s.wxCount[w.ev] || 0) + 1; const WT = { canicule: 'Canicule : ' + String(w.tmax).replace('.', ',') + ' °C, le sol sèche vite.', secheresse: 'Période sèche : pas de pluie, pense à arroser et à pailler.', tempete: 'Tempête de vent cette nuit.', orage: w.hail ? 'Orage de grêle !' : 'Orage : la cuve se remplit.', neige: 'Il a neigé cette nuit (' + String(w.tmin).replace('.', ',') + ' °C) : la neige protège le sol du gel mais alourdit les branches des arbustes et des arbres.', vent: 'Gros coup de vent : le mobilier léger et les plantes hautes sont exposés.', froid: 'Vague de froid : ' + String(w.tmin).replace('.', ',') + ' °C la nuit. Paille tes plantes fragiles.' }; if (WT[w.ev]) ev.push({ t: 'warn', text: WT[w.ev] }); }
     if (w.brume && s.grid.some(c => c && !c.treille)) ev.push({ t: 'good', text: 'La brume de mer a mouillé tes plantes ce matin.' });
     let wxHit = 0;
@@ -1339,7 +1361,8 @@ function make(P) {
       if (c.mulch) { if (c.mulchDay == null) c.mulchDay = s.day; else if (s.day - c.mulchDay > 80) { c.mulch = false; c.mulchDay = null; ev.push({ t: 'warn', text: 'Le paillage de ' + P[c.pid].name.toLowerCase() + ' est décomposé : il nourrit le sol, remets-en pour garder l’eau.' }); } }
       const h0 = c.health, p = P[c.pid], sy = synergy(s, i), gdw = guildOf(s, i), gdok0 = !!gdw && ['jeune', 'mature'].includes(phase(s.grid[gdw.c]).stage), gdok = !!c.noyau || (gdok0 && !s.yali), gdpk = gdok0 && !!s.yali && !c.noyau, wasStage = c.stage, wasReady = c.ready;
       const fx = spotFx(s, i);
-      c.water = clamp(c.water - EVAP[m] * NEEDF[p.eau] * fx.ev * (c.mulch ? .35 : 1) * (gdw ? (gdw.auto ? .65 : .75) : 1) * sy.evap * (w.ev === 'canicule' ? (shadeOf(s, i, p) ? 1.25 : 1.7) : w.ev === 'secheresse' ? 1.2 : w.tmax > 25 ? 1.15 : 1) + w.rain * 5, 0, 100);
+      const wat0 = c.water; c.water = clamp(c.water - EVAP[m] * NEEDF[p.eau] * fx.ev * (c.mulch ? .35 : 1) * (gdw ? (gdw.auto ? .65 : .75) : 1) * sy.evap * (w.ev === 'canicule' ? (shadeOf(s, i, p) ? 1.25 : 1.7) : w.ev === 'secheresse' ? 1.2 : w.tmax > 25 ? 1.15 : 1) + w.rain * 5, 0, 100);
+      if (w.manteau) c.water = Math.max(c.water, wat0, 45); else if (w.fonte) c.water = Math.min(100, c.water + 18); // sous la neige, rien ne s'évapore ; puis la fonte arrose
       if (c.noyau) c.water = 100;
       if (w.brume) c.water = Math.min(100, c.water + 12); // la brume de mer se dépose sur les feuilles
       if (s.grace) c.water = Math.max(c.water, 45);
@@ -1349,8 +1372,9 @@ function make(P) {
       const ph0 = phase(c).stage;
       const rs = (w.ev || w.tmin < 3) ? Math.max(-.4, Math.min(s.succV === 2 ? .6 : .92, resistance(s, i).pct / 100 * (s.succV === 2 ? .7 : 1) + fx.r + (voie(s, 'semeurs') ? .1 : 0))) : 0;
       const gelEff = p.gel - (gsNear(s, i) ? 9 : neigh(i, s).some(j => s.grid[j] && s.grid[j].furn === 'serre') ? 4 : 0) - rs * 4 - (neigh(i, s).some(j => { const q = s.grid[j]; return q && !q.treille && P[q.pid].strate === 'Arbre' && phase(q).stage !== 'graine' && phase(q).stage !== 'pousse'; }) ? 2 : 0) - (gdw ? (gdw.auto ? 3 : 1.5) : 0) - fx.gel;
-      if (w.tmin < gelEff - (gdpk ? 2 : 0) && ph0 !== 'graine' && !gdok) {
-        if (p.gel >= -3 && p.kind !== 'vivace') { if (gelEff - w.tmin <= 1.5 && c.health > 45) c.health -= 45; else c.health = 0; } else c.health -= p.gel >= -3 ? 30 : 15;
+      const tg = w.manteau && (p.strate !== 'Arbre' && p.strate !== 'Grimpante' || ph0 === 'pousse' || ph0 === 'jeune') ? Math.max(w.tmin, -5) : w.tmin; // la neige isole les petites plantes et les jeunes arbres
+      if (tg < gelEff - (gdpk ? 2 : 0) && ph0 !== 'graine' && !gdok) {
+        if (p.gel >= -3 && p.kind !== 'vivace') { if (gelEff - tg <= 1.5 && c.health > 45) c.health -= 45; else c.health = 0; } else c.health -= p.gel >= -3 ? 30 : 15;
       }
       if (w.ev && c.g >= 0 && !gdok) {
         let dmg = 0, tallN = neigh(i, s).filter(j => s.grid[j] && !s.grid[j].treille && P[s.grid[j].pid].strate === 'Arbre').length;
@@ -1362,6 +1386,7 @@ function make(P) {
         else if (w.ev === 'neige' && WOODY_S.includes(p.strate)) { dmg = (p.strate === 'Arbre' ? 5 : p.strate === 'Grimpante' ? 14 : 9) * (1 - rs) * (tallN >= 2 ? .5 : tallN === 1 ? .8 : 1) * (c.supp ? .6 : 1) * (neigh(i, s).some(j => s.grid[j] && s.grid[j].furn === 'serre') ? .3 : 1); }
         else if (w.ev === 'vent' && WOODY_S.includes(p.strate)) { dmg = (p.strate === 'Arbre' ? 4 : p.strate === 'Grimpante' ? 12 : 6) * (1 - rs) * (tallN >= 2 ? .4 : tallN === 1 ? .7 : 1) * (c.supp ? .6 : 1); }
         else if (w.ev === 'orage' && w.hail && !neigh(i, s).some(j => s.grid[j] && s.grid[j].furn === 'serre')) { if (p.strate === 'Herbacée' || p.strate === 'Racine' || p.strate === 'Couvre-sol') dmg = 30 * (1 - rs) * (tallN ? .7 : 1); else if (p.strate === 'Arbuste') dmg = 8 * (1 - rs); }
+        else if (w.ev === 'gel' && w.nord && p.strate !== 'Arbre' && !c.mulch && !shadeOf(s, i, p)) dmg = 16 * (1 - rs); // Komi : gelée d'été sur des pousses en pleine croissance
         if (s.succV === 2 && (w.ev === 'tempete' || w.ev === 'orage' || w.ev === 'vent')) dmg *= 3; // parties peuples : tempêtes et grêle frappent fort
         if (gdpk) dmg *= .6; // parties peuples : la guilde amortit les intempéries sans les annuler
         if (dmg > 0.5) { c.health = Math.max(0, c.health - dmg); wxHit++; }
@@ -1378,10 +1403,10 @@ function make(P) {
       }
       if (c.sick) { c.health = Math.max(1, c.health - (c.sick.k === 'limaces' ? 2.2 : 1.6)); if (s.day - c.sick.day >= 8) { c.health = Math.max(1, c.health - 12); c.sick = null; ev.push({ t: 'warn', text: p.name + ' a beaucoup souffert faute de soin.' }); } }
       if (s.grace && c.health < h0) c.health = s.succV === 2 && w.ev ? Math.max(Math.min(h0, 15), h0 - (h0 - c.health) * .5) : h0; // parties peuples : pendant l’absence, les intempéries affaiblissent (moitié des dégâts) sans tuer
-      if (c.health <= 0) { ev.push({ t: 'bad', text: p.name + (w.tmin < gelEff ? ' n’a pas résisté au gel.' : w.ev === 'tempete' ? ' a été brisé par la tempête.' : w.ev === 'neige' ? ' a cassé sous le poids de la neige.' : w.ev === 'vent' ? ' a été arraché par le vent.' : w.ev === 'orage' ? ' a été haché par la grêle.' : w.ev === 'canicule' ? ' n’a pas supporté la canicule.' : ' est mort de soif.') }); s.grid[i] = c.supp ? { treille: true, furn: c.supp } : null; continue; }
+      if (c.health <= 0) { ev.push({ t: 'bad', text: p.name + (tg < gelEff ? ' n’a pas résisté au gel.' : w.ev === 'tempete' ? ' a été brisé par la tempête.' : w.ev === 'neige' ? ' a cassé sous le poids de la neige.' : w.ev === 'vent' ? ' a été arraché par le vent.' : w.ev === 'orage' ? ' a été haché par la grêle.' : w.ev === 'canicule' ? ' n’a pas supporté la canicule.' : ' est mort de soif.') }); s.grid[i] = c.supp ? { treille: true, furn: c.supp } : null; continue; }
       let f = 1;
       if (c.g < p.germ) f = (tm < 5 && p.gel >= -5) ? .3 : 1;
-      else if (c.g < maturity(p)) { f = SEASONF[m]; f = f + (1 - f) * (1 - Math.min(1, p.croiss / 120)); if (p.gel <= -8 && p.croiss <= 130 && ['Herbacée', 'Racine'].includes(p.strate)) f = Math.max(f, .6); if (tm < 8 && p.gel >= 0 && !gsNear(s, i)) f *= .3; }
+      else if (c.g < maturity(p)) { f = (SEASONF_LIEU[s.lieu] || SEASONF)[m]; f = f + (1 - f) * (1 - Math.min(1, p.croiss / 120)); if (p.gel <= -8 && p.croiss <= 130 && ['Herbacée', 'Racine'].includes(p.strate)) f = Math.max(f, .6); if (tm < 8 && p.gel >= 0 && !gsNear(s, i)) f *= .3; }
       else f = 1;
       const sf = c.stress > 7 ? .3 : c.stress > 0 ? .5 : 1;
       c.g += f * (c.noyau ? .6 : 1) * clamp(1 + (c.noyau ? Math.max(0, sy.growth) : sy.growth), .3, 1.5) * (.7 + s.soil / 100 * .6) * sf * (s.day <= c.compostUntil ? 1.2 : 1) * ((c.ortieUntil || -1) >= s.day ? 1.2 : 1) * ((c.mycoUntil || -1) >= s.day ? 1.25 : 1) * (s.day <= s.boostUntil ? 1.6 : 1) * (c.sick ? .5 : 1) * (hasAdv(s, 'botaniste') ? 1.1 : 1) * fx.g * rhythmMul(p) * (RHYTHM && c.care === s.day - 1 ? 1.25 : 1);
@@ -1394,7 +1419,7 @@ function make(P) {
       for (let i = 0; i < NCELL; i++) { const c = s.grid[i]; if (!c || !c.treille || !LIGHT[c.furn]) continue; if (neigh(i, s).some(j => { const q = s.grid[j]; return q && !q.treille && P[q.pid] && P[q.pid].strate === 'Arbre' && phase(q).stage !== 'graine' && phase(q).stage !== 'pousse'; })) continue; if (xr(s.day, 30 + i) < (w.ev === 'tempete' ? .6 : .35)) { s.mats[c.furn] = (s.mats[c.furn] || 0) + 1; lost.push(LIGHT[c.furn]); s.grid[i] = null; } }
       if (lost.length) ev.push({ t: 'bad', text: 'Le vent a emporté ' + lost.join(', ') + ' : retrouvé' + (lost.length > 1 ? 's' : '') + ' dans ton stock, à reposer. Un grand arbre à côté les met à l’abri.' });
     }
-    if (wxHit && w.ev !== 'canicule' && w.ev !== 'secheresse' && w.ev !== 'froid') ev.push({ t: 'bad', text: (w.ev === 'tempete' ? 'Tempête' : w.ev === 'neige' ? 'Neige' : w.ev === 'vent' ? 'Vent' : 'Grêle') + ' : ' + wxHit + ' plante' + (wxHit > 1 ? 's' : '') + ' abîmée' + (wxHit > 1 ? 's' : '') + '. Les guildes et les grands arbres protègent mieux.' });
+    if (wxHit && w.ev !== 'canicule' && w.ev !== 'secheresse' && w.ev !== 'froid') ev.push({ t: 'bad', text: (w.ev === 'tempete' ? 'Tempête' : w.ev === 'neige' ? 'Neige' : w.ev === 'vent' ? 'Vent' : w.ev === 'gel' ? 'Gelée' : 'Grêle') + ' : ' + wxHit + ' plante' + (wxHit > 1 ? 's' : '') + ' abîmée' + (wxHit > 1 ? 's' : '') + '. Les guildes et les grands arbres protègent mieux.' });
     if (s.cellar && !s.grace) s.cellar = s.cellar.filter(x => !(x.k === 'dessert' && s.day - x.day > 5));
     s.stock = s.stock.filter(it => { const p = P[it.pid]; if (!s.grace && s.day - it.day > (it.keep ? (it.keep === 'sec' ? 400 : 300) : Math.max(1, p.cons * (hasAdv(s, 'autonome') ? 1.5 : 1)))) { ev.push({ t: 'warn', text: it.kg.toFixed(2).replace('.', ',') + ' kg de ' + p.name.toLowerCase() + ' perdus (trop vieux).' }); return false; } return true; });
     { const sea = Math.floor((m % 12) / 3); if (s.lastSea == null) s.lastSea = sea; else if (s.lastSea !== sea) { s.lastSea = sea; gainXp(s, 350); ev.push({ t: 'good', text: 'Une nouvelle saison s’installe : ton jardin a bien vécu, de l’expérience en plus.' }); } }
@@ -1539,7 +1564,7 @@ function make(P) {
   function plantCell(s, i) { const c = s.grid[i]; return c && !c.treille ? c : null; }
   function shadeOf(s, i, p) { return p.strate === 'Arbre' || neigh(i, s).some(j => s.grid[j] && !s.grid[j].treille && P[s.grid[j].pid].strate === 'Arbre'); }
   function forecastInfo(s) {
-    const isGel = w => w.ev === 'gel' || (w.tmin != null && w.tmin <= .5); let f = null, dd = 1;
+    const isGel = w => w.ev === 'gel' || (!w.nord && w.tmin != null && w.tmin <= .5); let f = null, dd = 1;
     for (let k = 1; k <= 3; k++) { const g = climate(s, s.day + k); if (isGel(g)) { f = Object.assign({}, g, { ev: 'gel' }); dd = k; break; } if (g.ev && ['canicule', 'secheresse', 'tempete', 'orage'].includes(g.ev) && !(g.ev === 'orage' && !g.hail && k > 1)) { f = g; dd = k; break; } }
     const mo = dateOf(s.day).m;
     if (!f) { if (s.tank < s.tankMax * .25 && mo >= 5 && mo <= 9 && s.grid.some(c => c && !c.treille)) return { kind: 'secheresse', title: 'Réserve d’eau basse (' + Math.round(s.tank) + ' L)', tip: 'Pose du paillage : il garde l’humidité. Chaque cuve de récupération ajoute 150 L.', hail: false, days: 0 }; return null; }
@@ -1703,7 +1728,7 @@ function make(P) {
     const av = {}, fa = Object.assign({}, s.fauna), wx = {}; let rain = 0;
     s.grid.forEach((c, i) => { if (c && !c.treille && P[c.pid]) { const f = phase(c); av[i] = { pid: c.pid, st: f.stage, a: f.prog, h: c.health }; } });
     const g0 = s.grace; s.grace = true;
-    try { for (let k = 0; k < n; k++) { nextDay(s, false); if (s.w && s.w.ev) wx[s.w.ev] = (wx[s.w.ev] || 0) + 1; else if (s.w && s.w.tmin < 0) wx.gel = (wx.gel || 0) + 1; else if (s.w && s.w.rain > .5) rain++; } } finally { s.grace = g0 || false; }
+    try { for (let k = 0; k < n; k++) { nextDay(s, false); if (s.w && s.w.ev) wx[s.w.ev] = (wx[s.w.ev] || 0) + 1; else if (s.w && s.w.tmin < 0 && !s.w.nord) wx.gel = (wx.gel || 0) + 1; else if (s.w && s.w.rain > .5) rain++; } } finally { s.grace = g0 || false; }
     const grown = []; let weak = 0;
     s.grid.forEach((c, i) => { const o = av[i]; if (!o || !c || c.treille || c.pid !== o.pid) return; const f = phase(c), A = Math.round(o.a * 100), B = Math.round(f.prog * 100); if (c.health < 60 && c.health < o.h) weak++; if (f.stage !== o.st || B > A) grown.push({ pid: c.pid, from: o.st, to: f.stage, a: A, b: B }); });
     grown.sort((x, y) => (y.from !== y.to) - (x.from !== x.to) || (y.b - y.a) - (x.b - x.a));
@@ -2005,10 +2030,17 @@ function make(P) {
   const FORETS = [
     { id: 'bia', nm: 'Białowieża', pays: 'Pologne et Biélorussie', type: 'forêt tempérée', lat: 52.7, lon: 23.9, txt: 'Chênes, tilleuls et bisons. On dit « bia-wo-vié-ja ».', indice: 'Il n’y gèle jamais et il y pleut beaucoup.' },
     { id: 'alc', nm: 'Los Alcornocales', pays: 'Espagne', type: 'forêt méditerranéenne', lat: 36.3, lon: -5.5, txt: 'Son défi : la sécheresse et le feu. Les chênes-lièges y poussent avec l’aide des habitants.', indice: 'Elle pousse sur une montagne isolée.' },
-    { id: 'kom', nm: 'Komi', pays: 'Russie', type: 'forêt boréale', lat: 63, lon: 58.5, txt: 'Son défi : un froid long et un été très court. Les sapins et les mélèzes y règnent.' }];
-  const LIEUX = { jardin: 'ton premier jardin', alc: 'Los Alcornocales' }, lieuOf = s => s && s.lieu || 'jardin';
-  /* le guide sur place : une mission à la fois. Nom choisi par Yali : Jara (le ciste, en espagnol). */
-  const GUIDES = { alc: { n: 'Jara', r: 'Guide de Los Alcornocales', d: 'Récolte le liège sans abattre les arbres, comme ses grands-parents.', tips: ['L’hiver est la saison de la pluie : c’est le meilleur moment pour planter.', 'Au printemps, tout fleurit. Paille avant l’été.', 'L’été, il ne pleut presque pas. Arrose peu de plantes, mais arrose-les bien.', 'La pluie revient à l’automne : sème et plante de nouveau.'],
+    { id: 'kom', nm: 'Komi', pays: 'Russie', type: 'forêt boréale', lat: 63, lon: 58.5, txt: 'Son défi : un froid long et un été très court. Les pins, les épicéas et les mélèzes y règnent.', indice: 'Un tout petit caméléon ne vit que là.' }];
+  const LIEUX = { jardin: 'ton premier jardin', alc: 'Los Alcornocales', kom: 'Komi' }, lieuOf = s => s && s.lieu || 'jardin';
+  /* le guide sur place : une mission à la fois. Jara (le ciste, en espagnol) : choisi par Yali. Zarni (« en or », en komi) : provisoire, choix de Yali en attente. */
+  const GUIDES = { kom: { n: 'Zarni', r: 'Guide de la forêt de Komi', d: 'Prend soin des élans et connaît chaque sentier de la taïga.', tips: ['La neige est une couverture : laisse-la sur tes plantes. Prépare tes graines en attendant.', 'La neige fond et arrose tout. C’est le moment de planter.', 'L’été est court et les jours sont très longs. Plante vite, et garde du paillage : une gelée peut revenir.', 'Le froid arrive. Plante encore quelques arbres, puis laisse la neige faire le reste.'],
+    q: [
+      { id: 'pin', t: 'Plante un pin de Sibérie', say: 'C’est le grand pin de cette forêt. Ses pignons nourrissent les oiseaux et les gens.', need: 1, have: s => vivants(s).filter(c => P[c.pid].name === 'Pin de Sibérie').length, rw: { paillage: 4 }, go: 'c-plant' },
+      { id: 'baies', t: 'Plante 3 arbustes du pays', say: 'Myrtille, airelle, framboise : elles mûrissent pendant le court été.', need: 3, have: s => vivants(s).filter(c => P[c.pid].strate === 'Arbuste' && duPays(s, c.pid)).length, rw: { compost: 2 }, go: 'c-plant' },
+      { id: 'abri', t: 'Abrite 3 petites plantes près d’un arbre', say: 'Un arbre coupe le vent et garde un peu de chaleur la nuit.', need: 3, have: s => s.grid.filter((c, i) => c && !c.treille && P[c.pid] && P[c.pid].strate !== 'Arbre' && shadeOf(s, i, P[c.pid])).length, rw: { paillage: 4 }, go: 'c-plant' },
+      { id: 'dix', t: 'Fais vivre 10 plantes du pays', say: 'Elles savent dormir tout l’hiver et pousser très vite l’été.', need: 10, have: s => vivants(s).filter(c => duPays(s, c.pid)).length, rw: { compost: 3 }, go: 'c-plant' },
+      { id: 'haie', t: 'Relie une guilde par une haie', say: 'La grande forêt est toute proche. Une haie commence le chemin.', need: 1, have: s => corridorNet(s).h, rw: { paillage: 6 }, go: 'c-plant' }] },
+    alc: { n: 'Jara', r: 'Guide de Los Alcornocales', d: 'Récolte le liège sans abattre les arbres, comme ses grands-parents.', tips: ['L’hiver est la saison de la pluie : c’est le meilleur moment pour planter.', 'Au printemps, tout fleurit. Paille avant l’été.', 'L’été, il ne pleut presque pas. Arrose peu de plantes, mais arrose-les bien.', 'La pluie revient à l’automne : sème et plante de nouveau.'],
     q: [
       { id: 'liege', t: 'Plante un chêne-liège', say: 'C’est l’arbre de cette forêt. Son écorce épaisse le protège du feu.', need: 1, have: s => vivants(s).filter(c => P[c.pid].name === 'Chêne-liège').length, rw: { paillage: 4 }, go: 'c-plant' },
       { id: 'paille', t: 'Paille 5 plantes avant l’été', say: 'Ici, l’été est sec. Le paillage garde l’eau dans le sol.', need: 5, have: s => vivants(s).filter(c => c.mulch).length, rw: { compost: 2 }, go: 'c-mulch' },

@@ -4,6 +4,14 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 30 décembre 2026 · Claude · branche `guildeon-clair` (en attente de l'accord de Yali)
+
+- Demande de Yali : le panneau de Guildéon avait trop de texte et mélangeait tout. Il est refait dans `src/missions.js`, avec **quatre onglets** : 🎯 Missions, ☀️ Aujourd’hui, 🌍 Voyage, 📖 Histoire.
+- Missions : la récompense à prendre d'abord, sinon une seule grande mission avec son bouton, puis trois lignes courtes au plus. L'explication s'ouvre avec « 💡 Aide ». Plusieurs récompenses se prennent d'un coup (« Tout prendre »).
+- Aujourd’hui : le défi, trois tâches au plus, et les soins du jardin. Voyage : la grande quête et la carte du monde. Histoire : chapitre, cinq étapes, Conseil, début de l'histoire.
+- Missions, récompenses et sauvegardes inchangées. `rwLabel` est seulement exporté par le moteur.
+- Vérifié : tests du moteur ; panneau en 390×844, 844×390, 820×1180 et 1200×850, en début de partie, en campagne, à Komi et sur une ancienne partie. Image : `docs/essais/guildeon_clair.png`.
+
 ## 30 décembre 2026 · Claude · branche `secret-guildeon` (publiée)
 
 - Décisions de Yali : **Guildéon est l'esprit de Białowieża**, et le dernier esprit, le plus secret, attend à Mabu.

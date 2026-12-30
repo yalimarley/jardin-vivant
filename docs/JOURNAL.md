@@ -4,6 +4,15 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 30 décembre 2026 · Claude · branche `mesure-retours` (pas encore publiée)
+
+- Demande de Yali (« Oui ») : créer la table qui mesure les retours et mettre le GDD à jour sur Notion.
+- **Supabase touché** : migration `jv_retour` sur `itqvpmdxmzxubhmtezub`, une table neuve et rien d'autre (`supabase/jv_retour.sql`). Le jeu peut seulement ajouter des lignes. Lecture : `supabase/jv_retour_lecture.sql`.
+- Jeu : `rvMesure` dans `src/ftue.js`. Une ligne par jour de visite, de 0 à 30, avec un numéro au hasard propre à cette mesure. Hors de la sauvegarde ; rien si le navigateur refuse le suivi ; numéro effacé à la première visite après 30 jours.
+- Vérifié : tests du moteur ; navigateur simulé (premier jour, même jour, lendemain, coupure de réseau, 7 jours, 37 jours, refus du suivi) ; ajout accepté par la vraie table, puis annulé ; droits de la table ; requête de lecture sur des données inventées. Non vérifié : un vrai envoi depuis le site en ligne.
+- GDD : première semaine, « À demain » et mesure des retours ajoutés.
+- Reste : accord de Yali pour publier sur `main`.
+
 ## 30 décembre 2026 · Claude · branche `premiere-semaine` (publiée)
 
 - Demande de Yali : éviter que le joueur décroche après les premiers pas. Accord donné avant (« Corrigé et Publie direct »).
@@ -11,7 +20,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - **« À demain »** (`src/demain.js`, nouveau) : ce qui attend le joueur, en images. `G.demain` fait passer un jour à une copie de la partie, donc ce qui est annoncé est calculé. S'ouvre seul une fois par jour pendant la première semaine, quand l'essentiel est fait et que le joueur ne touche plus à rien ; ensuite, Guildéon, onglet « Aujourd’hui ». La fin des premiers pas utilise les mêmes images.
 - Sauvegarde : `s.sem7` et `s.dem`, absents des anciennes parties, qui ne changent pas. Aucun ginkgo ajouté. Supabase non touché.
 - Vérifié : tests du moteur (8 de plus) ; écrans en 390×844, 844×390, 360×640 et 1200×850 ; parcours des premières minutes ; ancienne partie. Non vérifié : un vrai téléphone, sept vrais jours de jeu. Image : `docs/essais/premiere_semaine.png`.
-- Pas fait, demande l'accord de Yali : rappel par e-mail, mesure des retours (lendemain, 7 jours). GDD sur Notion pas encore mis à jour.
+- Pas fait, demande l'accord de Yali : rappel par e-mail, mesure des retours (lendemain, 7 jours).
 
 ## 30 décembre 2026 · Claude · branche `ecrans-clairs` (publiée)
 

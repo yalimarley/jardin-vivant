@@ -66,6 +66,7 @@ const ftmGet = () => { try { return JSON.parse(localStorage.getItem(FTM.K) || 'n
 const ftmSet = m => { try { if (m) localStorage.setItem(FTM.K, JSON.stringify(m)); else localStorage.removeItem(FTM.K); } catch (e) {} };
 function ftMesure(n) {
   if (!FTM.on || !window.crypto || !crypto.randomUUID) return;
+  if (n === 1) rvMesure(true);
   let m = ftmGet(); if (n === 1 && (!m || m.max > 1)) m = { r: crypto.randomUUID(), max: 0, q: [] };
   if (!m || m.max >= n) return; /* parcours commencé avant la mesure, ou étape déjà comptée */
   if (n === 9) m.q.push(9); else for (let k = m.max + 1; k <= n; k++) m.q.push(k);
@@ -82,6 +83,31 @@ async function ftmSend() {
   } catch (e) {}
   FTM.busy = false;
 }
+/* ---------- Mesure anonyme des retours ----------
+   Pour savoir si l'on revient le lendemain ou après 7 jours. Envoyé, une fois par jour de visite : un autre numéro tiré au hasard, le nombre de jours depuis le premier (0 à 30), l'appareil.
+   Commence avec les premiers pas d'une nouvelle partie. Mêmes règles que ci-dessus : hors de la sauvegarde, jamais le compte, rien si le navigateur refuse le suivi.
+   Après 30 jours le numéro est effacé ; il ne reste que { fin: 1 }, pour ne pas recompter ce joueur. */
+const RV = { K: 'jv-retour-mesure', busy: false, get() { try { return JSON.parse(localStorage.getItem(RV.K) || 'null'); } catch (e) { return null; } }, set(m) { try { localStorage.setItem(RV.K, JSON.stringify(m)); } catch (e) {} } };
+const rvJour = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+function rvMesure(debut) {
+  if (!FTM.on || !window.crypto || !crypto.randomUUID) return;
+  let m = RV.get(); if (!m) { if (!debut) return; m = { r: crypto.randomUUID(), d0: rvJour(), max: -1, q: [] }; }
+  if (m.fin) return; const j = rvJour() - m.d0; if (j > 30) { RV.set({ fin: 1 }); return; }
+  if (j > m.max) { m.max = j; m.q.push(j); RV.set(m); }
+  if (m.q.length) rvSend();
+}
+async function rvSend() {
+  if (RV.busy) return; RV.busy = true;
+  try {
+    for (let m = RV.get(); m && m.q && m.q.length; m = RV.get()) {
+      const r = await fetch(CLOUD.url + '/rest/v1/jv_retour', { method: 'POST', keepalive: true, headers: { apikey: CLOUD.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ run: m.r, jour: m.q[0], device: PHONE() ? 'telephone' : 'ordinateur' }) });
+      if (!r.ok && r.status !== 409) break; /* 409 : déjà reçu. Autre erreur : on réessaiera plus tard */
+      const c = RV.get(); if (!c || c.r !== m.r) break; c.q.shift(); RV.set(c);
+    }
+  } catch (e) {}
+  RV.busy = false;
+}
+setTimeout(() => rvMesure(false), 3000); setInterval(() => { if (!document.hidden) rvMesure(false); }, 60000);
 /* fin du parcours : les objectifs déjà réussis sont validés d'un coup, puis Guildéon reprend la main */
 function ftEnd(skip) {
   ftMesure(skip ? 9 : 8);

@@ -4,6 +4,16 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 30 décembre 2026 · Claude · branche `voyage-entre-forets` (non publiée)
+
+- Demande de Yali : le voyage entre deux jardins d'une même partie. Accord sur 5 graines à emporter et un nouveau ginkgo par forêt.
+- Carte du monde : Los Alcornocales devient « Ouverte ». « Préparer le voyage » → pochette de 5 graines à remplir en images → départ. Une épingle rouge et « Tu es ici » montrent où l'on est ; « Retourner à mon premier jardin » pour rentrer. Au retour, « Pendant ton absence » raconte les jours passés ailleurs, sans plante perdue.
+- Le joueur emporte : niveau, compétences, savoir, peuple, albums, missions déjà faites. Restent sur place : plantes, ginkgos, matériel, animaux, colis. Le nouveau jardin a les réserves d'une partie neuve (dont 15 ginkgos) ; son premier colis apporte le noyau de ginkgo. La campagne ne recommence pas.
+- `G.voyage(s, lieu, graines)` (`src/engine.js`) : `S` reste une partie ordinaire ; les autres jardins sont dans `S.autres[lieu]`, sans les champs du joueur (`DU_JOUEUR`). **Tout nouveau champ de `S` appartient au jardin, sauf s'il est ajouté à `DU_JOUEUR`.** `S.lieu` et `S.autres` sont facultatifs : une partie qui n'a pas voyagé ne change pas. La sauvegarde en ligne les contient d'office.
+- Vérifié : tests du moteur (16 nouveaux) ; aller, rechargement et retour en 390×844, 844×390, 820×1180, 1200×850. Sur deux essais (fichier local), le navigateur de test a vidé tout son stockage au rechargement ; non reproduit ensuite sur 20 rechargements, dont 15 par http. Image : `docs/essais/voyage.png` (partie d'essai).
+- Non vérifié : vrai téléphone, sauvegarde en ligne réelle. Reste avant de publier : le contenu de Los Alcornocales (arrivée en images, climat sec, plantes, guide) ; il a pour l'instant la météo et les plantes du premier jardin.
+- Non publié. Supabase non touché.
+
 ## 30 décembre 2026 · Claude · branche `bialowieza-carte-du-monde` (publiée)
 
 - Demande de Yali : relier de vraies forêts du monde ; Mabu devient la dernière, secrète, à trouver (projet complet dans le GDD Notion, « Les forêts du monde »).

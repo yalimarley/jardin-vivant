@@ -599,9 +599,26 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
   const s = G.newGame(); ok(G.foretLink(s) === false && !s.monde, 'monde : hors mode peuples, rien ne change'); G.chooseCommunity(s, 'Vieille', 'semeurs');
   let m = G.monde(s); ok(!G.foretLink(s) && m.forets.length === 1 && m.forets[0].etat === 'but' && !m.indices.length && m.total === 7, 'monde : au début, une seule forêt à atteindre et aucun indice');
   s.mabuKeep = 1; ok(G.foretLink(s) && s.monde.bia === s.day && s.mabuOk === s.day && !s.monde.anc, 'monde : le corridor complet relie Białowieża');
-  m = G.monde(s); ok(m.liees.length === 1 && m.forets.length === 3 && m.forets.slice(1).every(f => f.etat === 'bientot') && m.indices.length === 1, 'monde : puis deux forêts au choix et un premier indice');
+  m = G.monde(s); ok(m.liees.length === 1 && m.forets.length === 3 && m.forets[1].etat === 'ouverte' && m.forets[2].etat === 'bientot' && m.indices.length === 1, 'monde : puis deux forêts au choix et un premier indice');
   s.mabuKeep = 0; ok(G.foretLink(s) && G.monde(s).liees.length === 1, 'monde : une forêt reliée le reste si le corridor recule');
   const o = G.newGame(); G.chooseCommunity(o, 'Vieille', 'gardiens'); o.mabuOk = 12; ok(G.foretLink(JSON.parse(JSON.stringify(o))), 'monde : une ancienne partie déjà reliée est reconnue'); G.foretLink(o); ok(o.monde.anc === 1 && o.mabuOk === 12, 'monde : sa date est gardée');
+}
+{ /* le voyage entre deux jardins */
+  const J = x => JSON.stringify(x), cp = x => JSON.parse(J(x)), a0 = NGR(); G.chooseCommunity(a0, 'Vieille', 'semeurs'); ok(!!G.voyageWhy(a0, 'alc'), 'voyage : impossible pendant les premiers pas'); delete a0.ftue; ok(!!G.voyageWhy(a0, 'alc'), 'voyage : pas avant Białowieża');
+  a0.day = 200; a0.born = 100; a0.boosters = 9; a0.maxPlantings = 40; a0.xp = 900; a0.feves = 77; a0.mats.compost = 21; a0.ginkgo = { sown: 120, last: 200, tot: 5 }; a0.ginkgoGift = true; a0.seeds = { 10: 3, 11: 1, 12: 9 }; a0.monde = { bia: 190, vu: 190 }; a0.mabuOk = 190; a0.knowledge = [10, 11];
+  for (let k = 0; k < 10; k++) a0.grid[40 + k * 2] = { pid: 10 + k, g: 3, water: 50, health: 90, stress: 0, compostUntil: -1, born: 150 }; G.fixSave(a0); const av = cp(a0);
+  ok(!!G.voyageWhy(a0, 'kom') && !!G.voyageWhy(a0, 'jardin'), 'voyage : ni vers une forêt fermée, ni sur place'); ok(!G.voyage(a0, 'alc', [11, 11]).ok && J(a0) === J(av), 'voyage : refusé sans la graine, rien ne change');
+  let r = G.voyage(a0, 'alc', [10, 10, 11, 12, 12, 12, 12]), b = r.s; ok(r.ok && r.neuf && J(b.seeds) === J({ 10: 2, 11: 1, 12: 2 }), 'voyage : cinq graines au plus ' + J(b.seeds));
+  ok(b.grid.every(c => !c) && b.feves === 15 && !b.ginkgo && b.mats.compost === 3 && b.day === 200 && b.born === 200 && !b.boosters && b.soil <= 45, 'voyage : terre à replanter, ginkgos et matériel restés au premier jardin');
+  ok(b.xp === 900 && b.maxPlantings === 40 && J(b.knowledge) === J([10, 11]) && b.chosenTrad === 'semeurs' && b.monde.bia === 190 && !b.ftue, 'voyage : le joueur garde son niveau, son savoir et son peuple');
+  ok(b.autres.jardin.feves === 77 && b.autres.jardin.seeds[10] === 1 && !b.autres.jardin.seeds[11] && !b.autres.alc && !b.autres.jardin.autres, 'voyage : le premier jardin est rangé en entier');
+  const sansJ = x => { const y = cp(x); G.DU_JOUEUR.concat('seeds', 'seedSrc', 'lieu', 'autres', 'log', 'w').forEach(k => delete y[k]); return y; }; ok(J(Object.entries(sansJ(b.autres.jardin)).sort()) === J(Object.entries(sansJ(av)).sort()), 'voyage : aucun champ du premier jardin ne change');
+  G.parcelArrive(b); G.parcelOpen(b); ok(b.ginkgoSeed === 1 && b.feves > 0 && G.sowGinkgo(b), 'voyage : le premier colis apporte un nouveau ginkgo à semer');
+  G.quests(b); ok(!G.chainCur(b) && b.act2Done, 'voyage : la campagne ne recommence pas'); const vus = G.monde(b); ok(vus.forets[1].ici && vus.forets[0].voyage && !vus.forets[1].voyage, 'voyage : la carte dit où l’on est');
+  b = cp(b); G.fixSave(b); b.xp = 950; for (let k = 0; k < 6; k++) G.nextDay(b, false); const gk = b.feves; r = G.voyage(b, 'jardin', [12]); const c = r.s; ok(r.ok && !r.neuf && c.day === 200 && c.feves === 77 && c.ginkgo.tot === 5 && c.mats.compost === 21 && c.seeds[12] === 8 && c.xp >= 950, 'voyage : on retrouve tout au retour');
+  const e = G.absence(c, 6); ok(c.day === 206 && e.days === 6 && c.grid.filter(Boolean).length === 10, 'voyage : les jours passés ailleurs sont rattrapés, aucune plante perdue');
+  r = G.voyage(c, 'alc', []); ok(!r.neuf && r.s.feves === gk && r.s.ginkgo && r.s.day === 206 && Object.keys(r.s.autres).join() === 'jardin', 'voyage : le second jardin aussi est conservé');
+  r.s.mabuKeep = 1; ok(G.foretLink(r.s) && r.s.monde.alc === 206 && r.s.monde.neuf === 'alc' && G.monde(r.s).liees.length === 2 && G.monde(r.s).indices.length === 2, 'voyage : la deuxième forêt se relie et donne un indice');
 }
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);

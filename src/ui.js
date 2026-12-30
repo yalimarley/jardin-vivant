@@ -2340,7 +2340,7 @@ function openGardens(msg) {
   for (let i = 0; i < MAXG; i++) {
     const g = i === act ? S : gRaw(i); if (g) n++;
     const T0 = g && g.yali && G.TRADS[g.chosenTrad], jr = g ? (g.born != null ? (g.day || 0) - g.born : (g.day || 0)) : 0;
-    const nm = g ? ((g.gardener && g.gardener.first ? g.gardener.first + ' · ' : '') + (T0 ? T0.n + ' · ' : '') + 'jour ' + Math.max(1, jr) + ' · ' + ((g.grid || []).filter(c => c && !c.treille && !c.furn).length) + ' plantes') : 'Emplacement libre';
+    const nm = g ? ((g.gardener && g.gardener.first ? g.gardener.first + ' · ' : '') + (T0 ? T0.n + ' · ' : '') + 'jour ' + Math.max(1, jr) + ' · ' + ((g.grid || []).filter(c => c && !c.treille && !c.furn).length) + ' plantes' + (g.lieu && g.lieu !== 'jardin' ? ' · ' + (G.LIEUX[g.lieu] || '') : '')) : 'Emplacement libre';
     let b;
     if (!g) b = '<button type="button" class="btn primary" data-act="g-new" data-i="' + i + '">' + (isY() ? 'Nouvelle partie' : 'Créer un nouveau jardin') + '</button>';
     else if (i === act) b = '<span class="note-p" style="margin:0"><b>En cours</b></span> <button type="button" class="btn sm" data-act="g-reset">Recommencer</button>';
@@ -2963,6 +2963,10 @@ document.addEventListener('click', e => {
     case 'monde': openMonde(); break;
     case 'monde-f': openMonde(a.dataset.k); break;
     case 'monde-a': openArrivee(+a.dataset.i); break;
+    case 'voyage': openVoyage(a.dataset.k); break;
+    case 'voyage-add': openVoyage(ui.voK, { pid: +a.dataset.pid }); break;
+    case 'voyage-off': openVoyage(ui.voK, { off: +a.dataset.i }); break;
+    case 'voyage-go': voyageGo(); break;
     case 'monde-e': ui.moE = a.dataset.k; openArrivee(ui.moI); break;
     case 'surprise-do': { const r = G.surpriseDo(S, +a.dataset.i); if (!r.ok) { toast(r.msg); break; } SON.play(r.got.faux ? 'pop' : S.surp.k === 'geai' ? 'oiseau' : 'colis'); save(); render(); openSurprise(); break; }
     case 'cam-close': closeCam(); break;

@@ -4,13 +4,14 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
-## 2 janvier 2027 · Claude · branche `miel-hors-saison` (non publiée)
+## 2 janvier 2027 · Claude · branche `miel-hors-saison` (publiée)
 
 - Demande de Yali (« Oui ») : préparer la correction de la mission du miel, sans publier.
 - **Mission `miel1`** : d'octobre à avril, elle devient « Installe une ruche » et poser la ruche suffit. Elle reste réussie si la belle saison arrive avant que la récompense soit prise. De mai à septembre, il faut toujours récolter le miel. Nouveau champ facultatif `s.dons.miel1`. Parties sans campagne des peuples : rien ne change.
 - **Écran « Les abeilles et le miel »** : en images, avec un bouton qui pose directement la ruche. Le texte long est replié.
-- Vérifié : tests du moteur (7 de plus), robots (joueur assidu : mission du miel du jour 38 au jour 42 au plus tard, au lieu de 38 à 75), écrans en 390×844 et 360×640, ancienne partie.
+- Vérifié : tests du moteur (6 de plus), robots (joueur assidu : mission du miel du jour 38 au jour 42 au plus tard, au lieu de 38 à 75), écrans en 390×844 et 360×640, ancienne partie.
 - Non vérifié : un vrai téléphone. Supabase non touché. Image : `docs/essais/miel_hors_saison.png`.
+- Publié sur `main` avec l’accord de Yali (« Oui »).
 
 ## 2 janvier 2027 · Claude · branche `blocages-beta` (publiée)
 

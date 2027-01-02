@@ -36,3 +36,29 @@ async function pwSave() {
   try { if (!(await cloudRefresh())) throw new Error('session'); await cloudFetch('/auth/v1/user', { method: 'PUT', body: { password: pw } }); toast('Ton nouveau mot de passe est enregistré.'); await accountAfterLogin(); }
   catch (e) { sayAcc(/different|same/i.test(e.message) ? 'Choisis un mot de passe différent de l’ancien.' : e.message === 'session' || e.status === 401 || e.status === 403 ? 'Ce lien a expiré : redemande un e-mail.' : /weak|password/i.test(e.message) ? 'Ce mot de passe est trop simple : choisis-en un plus long.' : 'Enregistrement impossible pour le moment. Réessaie plus tard.'); }
 }
+/* ---------- confidentialité et effacement ----------
+   Ici on efface seulement ce qui appartient au jeu. Le compte est commun à JF Lab : sa suppression complète se fait dans les réglages de JF Lab. */
+const accPied = () => '<p class="note-p" style="text-align:center;margin-top:14px"><a href="confidentialite.html">🔒 Confidentialité</a> · <button type="button" data-act="suppr" style="background:none;border:0;padding:10px 4px;font:inherit;color:inherit;text-decoration:underline;cursor:pointer">Effacer mes données</button></p>';
+function openSuppr() {
+  const c = CLOUD.sess; if (VIS) return;
+  modal('Effacer mes données', ecW(ecV('🗑️', 'Tout le jeu sera effacé', 'On ne peut pas revenir en arrière.') + ecC([['📱', 'Tes parties sur cet appareil'], c ? ['☁️', 'Ta partie en ligne'] : null, c ? ['🏆', 'Ton jardin publié et ton pseudo'] : null])
+    + (c ? '<p class="note-p">Compte : <b>' + esc(c.email || '') + '</b>. Il reste ouvert pour JF Lab. Ferme aussi le jeu sur tes autres appareils.</p>' : '<p class="note-p">Tu as aussi une partie en ligne ? Connecte-toi d’abord.</p>')
+    + '<div class="acc-f"><label>Écris EFFACER pour confirmer<input id="suppr-mot" type="text" autocomplete="off" autocapitalize="characters"' + ACC_I + '></label></div><p class="note-p" id="acc-msg" role="status"></p><button type="button" class="btn" data-act="suppr-ok" style="background:#a8321f;color:#fff">Effacer définitivement</button><button type="button" class="btn" data-act="close">Annuler</button>'
+    + ecD('<p class="note-p">Ton compte JF Lab est commun au jeu et au carnet de jardin. Pour tout supprimer (jeu, jardins, plantes et photos), va dans les réglages de JF Lab, puis « Supprimer mon compte ».</p><p class="note-p"><a href="https://board.jflab.earth/reglages" target="_blank" rel="noopener">Ouvrir les réglages de JF Lab</a></p>', '👤 Supprimer tout mon compte JF Lab')));
+}
+async function supprGo() {
+  const sayAcc = m => { const e = $('acc-msg'); if (e) e.textContent = m; else toast(m); };
+  if (EFFACE) return; if ((($('suppr-mot') || {}).value || '').trim().toUpperCase() !== 'EFFACER') { sayAcc('Écris le mot EFFACER pour confirmer.'); return; }
+  sayAcc('Effacement en cours…'); EFFACE = true; clearTimeout(CLOUD.timer); CLOUD.timer = null;
+  try {
+    if (CLOUD.sess) {
+      if (!(await cloudRefresh())) throw new Error(CLOUD.sess ? 'reseau' : 'session'); const q = '?user_id=eq.' + encodeURIComponent(CLOUD.sess.uid), T = ['jv_gardens', 'jv_saves'];
+      const vide = async () => { for (const t of T) await cloudFetch('/rest/v1/' + t + q, { method: 'DELETE' }); await new Promise(r => setTimeout(r, 1500)); for (const t of T) if ((await cloudFetch('/rest/v1/' + t + q + '&select=user_id') || []).length) return false; return true; };
+      if (!(await vide()) && !(await vide())) throw new Error('reste'); /* un envoi déjà parti peut arriver juste après : on vérifie, puis on recommence une fois */
+    }
+  } catch (e) { EFFACE = false; sayAcc(e.message === 'session' ? 'Ta connexion a expiré. Reconnecte-toi, puis recommence.' : 'L’effacement en ligne n’a pas pu être confirmé. Rien n’a été effacé sur cet appareil. Réessaie plus tard.'); return; }
+  await cloudSignOut();
+  const K = [CLOUD.AK, MKEY, PHKEY, METEO_K, FTM.K, RV.K, 'jv-son', 'jv_v3d']; for (let i = 0; i < MAXG; i++) K.push(slotKey(i));
+  try { K.forEach(k => localStorage.removeItem(k)); sessionStorage.setItem('jv-efface', JSON.stringify(K)); } catch (e) {} /* la page de fin repasse derrière, une seule fois */
+  location.replace('confidentialite.html?efface=1'); /* on quitte le jeu : l'ancienne partie, encore en mémoire, ne peut plus être réenregistrée */
+}

@@ -61,7 +61,7 @@ function ftDo(k) {
    Envoyé : un numéro tiré au hasard, l'étape, « telephone » ou « ordinateur ». Jamais le compte, le prénom ni la partie.
    Le numéro vit dans son propre emplacement local, hors de la sauvegarde (qui, elle, est liée au compte), et il est effacé à la fin.
    Seulement sur le site en ligne, et pas si le navigateur demande à ne pas être suivi. Un échec d'envoi ne gêne jamais le jeu. */
-const FTM = { K: 'jv-ftue-mesure', busy: false, on: LIVE && location.hostname === 'games.jflab.earth' && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1' };
+const FTM = { K: 'jv-ftue-mesure', busy: false, on: LIVE && location.hostname === 'games.jflab.earth' && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1' && !(() => { try { return localStorage.getItem('jv-sans-mesure') === '1'; } catch (e) { return false; } })() };
 const ftmGet = () => { try { return JSON.parse(localStorage.getItem(FTM.K) || 'null'); } catch (e) { return null; } };
 const ftmSet = m => { try { if (m) localStorage.setItem(FTM.K, JSON.stringify(m)); else localStorage.removeItem(FTM.K); } catch (e) {} };
 function ftMesure(n) {

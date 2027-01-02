@@ -323,7 +323,7 @@ function openSkills() {
 /* ----- menu, scores, saisons, faune ----- */
 function openMenu() {
   modal('Menu', ecW(ecG([ecT('herbier', '📗', 'Herbier'), ecT('album', '🦋', 'Animaux'), ecT('journal', '📔', 'Carnet'), ecT('fab-open', '🔨', 'Fabriquer'), ecT('famille', '👥', isY() ? 'Peuples' : 'Famille'), ecT('scores', '🏆', 'Scores'), isY() ? '' : ecT('mglist', '🎮', 'Mini-jeux'), LIVE ? '' : ecT('time', '⏰', 'Temps')])
-    + ecH('Réglages') + ecG([ecT('compte', '👤', CLOUD.sess ? 'Mon compte' : 'Compte'), ecT('gardens', '💾', 'Mes parties'), ecT('son', SON.on() ? '🔊' : '🔇', SON.on() ? 'Son activé' : 'Son coupé'), ecT('tuto-restart', '🎓', 'Tutoriel'), ecT('avis', '💬', 'Mon avis'), ecT('g-reset', '🔄', 'Recommencer')])
+    + ecH('Réglages') + ecG([ecT('compte', '👤', CLOUD.sess ? 'Mon compte' : 'Compte'), ecT('gardens', '💾', 'Mes parties'), ecT('son', SON.on() ? '🔊' : '🔇', SON.on() ? 'Son activé' : 'Son coupé'), ecT('tuto-restart', '🎓', 'Tutoriel'), ecT('avis', '💬', 'Mon avis'), ecT('g-reset', '🔄', 'Recommencer')]) + '<p class="note-p" style="text-align:center"><a href="confidentialite.html">🔒 Confidentialité</a></p>'
     + ecD('<div class="gauges" style="flex-wrap:wrap">' + $('gauges').innerHTML + '</div>', '🌡️ État du jardin')));
 }
 function openScores() {

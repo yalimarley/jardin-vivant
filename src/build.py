@@ -53,4 +53,8 @@ os.makedirs(os.path.dirname(out), exist_ok=True)
 open(out, 'w', encoding='utf-8').write(t)
 for c in ('jardin-vivant.html', 'index.html'):
     shutil.copyfile(out, os.path.join(R, c))
+# Pages simples à côté du jeu (confidentialité, suivi) : l'adresse et la clé publique de Supabase viennent de ui.js
+_u, _k = re.search(r"const CLOUD = \{ url: '([^']+)', key: '([^']+)'", _ui).groups()
+for f in ('confidentialite.html', 'admin.html'):
+    open(os.path.join(R, f), 'w', encoding='utf-8').write(rd(S('pages/' + f)).replace('__CLOUD_URL__', _u).replace('__CLOUD_KEY__', _k))
 print(len(plants), 'plantes,', len(t), 'octets')

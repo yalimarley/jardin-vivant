@@ -4,6 +4,16 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2 janvier 2027 · Claude · branche `compte-confidentialite-admin` (non publiée)
+
+- Demande de Yali : suppression de compte, page de confidentialité, espace administrateur avec les chiffres de suivi.
+- **Effacer mes données** (menu › Compte) : efface les lignes du joueur dans `jv_saves` et `jv_gardens` (règles existantes), puis les parties de l'appareil, et déconnecte. Il faut écrire EFFACER. Si l'effacement en ligne n'est pas confirmé, rien n'est effacé sur l'appareil. Le compte étant commun à JF Lab, sa suppression complète reste celle de JF Lab (réglages), vers laquelle le jeu renvoie.
+- **Nouvelle page `confidentialite.html`** : données gardées, durées, services, droits, et un bouton « Ne pas me compter » (clé locale `jv-sans-mesure`, respectée par `src/ftue.js`).
+- **Nouvelle page `admin.html`** : connexion avec le compte, puis totaux seulement. La protection est dans Supabase (`supabase/jv_admin.sql` : table `jv_admins`, fonction `jv_admin_stats`), pas dans la page.
+- Les deux pages sont dans `src/pages/` et générées par `src/build.py`.
+- Vérifié : tests du moteur ; effacement avec un faux serveur (mot manquant, panne, envoi tardif) en 390×844 et 360×640 ; SQL sur une base d'essai locale (administrateur accepté ; autre compte et visiteur refusés ; chiffres recoupés avec les requêtes de lecture ; retour arrière).
+- Non vérifié : vrai Supabase, vrai téléphone. **SQL non exécuté** : il attend l'accord de Yali. Image : `docs/essais/compte_confidentialite_suivi.png`.
+
 ## 2 janvier 2027 · Claude · branche `miel-hors-saison` (publiée)
 
 - Demande de Yali (« Oui ») : préparer la correction de la mission du miel, sans publier.

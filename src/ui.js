@@ -13,7 +13,7 @@ function gMeta() { try { const m = JSON.parse(localStorage.getItem(MKEY) || 'nul
 function gActive() { const a = gMeta().active; return a >= 0 && a < MAXG ? a : 0; }
 function gSetActive(i) { try { localStorage.setItem(MKEY, JSON.stringify({ active: i })); } catch (e) {} }
 function gRaw(i) { try { const t = localStorage.getItem(slotKey(i)); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
-let VIS = null;
+let VIS = null, EFFACE = false; /* EFFACE : effacement en cours, plus rien n'est enregistré ni envoyé */
 let S = load() || G.newGame(), ui = { sel: -1, mode: null, confirmDel: false, tool: 'select', delPending: -1 };
 S.w = G.climate(S, S.day); syncDims();
 const $ = id => document.getElementById(id);
@@ -61,7 +61,7 @@ function catchUp() {
 function calNote() { if (!LIVE || VIS || S.demo || S.calV3 || !S.grid.some(c => c)) { if (S && !S.demo && !VIS) S.calV3 = 1; return; } S.calV3 = 1; save(); setTimeout(() => { try { if (!$('layer').innerHTML) modal('Les saisons passent encore plus vite', '<p class="note-p">Désormais, <b>une saison dure 14 jours</b> : une année complète se joue en 8 semaines. Tes plantes fleurissent, fructifient, perdent leurs feuilles (sauf les persistantes) et repartent au fil des saisons.</p><p class="note-p">Rien n’est perdu : ton jardin, tes cartes, ta progression et la date du jeu sont conservés. L’herbe repousse plus vite et le paillage dure une année de jeu. Le rythme de pousse des plantes, lui, ne change pas : engrais, compost et mycorhizes accélèrent toujours certaines plantes.</p>'); } catch (e) {} }, 1500); }
 function load() { try { const r = load0(); return r ? withFamily(r) : r; } catch (e) { return null; } }
 function load0() { try { const t = localStorage.getItem(slotKey(gActive())); if (!t) return null; const o = JSON.parse(t); if (o && o.v === 1 && o.grid && (o.grid.length === G.NCELL || o.grid.length === 120)) { o.mats = Object.assign({ paillage: 0, compost: 0, treille: 0, chemin: 0, pergola: 0, serre: 0, mare: 0, ruche: 0 }, o.mats); o.size = o.size || 0; o.rewarded = o.rewarded || {}; return o; } if (o && o.v === 1 && o.grid && o.grid.length === 48) { const g = Array(G.NCELL).fill(null); o.grid.forEach((c, i) => { g[((i / 8) | 0) * STR + (i % 8)] = c; }); o.grid = g; o.mats = Object.assign({ paillage: 0, compost: 0, treille: 0, chemin: 0, pergola: 0, serre: 0, mare: 0, ruche: 0 }, o.mats); o.size = 0; o.rewarded = {}; return o; } } catch (e) {} return null; }
-function save() { if (VIS) return; try { localStorage.setItem(slotKey(gActive()), JSON.stringify(S)); } catch (e) {} cloudDirty(); }
+function save() { if (VIS || EFFACE) return; try { localStorage.setItem(slotKey(gActive()), JSON.stringify(S)); } catch (e) {} cloudDirty(); }
 // ----- compte en ligne (projet Supabase de JF Lab, tables jv_*) -----
 const CLOUD = { url: 'https://itqvpmdxmzxubhmtezub.supabase.co', key: 'sb_publishable_aUvfqIfrNpQNkDtRIrn5Mg_k6rQDaFM', AK: 'jardin-vivant-auth-carnet', sess: null, timer: null, status: '', last: 0 };
 try { CLOUD.sess = JSON.parse(localStorage.getItem(CLOUD.AK) || 'null'); } catch (e) {}
@@ -115,7 +115,7 @@ function cloudApply(d) {
   return root;
 }
 async function cloudPush() {
-  if (VIS) return false;
+  if (VIS || EFFACE) return false;
   if (!CLOUD.sess || !(await cloudRefresh()) || !CLOUD.sess) return false;
   try { await cloudFetch('/rest/v1/jv_saves?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: { user_id: CLOUD.sess.uid, data: cloudPayload(), day: S.day || 0, level: 1, version: 1, updated_at: new Date().toISOString() } }); CLOUD.last = Date.now(); CLOUD.status = 'ok'; if (S.pub && S.pub.on && (!S.pub.last || Date.now() - S.pub.last > 300000)) gardenPush(); return true; }
   catch (e) { CLOUD.status = 'err'; return false; }
@@ -125,14 +125,14 @@ async function cloudPull() {
   const j = await cloudFetch('/rest/v1/jv_saves?select=data,day,updated_at&user_id=eq.' + encodeURIComponent(CLOUD.sess.uid)); return j && j[0] ? j[0] : null;
 }
 async function gardenPush() {
-  if (VIS) return false;
+  if (VIS || EFFACE) return false;
   if (!S.pub || !S.pub.pseudo || !CLOUD.sess || !(await cloudRefresh()) || !CLOUD.sess) return false;
   const sc = G.scores(S), pl = S.grid.filter(c => c && !c.treille && P[c.pid]).length;
   const snap = { day: S.day, size: S.size || 0, spots: (S.spots || []).map(o => ({ id: o.id, t: o.t, n: o.n, x: o.x, z: o.z, a: o.a, cells: o.cells, f: o.f, r: o.r, b: o.b })), grid: S.grid.map(c => c ? (c.treille ? { treille: 1, furn: c.furn } : { pid: c.pid, g: Math.round(c.g), mulch: c.mulch ? 1 : 0, nichoir: c.nichoir ? 1 : 0, health: Math.round(c.health) }) : null), fauna: Object.keys(S.fauna || {}) };
   try { await cloudFetch('/rest/v1/jv_gardens?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: { user_id: CLOUD.sess.uid, pseudo: S.pub.pseudo, is_public: !!S.pub.on, bio: sc.bio, rec: sc.rec, esth: sc.esth, game_day: S.day || 0, plants: pl, snapshot: snap } }); S.pub.last = Date.now(); return true; }
   catch (e) { S.pub.err = e.message || 'erreur'; return false; }
 }
-function cloudDirty() { cloudChip(); if (!CLOUD.sess || CLOUD.timer) return; CLOUD.timer = setTimeout(async () => { CLOUD.timer = null; const ok = await cloudPush(); if (!ok && CLOUD.sess) { CLOUD.status = 'err'; cloudChip(); CLOUD.timer = setTimeout(() => { CLOUD.timer = null; cloudDirty(); }, 30000); } else cloudChip(); }, 20000); }
+function cloudDirty() { if (EFFACE) return; cloudChip(); if (!CLOUD.sess || CLOUD.timer) return; CLOUD.timer = setTimeout(async () => { CLOUD.timer = null; const ok = await cloudPush(); if (!ok && CLOUD.sess) { CLOUD.status = 'err'; cloudChip(); CLOUD.timer = setTimeout(() => { CLOUD.timer = null; cloudDirty(); }, 30000); } else cloudChip(); }, 20000); }
 /* témoin de sauvegarde : toujours visible, touche pour ouvrir le compte */
 function cloudChip() {
   let el = document.getElementById('cloudchip');
@@ -1938,9 +1938,9 @@ function gardenEnter(ns, i, fresh) {
 function openAccount(msg) {
   const m = msg ? '<p class="note-p" id="acc-msg" role="status">' + msg + '</p>' : '<p class="note-p" id="acc-msg" role="status"></p>';
   if (CLOUD.sess) {
-    modal('Mon compte', '<p class="note-p">Connecté : <b>' + esc(CLOUD.sess.email || '') + '</b>.<br>Ta partie est sauvegardée en ligne automatiquement, et tu peux la reprendre sur un autre appareil.</p>' + m + '<div class="menu" style="gap:10px"><button type="button" class="btn primary" data-act="cloud-push">Sauvegarder maintenant</button><button type="button" class="btn" data-act="cloud-pull">Reprendre ma partie en ligne</button><button type="button" class="btn" data-act="cloud-out">Se déconnecter</button></div>');
+    modal('Mon compte', '<p class="note-p">Connecté : <b>' + esc(CLOUD.sess.email || '') + '</b>.<br>Ta partie est sauvegardée en ligne automatiquement, et tu peux la reprendre sur un autre appareil.</p>' + m + '<div class="menu" style="gap:10px"><button type="button" class="btn primary" data-act="cloud-push">Sauvegarder maintenant</button><button type="button" class="btn" data-act="cloud-pull">Reprendre ma partie en ligne</button><button type="button" class="btn" data-act="cloud-out">Se déconnecter</button></div>' + accPied());
   } else {
-    modal('Compte en ligne', '<p class="note-p">Crée un compte pour sauvegarder ta forêt en ligne et la retrouver partout. C’est ton compte JF Lab : le même e-mail et le même mot de passe que sur le carnet (jflab.earth). Après l’inscription, un e-mail de confirmation t’est envoyé.</p><div class="menu" style="gap:10px;margin-bottom:8px"><button type="button" class="btn primary" data-act="cloud-google">Continuer avec Google</button></div><p class="note-p" style="text-align:center;margin:6px 0">ou avec ton e-mail</p><div class="acc-f"><label>Adresse e-mail<input id="acc-mail" type="email" autocomplete="email" inputmode="email" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);font:inherit"></label><label>Mot de passe (8 caractères minimum)<input id="acc-pw" type="password" autocomplete="current-password" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);font:inherit"></label></div>' + m + '<div class="menu" style="gap:10px;margin-top:10px"><button type="button" class="btn primary" data-act="cloud-in">Se connecter</button><button type="button" class="btn" data-act="cloud-up">Créer mon compte</button><button type="button" class="btn" data-act="pw-forgot">Mot de passe oublié ?</button></div>');
+    modal('Compte en ligne', '<p class="note-p">Crée un compte pour sauvegarder ta forêt en ligne et la retrouver partout. C’est ton compte JF Lab : le même e-mail et le même mot de passe que sur le carnet (jflab.earth). Après l’inscription, un e-mail de confirmation t’est envoyé.</p><div class="menu" style="gap:10px;margin-bottom:8px"><button type="button" class="btn primary" data-act="cloud-google">Continuer avec Google</button></div><p class="note-p" style="text-align:center;margin:6px 0">ou avec ton e-mail</p><div class="acc-f"><label>Adresse e-mail<input id="acc-mail" type="email" autocomplete="email" inputmode="email" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);font:inherit"></label><label>Mot de passe (8 caractères minimum)<input id="acc-pw" type="password" autocomplete="current-password" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);font:inherit"></label></div>' + m + '<div class="menu" style="gap:10px;margin-top:10px"><button type="button" class="btn primary" data-act="cloud-in">Se connecter</button><button type="button" class="btn" data-act="cloud-up">Créer mon compte</button><button type="button" class="btn" data-act="pw-forgot">Mot de passe oublié ?</button></div>' + accPied());
   }
 }
 async function accountAfterLogin() {
@@ -2635,6 +2635,7 @@ document.addEventListener('click', e => {
     case 'compte': openAccount(); break;
     case 'seedmode': if (ui.mode && ui.mode.type === 'plant') { ui.mode.noyau = a.dataset.v === '1'; render(); } break;
     case 'cloud-google': cloudGoogle(); break;
+    case 'suppr': openSuppr(); break; case 'suppr-ok': supprGo(); break;
     case 'pw-forgot': pwForgot(); break; case 'pw-save': pwSave(); break;
     case 'cloud-in': case 'cloud-up': {
       const mail = ($('acc-mail') || {}).value, pw = ($('acc-pw') || {}).value, msg = $('acc-msg');

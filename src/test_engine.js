@@ -658,5 +658,13 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
   const pertes = (f, L) => { let n = 0; for (let k = 0; k < 24; k++) { const s = f(); s.day += k * 5; L.forEach((pid, i) => { s.grid[40 + i * 2] = { pid, g: 30, water: 90, health: 100, stress: 0, compostUntil: -1, mulch: true }; }); for (let d = 0; d < 56; d++) { s.grid.forEach(c => { if (c) { c.mulch = true; if (s.day % 3 === 0 && c.water < 60) c.water = 90; } }); G.nextDay(s, false); } n += 6 - s.grid.filter(Boolean).length; } return n; };
   const L6 = [702, 304, 235, 5, 218, 705], p0 = pertes(() => { const s = NGR(); G.chooseCommunity(s, 'V', 'semeurs'); delete s.ftue; s.day = 300; s.born = 200; return s; }, L6), p1 = pertes(mk, L6); ok(p1 <= p0 * 1.2, 'komi : pas plus de pertes que dans le premier jardin, sur une année (' + p1 + ' contre ' + p0 + ' sur 144)');
 }
+{ // L'herbe à faucher : seules les zones visibles comptent, et la mission reste faisable
+  const s = NG0(); G.chooseCommunity(s, 'F', 'semeurs');
+  ok(G.lawnCount(s) === 0 && !G.lawnReady(s, 0) && !G.buildTasks(s).all.some(t => t.id === 'lawn'), 'herbe : rien à faucher sur la terre nue, aucune tâche proposée');
+  const old = NG0(); delete old.yali; ok(G.lawnCount(old) === 8 && G.lawnReady(old, 7), 'herbe : les 8 zones restent dans une ancienne partie');
+  s.soil = 65; s.fauna = {}; for (let i = 0; i < 12; i++) s.fauna['x' + i] = 1; s.grid.fill({ pid: G.P[0].id, born: -200, water: 80, health: 90, g: 50 }, 0, 20); const n = G.lawnCount(s);
+  ok(n > 0 && n < 8 && G.lawnReady(s, 0) && !G.lawnReady(s, n), 'herbe : les zones reviennent une à une (' + n + ')');
+  const p0 = s.mats.paillage; for (let k = 0; k < n; k++) G.mowLawn(s, k); ok(s.mats.paillage > p0 && s.gq.cnt.mow === n && !G.lawnReady(s, 0) && G.lawnNext(s) > 0, 'herbe : fauchée, elle donne du paillage, compte pour la mission et annonce son retour');
+}
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);

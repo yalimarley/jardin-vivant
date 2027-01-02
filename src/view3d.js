@@ -1146,10 +1146,12 @@ function yaliSwap(S) { /* parties « Yali » : le Gardien remplace l'ancien jard
   if (isY && gY.st === 2 && gardener !== gY.g) { gY.orig = gW.m !== gY.g ? gW.m : gY.orig; swapTo(gY.g); gW.m = gY.g; }
   else if (!isY && gY.g && gardener === gY.g && gY.orig) { gW.m = gY.orig; swapTo(gY.orig); }
 }
+/* un travail en cours (faucher, cueillir, marcher) passe au nouveau personnage : sinon il était perdu et le jardinier restait « occupé » */
+function jobMove(o, n) { const u = o.userData, v = n.userData; if (!u.sc) return; v.sc = u.sc; v.rt = null; u.sc = null; if (u.scy) u.scy.visible = false; }
 function swapTo(n) {
   const o = gardener, ic = o.userData.icon; if (!n || n === o) return;
   n.position.copy(o.position); n.rotation.y = o.rotation.y; n.userData.heading = o.userData.heading || 0; n.userData.init = 1; n.visible = o.visible; o.visible = false;
-  if (ic) { o.remove(ic); n.add(ic); n.userData.icon = ic; } gardener = n;
+  if (ic) { o.remove(ic); n.add(ic); n.userData.icon = ic; } jobMove(o, n); gardener = n;
 }
 /* ---------- tenues du jardinier : 4 tenues complètes (modèles Tripo) ---------- */
 function outfitName(o) { const t = (o && o.tenue) || 'auto', k = t === 'auto' ? ({ spring: 'pri', summer: 'ete', autumn: 'aut', winter: 'hiv' })[season] || 'ete' : ({ printemps: 'pri', ete: 'ete', automne: 'aut', hiver: 'hiv' })[t] || 'ete'; return 'jard_' + k; }
@@ -1362,7 +1364,7 @@ V.interior = interior;
 V.setWorker = function (k) {
   const n = gW[k] || gW.m; if (!n || n === gardener) return; const o = gardener, ic = o.userData.icon;
   n.position.copy(o.position); n.rotation.y = o.rotation.y; n.userData.heading = o.userData.heading || 0; n.userData.init = 1; n.visible = o.visible; o.visible = false;
-  if (ic) { o.remove(ic); n.add(ic); n.userData.icon = ic; } gardener = n;
+  if (ic) { o.remove(ic); n.add(ic); n.userData.icon = ic; } jobMove(o, n); gardener = n;
 };
 let abtn = null;
 /* ---------- champs de monoculture, grange, tracteur ---------- */
@@ -1626,7 +1628,7 @@ function dog() {
 
 /* ---------- initialisation ---------- */
 let gGG, ggSig = '', ggBrush = null; let hemi, sun, terrain, tg, tvar, gTerr, gBeds, gDecor, gPaths, gOver, gChars, gFauna, gAmb, gPlate, gBloom, bloomSig = '';
-let msgBird = null, gFld, fldSig = '', gFor = null, fSig = '', fBtns = [], fAn = [], gateBtn = null, fbar = null, fSave = null, gardener, gW = {}, dogM, fam = {}, cg = {}, deco = {}, pickRoots = [];
+let lawnObjs = [], msgBird = null, gFld, fldSig = '', gFor = null, fSig = '', fBtns = [], fAn = [], gateBtn = null, fbar = null, fSave = null, gardener, gW = {}, dogM, fam = {}, cg = {}, deco = {}, pickRoots = [];
 const butter = [], beesA = [], birdsA = [], clouds = [], fx = [], pulse = [], rainL = { m: null };
 let parts, pg, pm, NP = 140, pp, pvel;
 const mistMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false });
@@ -2108,16 +2110,18 @@ function bindCamera() {
     if (ptrs.size === 1) { if (down) down.moved += Math.abs(dx) + Math.abs(dy); if (p.btn === 2 || p.btn === 1) pan(dx, dy); else if (A.ui().tool === 'faux' && !V.inForest && down && down.brush !== false && (down.brush || (down.moved > 4 && (down.brush = brushHit(down.x, down.y))))) { brushAt(e.clientX, e.clientY); } else { cam.az -= dx * .006; cam.pol = Math.min(1.45, Math.max(.2, cam.pol - dy * .005)); } }
     else if (ptrs.size === 2 && A.ui().hedgeSel) { const [a, b] = [...ptrs.values()], ang = Math.atan2(b.y - a.y, b.x - a.x); if (twA !== null) { let dd = ang - twA; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); A.rotSpot(A.ui().hedgeSel, dd, false); } twA = ang; }
     else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y), c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; if (pinchD) cam.dist = Math.min(80, Math.max(8, cam.dist * pinchD / d)); pinchD = d; if (pc) pan(c.x - pc.x, c.y - pc.y); pc = c; } });
-  const end = e => { if (ggBrush && ptrs.size <= 1) { const ks = [...ggBrush.keys]; ggBrushClear(); if (ks.length) A.gmow(ks); } const had = ptrs.delete(e.pointerId); if (twA !== null && ptrs.size < 2) { twA = null; if (A.ui().hedgeSel) A.rotSpot(A.ui().hedgeSel, 0, true); } if (had && down && ptrs.size === 0 && down.moved < 10 && performance.now() - down.t < 600 && down.btn === 0) tap(e.clientX, e.clientY); if (ptrs.size < 2) { pinchD = 0; pc = null; } if (ptrs.size === 0) down = null; };
+  const end = e => { if (ggBrush && ptrs.size <= 1) { const ks = [...ggBrush.keys]; ggBrushClear(); const lw = ks.filter(k => String(k)[0] === 'L').map(k => +String(k).slice(1)), gb = ks.filter(k => String(k)[0] !== 'L'); if (gb.length) A.gmow(gb); if (lw.length) A.mowLawns(lw); } const had = ptrs.delete(e.pointerId); if (twA !== null && ptrs.size < 2) { twA = null; if (A.ui().hedgeSel) A.rotSpot(A.ui().hedgeSel, 0, true); } if (had && down && ptrs.size === 0 && down.moved < 10 && performance.now() - down.t < 600 && down.btn === 0) tap(e.clientX, e.clientY); if (ptrs.size < 2) { pinchD = 0; pc = null; } if (ptrs.size === 0) down = null; };
   canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
   canvas.addEventListener('wheel', e => { e.preventDefault(); cam.auto = false; cam.dist = Math.min(80, Math.max(8, cam.dist * Math.exp(e.deltaY * .001))); }, { passive: false });
 }
-function brushHit(cx, cy) { const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.intersectObjects(gGG.children, true).some(h => { let o = h.object; while (o && o.userData.gk === undefined && o.parent) o = o.parent; return o && o.userData.gk !== undefined; }); }
+/* ce que la faux peut toucher : bloc d'herbe haute (gk) ou zone de prairie (« L0 »…) */
+function brushKey(o) { return o.userData.gk !== undefined ? o.userData.gk : o.userData.pick && o.userData.pick.t === 'lawn' ? 'L' + o.userData.pick.k : undefined; }
+function brushHit(cx, cy) { const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.intersectObjects(gGG.children.concat(lawnObjs), true).some(h => { let o = h.object; while (o && brushKey(o) === undefined && o.parent) o = o.parent; return o && brushKey(o) !== undefined; }); }
 function brushAt(cx, cy) {
   const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
-  const h = ray.intersectObjects(gGG.children, true)[0]; if (!h) return; let o = h.object; while (o && o.userData.gk === undefined && o.parent) o = o.parent; if (!o || o.userData.gk === undefined) return;
-  if (!ggBrush) ggBrush = { keys: new Set(), objs: [] }; if (ggBrush.keys.has(o.userData.gk)) return;
-  ggBrush.keys.add(o.userData.gk); ggBrush.objs.push(o); o.traverse(m => { if (m.isMesh && m.material && m.material.emissive) { m.userData.em0 = m.material.emissive.getHex(); m.material.emissive.setHex(0x6a5a10); } });
+  const h = ray.intersectObjects(gGG.children.concat(lawnObjs), true)[0]; if (!h) return; let o = h.object; while (o && brushKey(o) === undefined && o.parent) o = o.parent; const bk = o && brushKey(o); if (bk === undefined || bk === null) return;
+  if (!ggBrush) ggBrush = { keys: new Set(), objs: [] }; if (ggBrush.keys.has(bk)) return;
+  ggBrush.keys.add(bk); ggBrush.objs.push(o); o.traverse(m => { if (m.isMesh && m.material && m.material.emissive) { m.userData.em0 = m.material.emissive.getHex(); m.material.emissive.setHex(0x6a5a10); } });
 }
 function ggBrushClear() { if (ggBrush) ggBrush.objs.forEach(o => o.traverse(m => { if (m.isMesh && m.material && m.material.emissive && m.userData.em0 !== undefined) m.material.emissive.setHex(m.userData.em0); })); ggBrush = null; }
 function pan(dx, dy) { camGo = null; const k = cam.dist * .0017, rx = Math.cos(cam.az), rz = -Math.sin(cam.az), fx = -Math.sin(cam.az), fz = -Math.cos(cam.az); cam.tx += -dx * k * rx + dy * k * fx; cam.tz += -dx * k * rz + dy * k * fz; if (V.inForest) { cam.tx = Math.max(FCX - 18, Math.min(FCX + 18, cam.tx)); cam.tz = Math.max(FCZ - 18, Math.min(FCZ + 18, cam.tz)); return; } const lim = Math.max(HW, HH) + 10; cam.tx = Math.max(V.yaliMode ? -HW - 38 : -lim, Math.min(fieldX0() + FPW * 3 + 6, cam.tx)); cam.tz = Math.max(-lim, Math.min(lim, cam.tz)); }
@@ -2661,9 +2665,9 @@ function syncDecor(S, sk) {
     deco.ref = { gardiens: deco.serre || [w[0] - 1.2, w[1] - 1.5], semeurs: V.atelierXZ(), myceliens: [hq[0], hq[1]], veilleurs: vp };
     [['gardiens', 'La Serre des Gardiens', 'sgar', 5.6], ['semeurs', 'La Grange des Semeurs', 'msem', 5.7], ['myceliens', 'La Maison des Mycéliens', 'hobb', 5.1], ['veilleurs', 'L’Arbre des Veilleurs', 'arbre', 11.1]].forEach(([k, n, key, hh]) => { const q = deco.ref[k]; add(habLabel(n, key, hh), q[0], q[1], 0); });
   }
-  S.trees.forEach((t, k) => { if (S.yali && !A.G.treeSown(S, k)) return; const x = -HW + 1 + (HW * 2 + 10) * (k / 7), z = -HH - 3.4 - (k % 2) * 3.2; const bt = borderTree(t, A.G.treeReady(S, k)); if (S.yali && A.G.treeGrowth(S, k) < 1) bt.scale.setScalar(.12 + .88 * A.G.treeGrowth(S, k)); add(bt, x, z, k * 1.7, { t: 'tree', k }); });
-  const nLawnY = S.yali ? (A.G.succession(S) < .3 ? 0 : Math.min(8, Math.floor((A.G.succession(S) - .3) / .08) + 1)) : 8;
-  for (let k = 0; k < 8; k++) { if (k >= nLawnY) continue; const ready = A.G.grassStage(S, k), bw = (2 * HW + 6) / 4, bd = 3.6, x = -HW - 3 + bw * (k % 4 + .5), z = -HH - 1.6 - bd * (Math.floor(k / 4) + .5); const mdw = S.meadow && S.meadow[k], lp = lawnPatch(ready, k, bw + .05, bd + .05, mdw ? Math.min(1, mdw.fl) : null); add(lp, x, z, 0, { t: 'lawn', k }); deco['L' + k] = [x, z]; deco['T' + k] = [-HW + 2 + (HW * 2 + 8) * (k / 4), -HH - 4 - (k % 2) * 1.5]; }
+  S.trees.forEach((t, k) => { const x = -HW + 1 + (HW * 2 + 10) * (k / 7), z = -HH - 3.4 - (k % 2) * 3.2; delete deco['T' + k]; if (S.yali && !A.G.treeSown(S, k)) return; deco['T' + k] = [x, z]; const bt = borderTree(t, A.G.treeReady(S, k)); if (S.yali && A.G.treeGrowth(S, k) < 1) bt.scale.setScalar(.12 + .88 * A.G.treeGrowth(S, k)); add(bt, x, z, k * 1.7, { t: 'tree', k }); });
+  const nLawnY = A.G.lawnCount(S); lawnObjs = []; for (let k = 0; k < 8; k++) delete deco['L' + k];
+  for (let k = 0; k < 8; k++) { if (k >= nLawnY && !(S.meadow && S.meadow[k])) continue; const ready = A.G.grassStage(S, k), bw = (2 * HW + 6) / 4, bd = 3.6, x = -HW - 3 + bw * (k % 4 + .5), z = -HH - 1.6 - bd * (Math.floor(k / 4) + .5); const mdw = S.meadow && S.meadow[k], lp = lawnPatch(ready, k, bw + .05, bd + .05, mdw ? Math.min(1, mdw.fl) : null); add(lp, x, z, 0, { t: 'lawn', k }); lawnObjs.push(lp); deco['L' + k] = [x, z]; }
   { const bw = (2 * HW + 6) / 4, x0 = -HW - 3, x1 = x0 + bw * 4, z0 = -HH - 1.6, z1 = z0 - 3.6 * 2;
     const hasG = S.graze && (S.graze.moutons || S.graze.oies || S.graze.chevres || S.graze.vaches);
     if (hasG) { const fg = fenceG(x0, x1, z1, z1); add(fg, 0, 0, 0); const fe = new T.Group(); [[x1, z1, x1, z0], [x0, z1, x0, z0]].forEach(q => { const L2 = Math.hypot(q[2] - q[0], q[3] - q[1]), n = Math.max(1, Math.round(L2 / 1.5)); for (let i = 0; i <= n; i++) { const x = q[0], z = q[1] + (q[3] - q[1]) * i / n; fe.add(mesh(geo.box(.13, 1.0, .13), woodM, x, hAt(x, z) + .5, z)); } [.35, .75].forEach(h => { const m = mesh(geo.box(.06, .07, L2), woodM, q[0], hAt(q[0], (q[1] + q[3]) / 2) + h, (q[1] + q[3]) / 2); fe.add(m); }); }); add(fe, 0, 0, 0); add(fenceGate(x0, x1, z0, z1), 0, 0, 0); }
@@ -2783,6 +2787,28 @@ function syncPlus() {
   });
   for (const k in wbtn) if (!seen[k]) { if (wbtn[k]) { wbtn[k].remove(); delete wbtn[k]; } }
 }
+/* repères « + » (matériel à poser) et 🌾 (herbe à faucher) : de vrais boutons, faciles à toucher au doigt */
+const mkb = {}; let mkKey = '';
+function freeGround(r) {
+  const S = A.S(), D = (S.spots || []).flatMap(o => A.G.discsOf(o)), Z = (A.G.bitZones ? A.G.bitZones(S) : []).filter(z => z.st !== 'ok').map(z => z.r), L = [], out = [];
+  const gs = (S.spots || []).filter(o => !o.f), cx = gs.length ? gs.reduce((a, o) => a + o.x, 0) / gs.length : 0, cz = gs.length ? gs.reduce((a, o) => a + o.z, 0) / gs.length : 0;
+  for (let x = -HW + r + .4; x <= HW - r - .4; x += 1.1) for (let z = -HH + r + .4; z <= HH - r - .4; z += 1.1) {
+    if (D.some(d => Math.hypot(d[0] - x, d[1] - z) < d[2] + r + .9) || Z.some(q => x > q[0] - r && x < q[2] + r && z > q[1] - r && z < q[3] + r)) continue;
+    L.push([x, z, Math.hypot(x - cx, z - cz)]);
+  }
+  L.sort((a, b) => a[2] - b[2]); for (const p of L) { if (out.length >= 5) break; if (out.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > 2 * r + 2.2)) out.push(p); } return out;
+}
+function syncMarks() {
+  const S = A.S(), M = !V.inForest && A.maMarks ? A.maMarks() : null, key = M ? JSON.stringify([M, (S.spots || []).length, HW, S.grid.filter(Boolean).length]) : '';
+  if (key === mkKey) return; mkKey = key; for (const k in mkb) { mkb[k].remove(); delete mkb[k]; } bdiv.classList.toggle('mk', !!M); if (!M) return;
+  const put = (id, x, z, y, lb, go) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'v3b v3m' + (M.ic === '+' ? '' : ' v3mh'); b.setAttribute('aria-label', lb); b.innerHTML = '<i>' + M.ic + '</i>'; b._p = [x, y, z]; b.addEventListener('click', ev => { ev.stopPropagation(); go(); }); bdiv.appendChild(b); mkb[id] = b; }, svg = q => A.svg().querySelector(q);
+  if (M.ground) freeGround(M.ground).forEach((p, n) => put('g' + n, p[0], p[1], .3, 'Poser ici', () => A.furnTap(p[0], p[1], [HW, HH])));
+  (M.cells || []).forEach(i => { const [x, z] = cellXZ(i), c = S.grid[i], pl = c && A.P[c.pid]; put('c' + i, x, z, pl && !c.treille ? (topH[pl.strate] || 1.6) * .7 : .6, 'Choisir ' + (pl && !c.treille ? pl.name : 'cet endroit'), () => fire(svg('.cell[data-i="' + i + '"]'))); });
+  (M.lawns || []).forEach(k => { const q = deco['L' + k]; if (q) put('l' + k, q[0], q[1], .6, M.ic === '+' ? 'Semer ici' : 'Faucher cette zone', () => M.ic === '+' ? fire(svg('.lawn[data-k="' + k + '"]')) : A.mowLawns([k])); });
+  (M.trees || []).forEach(k => { const q = deco['T' + k]; if (q) put('t' + k, q[0], q[1], 2.6, 'Tailler cet arbre', () => fire(svg('[data-tree="' + k + '"]'))); });
+}
+/* la vue glisse vers les repères */
+V.markFocus = () => { if (V.inForest) return; syncMarks(); const L = Object.values(mkb).map(b => b._p); if (!L.length) return; cam.auto = false; camBack = null; camGo = [L.reduce((a, p) => a + p[0], 0) / L.length, L.reduce((a, p) => a + p[2], 0) / L.length, 32]; };
 const topH = { 'Arbre': 3.7, 'Grimpante': 2.6, 'Arbuste': 2.2, 'Racine': 1.3, 'Herbacée': 1.6, 'Couvre-sol': .9 };
 const vtmp = new T.Vector3();
 const pchips = {}, HG_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9" fill="none" stroke="#7a4a1e" stroke-width="2" stroke-linecap="round"/><path d="M8.6 5.2h6.8L12 10zM9.4 19.4L12 15.6l2.6 3.8z" fill="#e8c15a"/></svg>';
@@ -2793,6 +2819,7 @@ function setChip(b, eta) {
 }
 function placeBadges() {
   const S = A.S(), w = canvas.clientWidth, h = canvas.clientHeight, bs = Math.min(1, Math.max(.66, 34 / cam.dist));
+  syncMarks(); for (const k in mkb) { const b = mkb[k], q = b._p; vtmp.set(q[0], hAt(q[0], q[2]) + q[1], q[2]).project(camera); if (vtmp.z > 1 || vtmp.z < -1) { b.style.display = 'none'; continue; } b.style.display = ''; b.style.transform = 'translate(' + ((vtmp.x * .5 + .5) * w - 28).toFixed(1) + 'px,' + ((-vtmp.y * .5 + .5) * h - 28).toFixed(1) + 'px)'; }
   for (const k in wbtn) { const b = wbtn[k], sp = b._sp, R = A.G.spotRadius(sp), hx = sp.t === 'hedge' ? sp.x + Math.cos(sp.a || 0) * (R + .5) : sp.x + R * .72, hz = sp.t === 'hedge' ? sp.z + Math.sin(sp.a || 0) * (R + .5) : sp.z + R * .72; vtmp.set(hx, .6, hz).project(camera); if (vtmp.z > 1 || vtmp.z < -1) { b.style.display = 'none'; continue; } b.style.display = ''; b.style.transform = 'translate(' + ((vtmp.x * .5 + .5) * w - 28).toFixed(1) + 'px,' + ((-vtmp.y * .5 + .5) * h - 28).toFixed(1) + 'px) scale(' + bs.toFixed(2) + ')'; }
   if (abtn) { const at = V.atelierXZ(); vtmp.set(at[0], hAt(at[0], at[1]) + 3.1, at[1]).project(camera); if (vtmp.z > 1 || vtmp.z < -1) abtn.style.display = 'none'; else { abtn.style.display = ''; abtn.style.transform = 'translate(' + ((vtmp.x * .5 + .5) * w - 28).toFixed(1) + 'px,' + ((-vtmp.y * .5 + .5) * h - 28).toFixed(1) + 'px) scale(' + bs.toFixed(2) + ')'; } }
   for (const k in gbtn) { const b = gbtn[k], sp = b._sp, R = A.G.spotRadius(sp), hx = sp.t === 'hedge' ? sp.x + Math.cos(sp.a || 0) * (R + .5) : sp.x + R * .72, hz = sp.t === 'hedge' ? sp.z + Math.sin(sp.a || 0) * (R + .5) : sp.z + R * .72; vtmp.set(hx, .6, hz).project(camera); if (vtmp.z > 1 || vtmp.z < -1) { b.style.display = 'none'; continue; } b.style.display = ''; b.style.transform = 'translate(' + ((vtmp.x * .5 + .5) * w - 28).toFixed(1) + 'px,' + ((-vtmp.y * .5 + .5) * h - 28).toFixed(1) + 'px) scale(' + bs.toFixed(2) + ')'; }

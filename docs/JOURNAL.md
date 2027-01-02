@@ -4,6 +4,16 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2 janvier 2027 · Claude · branche `aide-materiel-faux` (non publiée)
+
+- Demande de Yali, avec une capture du jeu en ligne : la faux ne marche pas, sa mission est impossible, l'icône marron ne répond pas, rien n'explique comment poser le matériel.
+- **Faux, trois causes corrigées** : faux en main, toucher l'herbe ne faisait rien ; un travail en cours était perdu quand le personnage 3D changeait, et le jardinier restait « occupé » (`jobMove` dans `src/view3d.js`) ; la mission et la tâche du jour comptaient des zones d'herbe pas encore visibles (`lawnCount`, `lawnNext`).
+- Mission `tonte1` : 4 zones au lieu de 12 dans les parties peuples, proposée seulement quand l'herbe est revenue. Les anciennes parties gardent 12.
+- **Icône marron (scie, « former une trogne »)** : n'apparaît plus que sur un vrai arbre prêt à tailler, à sa place, et explique avant de tailler. Toucher une icône avec la faux en main range la faux.
+- **Matériel** (`src/materiel.js`, nouveau) : choix en images, repères « + » dans le jardin, puis « Reprendre » si on s'est trompé.
+- Fiche d'une haie : une phrase explique la ligne verte. Règle de pose des haies inchangée.
+- Vérifié : tests du moteur (4 de plus), simulation de 180 jours, écrans en 390×844, 360×640 et 844×390, fauchage et taille menés au bout dans un navigateur. Non vérifié : un vrai téléphone. Supabase non touché. Image : `docs/essais/aide_materiel_faux.png` (le bandeau de la faux a été raccourci depuis).
+
 ## 30 décembre 2026 · Claude · branche `mesure-retours` (publiée)
 
 - Demande de Yali (« Oui ») : créer la table qui mesure les retours et mettre le GDD à jour sur Notion.

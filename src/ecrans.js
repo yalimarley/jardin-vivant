@@ -243,6 +243,7 @@ function openSpot(id) {
   const need = new Set(), mc = {}; sp.cells.forEach((i, k) => { if (free.includes(i)) { (sl[k][2] || []).forEach(s => need.add(s)); const [e, t] = prLb(sl[k][2]); (mc[t] = mc[t] || [e, 0])[1]++; } });
   const fx = G.spotFx(S, sp.cells[0]), pc = v => (v >= 0 ? '+' : '−') + Math.abs(Math.round(v * 100)) + ' %';
   let h = ecBar(sp.t === 'hedge' ? '🌸' : sp.t === 'single' ? '🌱' : '🌳', filled.length, sp.cells.length) + ecC([['🚀', 'Pousse ' + pc(fx.g - 1), fx.g < 1 ? 'low' : ''], ['🛡️', 'Résiste ' + pc(fx.r), fx.r < 0 ? 'low' : ''], sp.t === 'guild' ? (fx.hb ? ['🌸', 'Haie à côté'] : ['🌸', 'Pas de haie', 'low']) : null, sp.t === 'hedge' && sp.hs === 0 ? ['❄️', 'Plantée hors saison', 'low'] : null]);
+  if (sp.t === 'hedge' && !sp.b) { const nt = G.corridorNet(S), nd = nt.nodes.find(o => o.id === sp.id && o.on); h += '<p class="ec-n">' + (nd && nt.g ? '🟢 <b>La ligne verte</b> : cette haie est reliée à une guilde. Les animaux suivent ce chemin jusqu’à la forêt.' : '🟢 Au bord d’une guilde complète, une haie la protège et trace un chemin vert pour les animaux.') + '</p>'; }
   if (free.length) {
     const ids = Object.keys(S.cards || {}).map(Number).filter(x => P[x] && S.cards[x] > 0), ck = {};
     ids.forEach(id => { const ci = spotPickSlot(sp, P[id]); ck[id] = ci === undefined ? { ok: false, msg: 'Pas d’emplacement libre pour cette strate (' + P[id].strate.toLowerCase() + ').' } : G.plantCheck(S, ci, id); });

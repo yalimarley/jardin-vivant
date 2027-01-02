@@ -683,5 +683,12 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
     const q = G.quests(s)[0]; ok(q.id === 'bia1' && !q.done, 'campagne finie : relier Białowieża devient la mission principale'); s.monde = { bia: s.day, vu: s.day }; ok(G.claimQuest(s, 'bia1').ok && !G.quests(s).some(x => x.id === 'bia1' && !x.claimed), 'Białowieża reliée : la mission se termine');
     const s3 = mk(); G.quests(s3); finir(s3, G.ARCS); delete s3.gq.claimed.haie1; s3.arcDone = true; s3.arcDoneDay = s3.day - 20; for (let k = 0; k < 3; k++) G.quests(s3); ok(s3.arcDone && G.chainCur(s3) === 'skill1', 'anciennes parties : l’acte II continue sans revenir en arrière'); }
 }
+{ // La mission du miel ne bloque plus hors saison
+  const mk = m => { const s = NGR(); G.chooseCommunity(s, 'M', 'semeurs'); delete s.ftue; s.arcV = true; s.boosters = 5; s.maxPlantings = 30; while (G.dateOf(s.day).m !== m) s.day++; G.quests(s); G.ARCS.forEach(a => a.ids.forEach(id => { s.gq.claimed[id] = true; })); s.arcDone = true; s.arcDoneDay = s.day - 30; G.ARCS2.slice(0, 3).forEach(a => a.ids.forEach(id => { s.gq.claimed[id] = true; })); for (let k = 0; k < 6; k++) G.quests(s); return s; };
+  const q = s => G.quests(s).find(x => x.id === 'miel1'), pose = s => { s.grid[40] = { treille: true, furn: 'ruche' }; };
+  const h = mk(10); ok(G.chainCur(h) === 'miel1' && q(h).t === 'Installe une ruche' && !q(h).done, 'miel : hors saison, la mission demande seulement la ruche'); pose(h); ok(q(h).done, 'miel : ruche posée hors saison, mission réussie');
+  while (G.dateOf(h.day).m !== 5) h.day++; ok(q(h).done && q(h).t === 'Installe une ruche' && G.honeyReady(h, 40), 'miel : elle reste réussie quand la saison arrive, et le miel se récolte'); ok(G.claimQuest(h, 'miel1').ok && G.chainCur(h) !== 'miel1', 'miel : l’histoire continue');
+  const e = mk(6); pose(e); ok(!q(e).done && /miel/i.test(q(e).t), 'miel : en saison, il faut toujours récolter'); ok(G.harvestHoney(e, 40).ok && q(e).done, 'miel : récolté en saison, mission réussie');
+}
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);

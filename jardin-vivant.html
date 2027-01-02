@@ -10189,7 +10189,7 @@ function make(P) {
     { id: 'auto25', t: 'Autonomie à 30 %', say: 'Plus ta forêt produit et plus tes guildes sont autonomes, plus tu es autonome. Vise 30 %.', need: 30, have: s => Math.floor(stats(s).autonomy), rw: { boost: 7, compost: 2 , items: { pierres: 1 } } },
     { id: 'trogne1', t: 'Taille une trogne', say: 'Une trogne est un arbre qu’on étête pour qu’il refasse sans cesse de jeunes branches : il donne du bois et du paillage chaque année, sans être abattu, et vit souvent plus de 300 ans. Touche cette mission pour comprendre et essayer.', need: 1, have: s => (s.gq.cnt.trogne || 0), rw: { paillage: 4 }, go: 'savoir-trogne', gate: s => !s.yali || Object.keys(s.trees || {}).some(k => treeSown(s, k)) || (seedNoyau(s) != null && succession(s) >= .3) },
     { id: 'repas5', t: 'Cuisine 15 repas', say: 'Ta famille compte sur toi : 15 repas au total.', need: 15, have: s => s.meals, rw: { boost: 5 } },
-    { id: 'miel1', t: 'Récolte du miel', say: 'Les abeilles butinent les fleurs du jardin et les pollinisent : sans elles, peu de fruits. En échange d’un abri, elles laissent un peu de miel. Touche cette mission pour apprendre à accueillir une ruche.', need: 1, have: s => (s.gq.cnt.honey || 0), rw: { boost: 5, paillage: 2 }, go: 'savoir-miel', gate: s => s.maxPlantings >= FURN_UNLOCK.ruche || s.grid.some(c => c && c.furn === 'ruche') || (s.mats.ruche || 0) > 0 },
+    { id: 'miel1', t: 'Récolte du miel', say: 'Les abeilles butinent les fleurs du jardin et les pollinisent : sans elles, peu de fruits. En échange d’un abri, elles laissent un peu de miel. Touche cette mission pour apprendre à accueillir une ruche.', need: 1, have: s => (s.gq.cnt.honey || 0) || (s.dons && s.dons.miel1 != null ? 1 : 0), rw: { boost: 5, paillage: 2 }, go: 'savoir-miel', gate: s => s.maxPlantings >= FURN_UNLOCK.ruche || s.grid.some(c => c && c.furn === 'ruche') || (s.mats.ruche || 0) > 0 },
     { id: 'sp12', t: '18 espèces différentes', say: 'Une vraie forêt, c’est de la diversité : 18 espèces.', need: 18, have: s => nSpecies(s), rw: { compost: 3 , items: { prairie: 1 } } },
     { id: 'auto50', t: 'Autonomie à 60 %', say: 'Plus de la moitié de tes besoins couverts par ton jardin : c’est énorme. Vise 60 %.', need: 60, have: s => Math.floor(stats(s).autonomy), rw: { boost: 14, paillage: 5 } },
     { id: 'guilde4', t: 'Quatre guildes', say: 'Quatre guildes, bravo ! Tu penses comme une forêt.', need: 4, have: s => guilds(s).n, rw: { boost: 14, paillage: 4 , items: { hamac: 1 } } },
@@ -10437,6 +10437,7 @@ function make(P) {
       if (cur === 'skill1' && d.skill1 == null) { d.skill1 = s.day; s.pts = (s.pts || 0) + 1; log(s, 'good', 'Mei t’offre 1 point de compétence pour apprendre la bouture.'); }
       else { s.skills.lv[a[0]] = 1; const m = swapTxt(s, a[1]) + ' t’apprend une compétence : ' + SKILLS[a[0]].n + '.'; (s.skillNotes = s.skillNotes || []).push(m); log(s, 'good', m); }
     }
+    if (cur === 'miel1' && d.miel1 == null && mielHiver(s) && ruchePosee(s)) d.miel1 = s.day; /* reste acquis si la saison du miel commence entre-temps */
     if (cur === 'haie1' && d.haie1 == null) { d.haie1 = s.day; [[47, 2], [46, 1], [49, 1]].forEach(([p, n]) => { if (P[p]) s.cards[p] = (s.cards[p] || 0) + n; }); log(s, 'good', 'Les Semeurs t’offrent 4 arbustes pour ta première haie.'); }
   }
   /* la grande quête reste visible après l'acte I, et devient la mission principale quand la campagne est finie */
@@ -10453,7 +10454,10 @@ function make(P) {
     } });
     const L = []; out.sort((a, b) => b.n - a.n).forEach(p => { if (L.length < 5 && L.every(q => Math.hypot(q.sx - p.sx, q.sz - p.sz) > 3.5)) L.push(p); }); return L;
   }
-  const qY = (q, s) => s.yali && GQY[q.id] || null;
+  /* la mission du miel hors saison (octobre à avril) : poser la ruche suffit, le miel viendra à la belle saison */
+  const ruchePosee = s => s.grid.some(c => c && c.furn === 'ruche'), mielHiver = s => { const m = dateOf(s.day).m; return !!(s.yali && s.arcV) && (m < 4 || m > 8); };
+  const MIEL_H = { t: 'Installe une ruche', say: 'Les abeilles se reposent à la saison froide : pas de miel pour l’instant. Pose leur ruche près des fleurs, elles seront prêtes au printemps. Tu récolteras le miel de mai à septembre.' };
+  const qY = (q, s) => q.id === 'miel1' && !(s.gq.cnt.honey > 0) && (mielHiver(s) || (s.dons && s.dons.miel1 != null)) ? MIEL_H : s.yali && GQY[q.id] || null;
   const qT = (q, s) => { const y = qY(q, s); return y ? y.t : (s.nurs && q.tN) || q.t; }, qS = (q, s) => { const y = qY(q, s); return y ? y.say : (s.nurs && q.sayN) || q.say; }, qN = (q, s) => (qY(q, s) || {}).need || (s.nurs && q.needN) || q.need;
   const NURS_ONLY = new Set(['semis1', 'plant3']);
   function chainCur(s) { gqInit(s); if (s.arcV) return arcCur(s); if ((s.maxPlantings || 0) >= 14) return null; for (const id of CH(s)) { const q = GQ.find(x => x.id === id); if (q && !s.gq.claimed[id] && q.have(s) < qN(q, s)) return id; } return null; }
@@ -14088,7 +14092,13 @@ const SAVOIR = {
   bouture: { t: 'Faire une bouture', h: '<p class="note-p">Une <b>bouture</b>, c’est un morceau de tige que l’on plante pour qu’il fasse des racines. La nouvelle plante est une copie exacte de la plante mère : mêmes fruits, mêmes saveurs.</p><p class="note-p">On coupe un brin sain de 10 à 15 cm, on retire les feuilles du bas et on le pique dans un terreau léger, gardé humide et à l’ombre. Menthe, sauge, romarin, thym, groseillier, figuier, saule… se bouturent facilement.</p><p class="note-p">C’est la façon la plus simple et la plus gratuite de <b>multiplier ses plantes</b> et de les partager.</p><p class="note-p"><b>Dans le jeu :</b> dans la serre, onglet Bouturage, choisis une vivace adulte de ton jardin et prélève un brin.</p>', b: 'Ouvrir la serre' },
   fab: { t: 'Le purin d’ortie', h: '<p class="note-p">L’<b>ortie</b> est riche en azote et en minéraux. Mise à tremper dans l’eau (1 kg d’orties pour 10 L, pendant une à deux semaines), elle donne un <b>purin</b> : un engrais et un fortifiant naturel.</p><p class="note-p">Dilué (1 volume pour 10 volumes d’eau), il s’arrose au pied des plantes pour les aider à pousser, ou se pulvérise sur les feuilles pour les rendre plus résistantes. La <b>prêle</b>, elle, protège des maladies des feuilles.</p><p class="note-p">Fabriquer ses soins, c’est ne plus dépendre des produits achetés : <b>le jardin soigne le jardin</b>.</p><p class="note-p"><b>Dans le jeu :</b> ouvre les Compétences, onglet Fabrication, et transforme paillage et compost en purin.</p>', b: 'Ouvrir les compétences' }
 };
-function openSavoir(k) { const X = SAVOIR[k]; if (!X) return; modal(X.t, X.h + '<div class="acts"><button type="button" class="btn" data-act="savoir-do" data-k="' + k + '">' + X.b + '</button></div>'); }
+/* le miel en images, avec le bouton de l'étape où en est le joueur */
+function openMiel(X) {
+  const pose = S.grid.some(c => c && c.furn === 'ruche'), a = (S.mats.ruche || 0) > 0;
+  modal(X.t, ecW(ecV('🐝', pose ? 'Ta ruche est installée' : 'Les abeilles cherchent une maison', 'Elles portent le pollen de fleur en fleur. Sans elles, peu de fruits.') + ecC([['🌸', 'Près des fleurs'], ['🍯', 'Miel de mai à septembre'], ['❄️', 'Repos l’hiver']])
+    + '<button type="button" class="btn primary" data-act="' + (pose ? 'close' : 'savoir-do') + '" data-k="miel">' + (pose ? 'D’accord' : a ? '🐝 Poser la ruche' : '🛒 Trouver une ruche') + '</button>' + ecD(X.h.replace(/<p class="note-p"><b>Dans le jeu :[\s\S]*$/, ''), '📖 En savoir plus')));
+}
+function openSavoir(k) { const X = SAVOIR[k]; if (!X) return; if (k === 'miel' && isY()) { openMiel(X); return; } modal(X.t, X.h + '<div class="acts"><button type="button" class="btn" data-act="savoir-do" data-k="' + k + '">' + X.b + '</button></div>'); }
 function savoirDo(k) {
   closeModal && closeModal();
   if (k === 'trogne') { const ks = Object.keys(S.trees || {}), gk = ks.find(x => G.treeGrown(S, x) && !S.trees[x].formed), sk = ks.find(x => G.treeSown(S, x) && !G.treeGrown(S, x));
@@ -14097,7 +14107,7 @@ function savoirDo(k) {
     else if (sk != null) toast('Ton jeune arbre pousse au nord du terrain : encore ' + Math.max(1, 10 - (S.day - S.trees[sk].sown)) + ' jours, puis tu pourras l’étêter.');
     else if (G.seedNoyau(S) != null && G.succession(S) >= .3) toast('Première étape : sème un noyau d’arbre au nord du terrain (Guildéon te le propose dans les tâches du jour).');
     else toast('Première étape : fais revivre le sol (paillage, compost, plantes). Bientôt, tu trouveras un noyau d’arbre à semer au nord.'); }
-  else if (k === 'miel') { if (S.grid.some(c => c && c.furn === 'ruche')) toast('Ta ruche est posée : touche-la quand le miel est prêt (de mai à septembre).'); else if ((S.mats.ruche || 0) > 0) toast('Tu as une ruche dans ton matériel : pose-la dans une guilde fleurie.'); else { const why = G.shopInfo && (G.shopInfo(S, 'ruche') || {}).why; if (why) toast('La ruche : ' + why.charAt(0).toLowerCase() + why.slice(1) + '.'); openShop(); } }
+  else if (k === 'miel') { if (S.grid.some(c => c && c.furn === 'ruche')) toast('Ta ruche est posée : touche-la quand le miel est prêt (de mai à septembre).'); else if ((S.mats.ruche || 0) > 0) { if (isY()) maStart('ruche'); else toast('Tu as une ruche dans ton matériel : pose-la dans une guilde fleurie.'); } else { const why = G.shopInfo && (G.shopInfo(S, 'ruche') || {}).why; if (why) toast('La ruche : ' + why.charAt(0).toLowerCase() + why.slice(1) + '.'); openShop(); } }
   else if (k === 'bouture') openSerre('bouture');
   else if (k === 'fab') openFabrique();
 }

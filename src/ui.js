@@ -2334,7 +2334,13 @@ const SAVOIR = {
   bouture: { t: 'Faire une bouture', h: '<p class="note-p">Une <b>bouture</b>, c’est un morceau de tige que l’on plante pour qu’il fasse des racines. La nouvelle plante est une copie exacte de la plante mère : mêmes fruits, mêmes saveurs.</p><p class="note-p">On coupe un brin sain de 10 à 15 cm, on retire les feuilles du bas et on le pique dans un terreau léger, gardé humide et à l’ombre. Menthe, sauge, romarin, thym, groseillier, figuier, saule… se bouturent facilement.</p><p class="note-p">C’est la façon la plus simple et la plus gratuite de <b>multiplier ses plantes</b> et de les partager.</p><p class="note-p"><b>Dans le jeu :</b> dans la serre, onglet Bouturage, choisis une vivace adulte de ton jardin et prélève un brin.</p>', b: 'Ouvrir la serre' },
   fab: { t: 'Le purin d’ortie', h: '<p class="note-p">L’<b>ortie</b> est riche en azote et en minéraux. Mise à tremper dans l’eau (1 kg d’orties pour 10 L, pendant une à deux semaines), elle donne un <b>purin</b> : un engrais et un fortifiant naturel.</p><p class="note-p">Dilué (1 volume pour 10 volumes d’eau), il s’arrose au pied des plantes pour les aider à pousser, ou se pulvérise sur les feuilles pour les rendre plus résistantes. La <b>prêle</b>, elle, protège des maladies des feuilles.</p><p class="note-p">Fabriquer ses soins, c’est ne plus dépendre des produits achetés : <b>le jardin soigne le jardin</b>.</p><p class="note-p"><b>Dans le jeu :</b> ouvre les Compétences, onglet Fabrication, et transforme paillage et compost en purin.</p>', b: 'Ouvrir les compétences' }
 };
-function openSavoir(k) { const X = SAVOIR[k]; if (!X) return; modal(X.t, X.h + '<div class="acts"><button type="button" class="btn" data-act="savoir-do" data-k="' + k + '">' + X.b + '</button></div>'); }
+/* le miel en images, avec le bouton de l'étape où en est le joueur */
+function openMiel(X) {
+  const pose = S.grid.some(c => c && c.furn === 'ruche'), a = (S.mats.ruche || 0) > 0;
+  modal(X.t, ecW(ecV('🐝', pose ? 'Ta ruche est installée' : 'Les abeilles cherchent une maison', 'Elles portent le pollen de fleur en fleur. Sans elles, peu de fruits.') + ecC([['🌸', 'Près des fleurs'], ['🍯', 'Miel de mai à septembre'], ['❄️', 'Repos l’hiver']])
+    + '<button type="button" class="btn primary" data-act="' + (pose ? 'close' : 'savoir-do') + '" data-k="miel">' + (pose ? 'D’accord' : a ? '🐝 Poser la ruche' : '🛒 Trouver une ruche') + '</button>' + ecD(X.h.replace(/<p class="note-p"><b>Dans le jeu :[\s\S]*$/, ''), '📖 En savoir plus')));
+}
+function openSavoir(k) { const X = SAVOIR[k]; if (!X) return; if (k === 'miel' && isY()) { openMiel(X); return; } modal(X.t, X.h + '<div class="acts"><button type="button" class="btn" data-act="savoir-do" data-k="' + k + '">' + X.b + '</button></div>'); }
 function savoirDo(k) {
   closeModal && closeModal();
   if (k === 'trogne') { const ks = Object.keys(S.trees || {}), gk = ks.find(x => G.treeGrown(S, x) && !S.trees[x].formed), sk = ks.find(x => G.treeSown(S, x) && !G.treeGrown(S, x));
@@ -2343,7 +2349,7 @@ function savoirDo(k) {
     else if (sk != null) toast('Ton jeune arbre pousse au nord du terrain : encore ' + Math.max(1, 10 - (S.day - S.trees[sk].sown)) + ' jours, puis tu pourras l’étêter.');
     else if (G.seedNoyau(S) != null && G.succession(S) >= .3) toast('Première étape : sème un noyau d’arbre au nord du terrain (Guildéon te le propose dans les tâches du jour).');
     else toast('Première étape : fais revivre le sol (paillage, compost, plantes). Bientôt, tu trouveras un noyau d’arbre à semer au nord.'); }
-  else if (k === 'miel') { if (S.grid.some(c => c && c.furn === 'ruche')) toast('Ta ruche est posée : touche-la quand le miel est prêt (de mai à septembre).'); else if ((S.mats.ruche || 0) > 0) toast('Tu as une ruche dans ton matériel : pose-la dans une guilde fleurie.'); else { const why = G.shopInfo && (G.shopInfo(S, 'ruche') || {}).why; if (why) toast('La ruche : ' + why.charAt(0).toLowerCase() + why.slice(1) + '.'); openShop(); } }
+  else if (k === 'miel') { if (S.grid.some(c => c && c.furn === 'ruche')) toast('Ta ruche est posée : touche-la quand le miel est prêt (de mai à septembre).'); else if ((S.mats.ruche || 0) > 0) { if (isY()) maStart('ruche'); else toast('Tu as une ruche dans ton matériel : pose-la dans une guilde fleurie.'); } else { const why = G.shopInfo && (G.shopInfo(S, 'ruche') || {}).why; if (why) toast('La ruche : ' + why.charAt(0).toLowerCase() + why.slice(1) + '.'); openShop(); } }
   else if (k === 'bouture') openSerre('bouture');
   else if (k === 'fab') openFabrique();
 }

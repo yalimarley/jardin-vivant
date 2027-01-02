@@ -1,4 +1,4 @@
--- Espace administrateur du jeu (admin.html). À exécuter seulement avec l'accord de Yali.
+-- Espace administrateur du jeu (admin.html). Exécuté le 02/01/2027 avec l'accord de Yali : ne pas relancer.
 -- Une table neuve (qui est administrateur) et une fonction de lecture. Aucune table existante n'est modifiée, aucune clé vers auth.users.
 -- La fonction ne renvoie que des totaux : jamais un e-mail, un pseudo ni une partie.
 create table public.jv_admins (

@@ -32,6 +32,7 @@ Le jeu utilise **le projet Supabase du carnet JF Lab** (compte commun), pas l'an
   - `jv_gardens` : jardins publiés et classement (pseudo unique 3–20 caractères, scores bio/rec/esth, `total` calculé, `is_public`, `snapshot` < 250 Ko, limite de 30 s entre deux publications).
   - `jv_ftue` : mesure anonyme des premiers pas (`run` tiré au hasard, `step` 1–9, `device`, `at`). Ajout seul depuis le jeu, aucun lien avec les comptes. Lecture : `supabase/jv_ftue_lecture.sql`.
   - `jv_retour` : mesure anonyme des retours (`run` tiré au hasard, `jour` 0–30 depuis la première partie, `device`, `at`). Ajout seul depuis le jeu, aucun lien avec les comptes. Lecture : `supabase/jv_retour_lecture.sql`.
+  - `jv_admins` : comptes autorisés à voir `admin.html` (identifiant seulement). Illisible et non modifiable depuis le navigateur ; la fonction `jv_admin_stats()` vérifie le compte et ne renvoie que des totaux. Voir `supabase/jv_admin.sql`.
   - fonction `jv_leaderboard(kind, lim)` : classement (sécurité « invoker », elle respecte la RLS).
 - **Sécurité par ligne (RLS)** : chacun ne lit et n'écrit que ses lignes ; seuls les jardins `is_public` sont lisibles par tous. Ne pas affaiblir ces règles.
 - **Connexion** : e-mail + mot de passe, et **Google** (flux « implicite », la session revient dans l'adresse). La session locale est dans `localStorage` sous la clé `jardin-vivant-auth-carnet`. Ne pas changer cette clé : cela déconnecterait tout le monde.

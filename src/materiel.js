@@ -19,6 +19,7 @@ const maCan = k => { const w = maWhere(k); return INSTANT.includes(k) || !!w.gro
 /* repères affichés par la vue 3D */
 function maMarks() {
   if (ui.mode && ui.mode.type === 'mat' && (MA_ON[ui.mode.k] || FURNK.includes(ui.mode.k))) return Object.assign({ key: ui.mode.k, ic: '+' }, maWhere(ui.mode.k));
+  if (ui.tool === 'spade' && ui.spade && ui.spade.t === 'hedge' && window.V3D && V3D.dims) return { key: 'haie', ic: '+', haies: G.hedgeSpots(S, V3D.dims()).map(p => [p.x, p.z, p.sx, p.sz]) };
   if (ui.tool === 'faux' && !ui.mode) return { key: 'faux', ic: '🌾', lawns: lawnsOk() };
   return null;
 }

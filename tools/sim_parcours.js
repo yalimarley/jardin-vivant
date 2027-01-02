@@ -21,7 +21,14 @@ function placeSpot() {
   return false;
 }
 function freeSpotCells() { const out = []; (s.spots || []).forEach(sp => sp.cells.forEach(i => { if (!s.grid[i] && !(s.pq || []).some(q => q.i === i)) out.push(i); })); return out; }
+/* la mission de la haie : au bord d'une guilde, avec les arbustes offerts */
+function haie() {
+  G.quests(s); if (!['haie1', 'relie1'].includes(G.chainCur(s))) return; const plein = o => o.cells.filter(i => s.grid[i]).length >= 4;
+  let h = (s.spots || []).find(o => o.t === 'hedge' && !o.b && !plein(o)); if (!h) { const p = G.hedgeSpots(s, B)[0], r = p && G.addSpot(s, 'hedge', 6, p.x, p.z, 0, B); if (!r || !r.ok) { block('haie sans place'); return; } h = r.spot; }
+  h.cells.forEach(i => { if (!s.grid[i]) for (const pid of Object.keys(s.cards).map(Number)) if (s.cards[pid] > 0 && G.plantCheck(s, i, pid).ok) { G.plant(s, i, pid, {}); break; } });
+}
 function plantAll() {
+  haie();
   let n = 0;
   for (let guard = 0; guard < 60; guard++) {
     const pids = Object.keys(s.cards).map(Number).filter(p => s.cards[p] > 0); if (!pids.length) break;

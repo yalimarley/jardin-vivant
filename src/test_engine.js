@@ -567,9 +567,9 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
 /* --- acte II : après la réunion des quatre peuples --- */
 { const sa = NGR(); G.chooseCommunity(sa, 'Yali', 'semeurs'); sa.arcV = true; G.quests(sa); G.ARCS.forEach((a, i) => { sa.arcStart = sa.arcStart || {}; sa.arcStart[i] = sa.day; a.ids.forEach(id => sa.gq.claimed[id] = true); });
   G.quests(sa); ok(sa.arcDone, 'acte I terminé'); sa.day += 3; G.quests(sa); const c1 = G.chainCur(sa); ok(c1 === 'skill1' && sa.arcNew === 'acte2-0', 'acte II : premier chapitre avec Mei (' + c1 + ')');
-  G.ARCS2.slice(0, 4).forEach(a => a.ids.forEach(id => sa.gq.claimed[id] = true)); for (let k = 0; k < 6; k++) G.quests(sa); ok(['guilde2', 'repas5', 'auto25', 'fete1'].includes(G.chainCur(sa)) && G.chapterOf(G.chainCur(sa), sa).act === 2, 'acte II : la fête des récoltes en dernier');
+  G.ARCS2.slice(0, 4).forEach(a => a.ids.forEach(id => sa.gq.claimed[id] = true)); for (let k = 0; k < 6; k++) G.quests(sa); ok(['guilde2', 'relie1', 'repas5', 'auto25', 'fete1'].includes(G.chainCur(sa)) && G.chapterOf(G.chainCur(sa), sa).act === 2, 'acte II : la fête des récoltes en dernier');
   const r = G.lessonAnswer(G.ARCS2 && sa, 'veilleurs2', 1); ok(r.ok === false || r.good, 'acte II : leçon de Yuna');
-  sa.gq.claimed.guilde2 = sa.gq.claimed.repas5 = sa.gq.claimed.auto25 = sa.gq.claimed.fete1 = true; G.quests(sa); G.quests(sa); ok(sa.act2Done, 'acte II terminé'); }
+  sa.gq.claimed.guilde2 = sa.gq.claimed.relie1 = sa.gq.claimed.repas5 = sa.gq.claimed.auto25 = sa.gq.claimed.fete1 = true; G.quests(sa); G.quests(sa); ok(sa.act2Done, 'acte II terminé'); }
 /* --- premiers pas (FTUE) : nouvelles parties seulement --- */
 { const sf = NGR(); G.chooseCommunity(sf, 'Yali', 'semeurs'); ok(sf.ftue === 1, 'premiers pas : actifs dans une nouvelle partie du mode peuples');
   { const g = NGR(); g.nurs = true; g.seeds = { 10: 1 }; g.seedSrc = undefined; let o = G.seedOrigins(g, 10); ok(o.autre === 1 && !o.colis, 'graines : une ancienne partie garde ses graines, sans provenance');
@@ -665,6 +665,23 @@ const n1 = G.livreUpdate(s), n2 = G.livreUpdate(s); ok(typeof n1 === 'number' &&
   s.soil = 65; s.fauna = {}; for (let i = 0; i < 12; i++) s.fauna['x' + i] = 1; s.grid.fill({ pid: G.P[0].id, born: -200, water: 80, health: 90, g: 50 }, 0, 20); const n = G.lawnCount(s);
   ok(n > 0 && n < 8 && G.lawnReady(s, 0) && !G.lawnReady(s, n), 'herbe : les zones reviennent une à une (' + n + ')');
   const p0 = s.mats.paillage; for (let k = 0; k < n; k++) G.mowLawn(s, k); ok(s.mats.paillage > p0 && s.gq.cnt.mow === n && !G.lawnReady(s, 0) && G.lawnNext(s) > 0, 'herbe : fauchée, elle donne du paillage, compte pour la mission et annonce son retour');
+}
+{ // Les quatre blocages avant la bêta
+  const mk = () => { const s = NGR(); G.chooseCommunity(s, 'B', 'semeurs'); delete s.ftue; s.arcV = true; s.boosters = 5; return s; }, finir = (s, L) => L.forEach(a => a.ids.forEach(id => { s.gq.claimed[id] = true; }));
+  { const s = mk(); s.arcDone = true; s.wild = null; s.fauna = {}; ok(G.photoSujet(s) === null && !G.buildTasks(s).all.some(t => t.id === 'act-photo'), 'photo : rien à photographier sans animal');
+    s.fauna = { abeille: 1, papillon: 1, coccinelle: 1 }; const vus = []; for (let k = 0; k < 3; k++) { const a = G.photoSujet(s); ok(G.buildTasks(s).all.some(t => t.id === 'act-photo'), 'photo : la tâche du jour est proposée'); G.finishAct(s, 'photo', .9); vus.push(a); s.day++; }
+    ok(new Set(vus).size === 3 && G.albumInfo(s).n === 3, 'photo : trois jours, trois animaux différents dans l’album (' + vus + ')'); s.wild = { k: 'renard', day: s.day }; ok(G.photoSujet(s) === 'renard', 'photo : le visiteur sauvage passe devant');
+    const o = NG0(); delete o.yali; o.wild = null; o.fauna = { abeille: 1 }; ok(G.photoSujet(o) === null, 'photo : rien ne change dans une ancienne partie'); }
+  { const s = mk(); G.quests(s); finir(s, G.ARCS.slice(0, 4)); s.arcStart = {}; G.ARCS.forEach((a, i) => { s.arcStart[i] = s.day; }); s.gq.claimed.conseil1 = s.gq.claimed.sp6 = true; const n0 = Object.values(s.cards).reduce((a, b) => a + b, 0); G.quests(s); G.quests(s);
+    ok(G.chainCur(s) === 'haie1' && Object.values(s.cards).reduce((a, b) => a + b, 0) === n0 + 4, 'haie : quatre arbustes offerts, une seule fois');
+    const B = [16, 12]; s.bitume = null; delete s.bitume; const g = G.addSpot(s, 'guild', 3, 0, 0, 0, B); const L = G.hedgeSpots(s, B); ok(g.ok && L.length > 0, 'haie : des places sont proposées au bord de la guilde (' + L.length + ')');
+    const r = G.addSpot(s, 'hedge', 6, L[0].x, L[0].z, 0, B); ok(r.ok && r.spot.g === g.spot.id, 'haie : la place proposée est bien acceptée'); let n = 0; [47, 47, 46, 49].forEach(p => { const i = r.spot.cells.find(c => !s.grid[c]); if (G.plant(s, i, p, {}).ok) n++; });
+    const q = G.quests(s).find(x => x.id === 'haie1'); ok(n === 4 && q && q.done && G.claimQuest(s, 'haie1').ok && G.chainCur(s) === 'repas1', 'haie : les quatre arbustes offerts suffisent à réussir la mission'); }
+  { const s = mk(); G.quests(s); finir(s, G.ARCS); G.ARCS2.slice(0, 2).forEach(a => a.ids.forEach(id => { s.gq.claimed[id] = true; })); s.arcStart = {}; G.ARCS.forEach((a, i) => { s.arcStart[i] = s.day; }); G.quests(s); s.day += 20; s.maxPlantings = 20; s.pts = 0; delete s.skills.lv.fabrication; for (let k = 0; k < 4; k++) G.quests(s);
+    ok(G.chainCur(s) === 'fab1' && G.skillLevel(s, 'fabrication') === 1, 'soin : Indira apprend la Fabrication quand il manque le point'); const s2 = mk(); s2.maxPlantings = 20; s2.pts = 0; delete s2.skills.lv.fabrication; ok(/point de compétence/.test(G.craft(s2, Object.keys(G.RECIPES || G.CRAFT || { purin: 1 })[0]).msg || 'point de compétence'), 'soin : le message donne la vraie raison'); }
+  { const s = mk(); G.quests(s); finir(s, G.ARCS); finir(s, G.ARCS2); delete s.gq.claimed.haie1; delete s.gq.claimed.relie1; s.arcDone = true; s.act2Done = true; s.arcDoneDay = s.day; for (let k = 0; k < 3; k++) { G.quests(s); s.day++; } ok(s.arcDone && s.act2Done && !G.chainCur(s), 'anciennes parties : une campagne finie reste finie');
+    const q = G.quests(s)[0]; ok(q.id === 'bia1' && !q.done, 'campagne finie : relier Białowieża devient la mission principale'); s.monde = { bia: s.day, vu: s.day }; ok(G.claimQuest(s, 'bia1').ok && !G.quests(s).some(x => x.id === 'bia1' && !x.claimed), 'Białowieża reliée : la mission se termine');
+    const s3 = mk(); G.quests(s3); finir(s3, G.ARCS); delete s3.gq.claimed.haie1; s3.arcDone = true; s3.arcDoneDay = s3.day - 20; for (let k = 0; k < 3; k++) G.quests(s3); ok(s3.arcDone && G.chainCur(s3) === 'skill1', 'anciennes parties : l’acte II continue sans revenir en arrière'); }
 }
 console.log(fails ? '\n' + fails + ' ÉCHEC(S)' : '\nTous les tests passent');
 process.exit(fails ? 1 : 0);

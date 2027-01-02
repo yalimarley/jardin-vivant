@@ -238,7 +238,7 @@ const offW = (m, p) => /saison/.test(m) ? '📅 ' + G.monthRange(p.semis) : /ann
 function openSpot(id) {
   if (VIS) return;
   const sp = (S.spots || []).find(o => o.id === id); if (!sp) return;
-  const sl = G.slotsOf(sp), prLb = pr => !pr ? [sp.b ? '🥕' : '🌱', sp.b ? 'annuelle' : 'plante'] : pr.length >= 3 ? ['🌿', 'petite plante'] : [pr.map(x => STRE[x]).join(''), pr.map(x => x === 'Grimpante' ? 'liane' : x.toLowerCase()).join(' ou ')];
+  const sl = G.slotsOf(sp), prLb = pr => !pr ? [sp.b ? '🥕' : '🌱', sp.b ? 'annuelle' : 'plante'] : pr.includes('Arbuste') && pr.length >= 3 ? ['🌸', 'arbuste'] : pr.length >= 3 ? ['🌿', 'petite plante'] : [pr.map(x => STRE[x]).join(''), pr.map(x => x === 'Grimpante' ? 'liane' : x.toLowerCase()).join(' ou ')];
   const inQ = i => (S.pq || []).find(q => q.i === i), free = sp.cells.filter(i => !S.grid[i] && !inQ(i)), filled = sp.cells.filter(i => S.grid[i] && !S.grid[i].treille && P[S.grid[i].pid]), hasAny = sp.cells.some(i => S.grid[i] || inQ(i));
   const need = new Set(), mc = {}; sp.cells.forEach((i, k) => { if (free.includes(i)) { (sl[k][2] || []).forEach(s => need.add(s)); const [e, t] = prLb(sl[k][2]); (mc[t] = mc[t] || [e, 0])[1]++; } });
   const fx = G.spotFx(S, sp.cells[0]), pc = v => (v >= 0 ? '+' : '−') + Math.abs(Math.round(v * 100)) + ' %';

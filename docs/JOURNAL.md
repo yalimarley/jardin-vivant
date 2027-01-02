@@ -4,6 +4,18 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
+## 2 janvier 2027 · Claude · branche `blocages-beta` (non publiée)
+
+- Demande de Yali : préparer les corrections des 4 blocages avant la bêta, sans publier.
+- **Photo** : en parties peuples, `photoSujet` propose aussi un petit animal déjà revenu (abeille, papillon…), d'abord ceux qui manquent à l'album. Une photo par jour. Les animaux sauvages restent prioritaires.
+- **Haies** : deux missions dans l'histoire, `haie1` (chapitre V, 4 arbustes offerts) et `relie1` (chapitre X). Le bouton montre des « + » au bord des guildes (`hedgeSpots`). Nouvelle mission `bia1` « Relie ton jardin à Białowieża », visible après l'acte I.
+- **Premier soin** : `coupDePouce` donne la compétence quand la mission du moment la demande et que le joueur n'a plus de point. Message de `craft` corrigé.
+- **Compte** : `src/sauvegarde.js` (nouveau). Proposition après 3 plantes et 1 jour, puis 2 jours plus tard, puis tous les 7 jours. « Mot de passe oublié » et choix d'un nouveau mot de passe. Nouveau champ facultatif `S.sauv`.
+- `tools/sim_parcours.js` : le robot sait poser une haie.
+- Vérifié : tests du moteur (nouveaux cas, anciennes parties comprises), robots sur 112 à 125 jours (fin de l'acte I au jour 29 au lieu de 49 à 56), écrans en 390×844 et 360×640, premiers pas, ancienne partie, mot de passe avec un faux serveur.
+- Non vérifié : un vrai e-mail de récupération, l'adresse de retour autorisée dans Supabase, un vrai téléphone. Supabase non touché.
+- Reste : `miel1` attend la saison du miel (jusqu'à 5 semaines) ; points 5 à 11 de l'analyse ; GDD à mettre à jour après publication.
+
 ## 2 janvier 2027 · Claude · branche `aide-materiel-faux` (publiée)
 
 - Demande de Yali, avec une capture du jeu en ligne : la faux ne marche pas, sa mission est impossible, l'icône marron ne répond pas, rien n'explique comment poser le matériel.

@@ -88,12 +88,13 @@ function cloudGoogle() { location.href = CLOUD.url + '/auth/v1/authorize?provide
 async function cloudHandleReturn() {
   const h = location.hash || ''; if (!/access_token=|error_description=/.test(h)) return false;
   const q = new URLSearchParams(h.replace(/^#/, '')); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-  if (q.get('error_description')) { toast('Connexion Google impossible : ' + q.get('error_description').replace(/\+/g, ' ')); return true; }
+  if (q.get('error_description')) { toast(/expired|invalid/i.test(q.get('error_description')) ? 'Ce lien a expiré : redemande un e-mail depuis « Compte ».' : 'Connexion impossible : ' + q.get('error_description').replace(/\+/g, ' ')); return true; }
   try {
     const at = q.get('access_token'); const u = await cloudFetch('/auth/v1/user', { auth: false, headers: { Authorization: 'Bearer ' + at } });
     cloudStore({ access_token: at, refresh_token: q.get('refresh_token'), expires_at: +q.get('expires_at') || (Date.now() / 1000 + (+q.get('expires_in') || 3600)), email: u.email, uid: u.id });
+    if (q.get('type') === 'recovery') { openNewPw(); return true; }
     await accountAfterLogin();
-  } catch (e) { toast('Connexion Google impossible pour le moment.'); }
+  } catch (e) { toast('Connexion impossible pour le moment.'); }
   return true;
 }
 async function cloudSignOut() { try { if (CLOUD.sess) await cloudFetch('/auth/v1/logout', { method: 'POST' }); } catch (e) {} cloudStore(null); clearTimeout(CLOUD.timer); CLOUD.status = ''; }
@@ -1062,7 +1063,7 @@ function renderGarden() {
   const hint = $('hint');
   const HR = ui.hedgeSel ? '<button type="button" class="btn sm" data-act="hedge-rot" data-d="-15" aria-label="Tourner à gauche">↺</button><button type="button" class="btn sm" data-act="hedge-rot" data-d="15" aria-label="Tourner à droite">↻</button>' : '';
   if (ui.tool === 'orient') hint.innerHTML = '<span><b>Orienter la haie :</b> tourne-la avec deux doigts, ou avec les flèches.</span>' + HR + '<button type="button" class="btn sm primary" data-act="tool-select">Terminer</button>';
-  else if (ui.tool === 'spade') hint.innerHTML = ui.spade ? '<span><b>Pelle :</b> touche le jardin pour poser <b>' + ui.spade.nm.toLowerCase() + '</b>. ' + (ui.spade.t === 'hedge' ? 'Au bord d’une guilde, elle la protège.' : 'Tu peux en poser plusieurs.') + (ui.hedgeSel ? ' <b>Haie posée : tourne-la avec deux doigts</b> ou avec les flèches.' : '') + '</span>' + HR + '<button type="button" class="btn sm" data-act="spade-menu">Changer</button><button type="button" class="btn sm" data-act="tool-select">Terminer</button>' : '<span><b>Pelle :</b> choisis ce que tu veux planter.</span><button type="button" class="btn sm primary" data-act="spade-menu">Choisir</button><button type="button" class="btn sm" data-act="tool-select">Terminer</button>';
+  else if (ui.tool === 'spade') hint.innerHTML = ui.spade && isY() && ui.spade.t === 'hedge' && !ui.hedgeSel ? '<span><b>🌿 Haie</b><br>Touche un <i class="ma-p">+</i> au bord d’une guilde</span><button type="button" class="btn sm" data-act="tool-select">Annuler</button>' : ui.spade ? '<span><b>Pelle :</b> touche le jardin pour poser <b>' + ui.spade.nm.toLowerCase() + '</b>. ' + (ui.spade.t === 'hedge' ? 'Choisis un + au bord d’une guilde.' : 'Tu peux en poser plusieurs.') + (ui.hedgeSel ? ' <b>Haie posée : tourne-la avec deux doigts</b> ou avec les flèches.' : '') + '</span>' + HR + '<button type="button" class="btn sm" data-act="spade-menu">Changer</button><button type="button" class="btn sm" data-act="tool-select">Terminer</button>' : '<span><b>Pelle :</b> choisis ce que tu veux planter.</span><button type="button" class="btn sm primary" data-act="spade-menu">Choisir</button><button type="button" class="btn sm" data-act="tool-select">Terminer</button>';
   else if (ui.tool === 'reloc' && !ui.mode) hint.innerHTML = '<span><b>Déplacer une plante :</b> ' + (ui.mvFrom >= 0 ? 'touche maintenant une parcelle libre (en surbrillance).' : 'touche la plante à déplacer.') + ' Un arbre ou arbuste déplacé a besoin de repos.</span><button type="button" class="btn sm" data-act="tool-select">Terminer</button>';
   else if (ui.tool === 'faux' && !ui.mode) hint.innerHTML = mowHint() + HR + '<button type="button" class="btn sm" data-act="tool-select">Terminé</button>';
   else if (ui.tool === 'move' && !ui.mode) hint.innerHTML = '<span><b>Déplacer :</b> glisse la carte pour te déplacer. Molette ou boutons + / − pour zoomer, flèches rondes pour tourner autour du jardin.</span><button type="button" class="btn sm" data-act="tool-select">Terminer</button>';
@@ -1190,7 +1191,7 @@ function mowSheet() {
 function spadeTap(x, z, a, bounds) {
   if (!ui.spade) { openSpade(); return; }
   const r = G.addSpot(S, ui.spade.t, ui.spade.n, x, z, a, bounds); if (!r.ok) { toast(r.msg); return; }
-  ui.hedgeSel = r.spot.t === 'hedge' ? r.spot.id : null; ui.tool = 'select'; ui.spade = null; ui.sel = -1; save(); render(); if (ftueOn()) return; toast(spadeName(r.spot) + ' posée' + (r.spot.t === 'hedge' && !r.spot.b ? (r.spot.g ? ' le long de la guilde' : '') + ' : choisis maintenant ses arbustes.' + (r.spot.hs ? ' Bonne saison pour planter une haie.' : ' Hors saison (une haie se plante de novembre à mars) : elle reprendra plus lentement les premiers mois.') : ' : choisis maintenant ses plantes.' + (r.spot.t === 'hedge' ? ' Tu pourras la tourner ensuite avec deux doigts.' : ''))); const nid = r.spot.id; setTimeout(() => openSpot(nid), 380); /* laisse passer le clic du doigt, sinon il plante la carte placée dessous */
+  ui.hedgeSel = r.spot.t === 'hedge' ? r.spot.id : null; ui.tool = 'select'; ui.spade = null; ui.sel = -1; save(); render(); if (ftueOn()) return; if (isY() && r.spot.t === 'hedge' && !r.spot.b) toast('🌿 Haie posée' + (r.spot.hs ? '' : ' (hors saison : elle poussera moins vite)')); else toast(spadeName(r.spot) + ' posée' + (r.spot.t === 'hedge' && !r.spot.b ? (r.spot.g ? ' le long de la guilde' : '') + ' : choisis maintenant ses arbustes.' + (r.spot.hs ? ' Bonne saison pour planter une haie.' : ' Hors saison (une haie se plante de novembre à mars) : elle reprendra plus lentement les premiers mois.') : ' : choisis maintenant ses plantes.' + (r.spot.t === 'hedge' ? ' Tu pourras la tourner ensuite avec deux doigts.' : ''))); const nid = r.spot.id; setTimeout(() => openSpot(nid), 380); /* laisse passer le clic du doigt, sinon il plante la carte placée dessous */
 }
 function rotSpot(id, da, fin) { const sp = (S.spots || []).find(o => o.id === id); if (!sp) return; sp.a = (sp.a || 0) + da; if (fin) { save(); render(); } else if (window.V3D && V3D.sync) V3D.sync(); }
 function furnTap(x, z, bounds) {
@@ -1310,8 +1311,8 @@ function openAct(id) {
 function polaroid(id, q, rare, label, night) { return '<div class="pol' + (night ? ' pol-n' : '') + '"><div class="pol-img">' + anArt(id) + (rare ? '<i class="pol-rare">Rare</i>' : '') + '</div><b>' + FNAME(id) + '</b><span>' + stars(q) + (label ? ' · ' + label : '') + '</span></div>'; }
 /* 1. appareil photo */
 function actPhoto() {
-  const v = S.wild; if (!v) { toast('Aucun animal à photographier pour l’instant.'); return; }
-  modal('Appareil photo', '<div class="ph"><p class="note-p" style="text-align:center">Un ' + FNAME(v.k).toLowerCase() + ' passe dans le jardin. Déclenche quand il est au centre du viseur.</p><div class="ph-frame" id="phf"><div class="ph-bush"></div><div class="ph-an" id="pha">' + anArt(v.k) + '</div><div class="ph-cross"><i></i><b></b></div><div class="ph-flash" id="phfl"></div></div><div class="acts" style="justify-content:center"><button type="button" class="btn" id="phgo">📷 Déclencher</button></div><div id="phres"></div></div>');
+  const k0 = G.photoSujet(S), v = k0 && { k: k0 }; if (!v) { toast('Aucun animal à photographier pour l’instant.'); return; }
+  modal('Appareil photo', '<div class="ph"><p class="note-p" style="text-align:center"><b>' + FNAME(v.k) + '</b> : déclenche au centre du viseur.</p><div class="ph-frame" id="phf"><div class="ph-bush"></div><div class="ph-an" id="pha">' + anArt(v.k) + '</div><div class="ph-cross"><i></i><b></b></div><div class="ph-flash" id="phfl"></div></div><div class="acts" style="justify-content:center"><button type="button" class="btn" id="phgo">📷 Déclencher</button></div><div id="phres"></div></div>');
   const an = $('pha'), fr = $('phf'); let t0 = performance.now(), off = 0, live = true, speed = 1.3 + Math.random() * .6;
   const step = ts => { if (!live || !an.isConnected) return; const t = (ts - t0) / 1000; off = Math.sin(t * speed) * .42 + Math.sin(t * speed * 2.3) * .08; an.style.left = (50 + off * 100) + '%'; an.style.transform = 'translate(-50%,' + (Math.sin(t * 6) * 3) + 'px) scaleX(' + (Math.cos(t * speed) > 0 ? 1 : -1) + ')'; requestAnimationFrame(step); };
   requestAnimationFrame(step);
@@ -1939,7 +1940,7 @@ function openAccount(msg) {
   if (CLOUD.sess) {
     modal('Mon compte', '<p class="note-p">Connecté : <b>' + esc(CLOUD.sess.email || '') + '</b>.<br>Ta partie est sauvegardée en ligne automatiquement, et tu peux la reprendre sur un autre appareil.</p>' + m + '<div class="menu" style="gap:10px"><button type="button" class="btn primary" data-act="cloud-push">Sauvegarder maintenant</button><button type="button" class="btn" data-act="cloud-pull">Reprendre ma partie en ligne</button><button type="button" class="btn" data-act="cloud-out">Se déconnecter</button></div>');
   } else {
-    modal('Compte en ligne', '<p class="note-p">Crée un compte pour sauvegarder ta forêt en ligne et la retrouver partout. C’est ton compte JF Lab : le même e-mail et le même mot de passe que sur le carnet (jflab.earth). Après l’inscription, un e-mail de confirmation t’est envoyé.</p><div class="menu" style="gap:10px;margin-bottom:8px"><button type="button" class="btn primary" data-act="cloud-google">Continuer avec Google</button></div><p class="note-p" style="text-align:center;margin:6px 0">ou avec ton e-mail</p><div class="acc-f"><label>Adresse e-mail<input id="acc-mail" type="email" autocomplete="email" inputmode="email" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);font:inherit"></label><label>Mot de passe (8 caractères minimum)<input id="acc-pw" type="password" autocomplete="current-password" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);font:inherit"></label></div>' + m + '<div class="menu" style="gap:10px;margin-top:10px"><button type="button" class="btn primary" data-act="cloud-in">Se connecter</button><button type="button" class="btn" data-act="cloud-up">Créer mon compte</button></div>');
+    modal('Compte en ligne', '<p class="note-p">Crée un compte pour sauvegarder ta forêt en ligne et la retrouver partout. C’est ton compte JF Lab : le même e-mail et le même mot de passe que sur le carnet (jflab.earth). Après l’inscription, un e-mail de confirmation t’est envoyé.</p><div class="menu" style="gap:10px;margin-bottom:8px"><button type="button" class="btn primary" data-act="cloud-google">Continuer avec Google</button></div><p class="note-p" style="text-align:center;margin:6px 0">ou avec ton e-mail</p><div class="acc-f"><label>Adresse e-mail<input id="acc-mail" type="email" autocomplete="email" inputmode="email" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);font:inherit"></label><label>Mot de passe (8 caractères minimum)<input id="acc-pw" type="password" autocomplete="current-password" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);font:inherit"></label></div>' + m + '<div class="menu" style="gap:10px;margin-top:10px"><button type="button" class="btn primary" data-act="cloud-in">Se connecter</button><button type="button" class="btn" data-act="cloud-up">Créer mon compte</button><button type="button" class="btn" data-act="pw-forgot">Mot de passe oublié ?</button></div>');
   }
 }
 async function accountAfterLogin() {
@@ -2090,6 +2091,7 @@ function choiceGo() {
 /*__MISSIONS__*/
 /*__ECRANS__*/
 /*__MATERIEL__*/
+/*__SAUVEGARDE__*/
 function renderStr() {
   const m = $('strmenu'); if (!m) return; m.hidden = !ui.strOpen;
   document.querySelectorAll('#tools [data-act="strate-menu"]').forEach(b => b.classList.toggle('on', !!ui.strF || !!ui.strOpen));
@@ -2180,6 +2182,22 @@ const TUTO = [
 function fireAct(act, k) { const b = document.createElement('button'); b.type = 'button'; b.hidden = true; b.dataset.act = act; if (k) b.dataset.k = k; document.body.appendChild(b); b.click(); b.remove(); }
 function goTask(pre, hint) { const t = G.buildTasks(S).all.find(x => pre.some(p => x.id === p || (p.slice(-1) === '-' && x.id.indexOf(p) === 0))); render(); if (t) { doTask(t.id); return true; } if (hint) toast(hint); return false; }
 function goMat(ks, hint) { const k = ks.find(x => (S.mats[x] || 0) > 0); if (k) { fireAct('mode-mat', k); if (!INSTANT.includes(k)) toast('Touche le jardin pour poser : ' + MATS[k].n.toLowerCase() + '.'); return; } toast(hint); ui.shopFocus = ks; openShop(); }
+/* la haie : finir celle qui est commencée, sinon en poser une (repères « + » au bord des guildes) */
+const haieVide = n => (S.spots || []).find(o => o.t === 'hedge' && !o.b && o.cells.filter(i => S.grid[i] || (S.pq || []).some(q => q.i === i)).length < n);
+const terrainLibre = () => { const pris = new Set((S.spots || []).flatMap(o => o.cells)); return S.grid.filter((c, i) => !c && !pris.has(i) && G.isActive(S, i)).length; };
+function goHaie() {
+  const h = haieVide(4); if (h) { openSpot(h.id); return; }
+  if (!(window.V3D && V3D.on && V3D.dims)) { openSpade(); return; }
+  if (terrainLibre() < 6) { const plein = G.canExpand(S).done; toast(plein ? 'Ton terrain est plein : touche un emplacement vide, puis retire-le pour faire de la place à la haie.' : 'Ton terrain est plein : agrandis-le pour faire de la place à la haie.'); if (plein) closeModal(); else openAmenager(); return; }
+  if (!G.hedgeSpots(S, V3D.dims()).length) { toast((S.spots || []).some(o => o.t === 'guild') ? 'Plus de place au bord de tes guildes : touche un emplacement à libérer, puis retire-le.' : 'Pose d’abord une guilde avec la pelle.'); openSpade(); return; }
+  ui.hedgeSel = null; ui.mode = null; ui.sel = -1; ui.tool = 'spade'; ui.spade = SPADE.find(o => o.t === 'hedge'); closeModal(); render(); if (V3D.markFocus) V3D.markFocus();
+}
+function goCorridor() {
+  if (haieVide(4)) { goHaie(); return; } const sp = S.spots || [], net = G.corridorNet(S), vide = o => o.cells.filter(i => !S.grid[i] && !(S.pq || []).some(q => q.i === i)).length;
+  if (terrainLibre() >= 6 && net.g < net.nodes.filter(n => n.k === 'g').length) { goHaie(); return; }
+  const f = sp.filter(o => o.t === 'guild' && vide(o)).sort((a, b) => vide(a) - vide(b))[0]; if (f) { openSpot(f.id); return; }
+  if (sp.filter(o => o.t === 'hedge' && !o.b).length < sp.filter(o => o.t === 'guild').length) goHaie(); else openSpade();
+}
 function goPlant() {
   const free = (S.spots || []).find(sp => !sp.f && sp.cells.some(i => !S.grid[i] && !(S.pq || []).some(q => q.i === i)));
   const nC = Object.values(S.cards || {}).reduce((a, b) => a + b, 0);
@@ -2194,7 +2212,7 @@ const GOT = {
   'c-plant': ['Planter', goPlant], 'c-cards': ['Planter', goPlant],
   'c-sem': ['Semer', () => openSerre()], 'c-seeds': ['Semer', () => openSerre()],
   'c-meals': ['Cuisiner', () => openKitchen()], 'c-frigo': ['Garde-manger', () => openKitchen()], cook: ['Cuisiner', () => openKitchen()],
-  'c-photo': ['Photographier', () => { if (!goTask(['act-photo'])) { toast('Aucun animal à photographier pour l’instant : guette les visiteurs et touche l’appareil photo quand l’un d’eux passe.'); openCam(); } }],
+  'c-photo': ['Photographier', () => { if (!goTask(['act-photo'])) { if (G.actStatus(S).photo) toast('Ta photo du jour est faite. Reviens demain pour un autre animal !'); else toast('Pas encore d’animal au jardin : des fleurs, un sol couvert et un abri les feront venir.'); openAlbum(); } }],
   'c-scare': ['Effaroucher', () => goTask(['scare-'], 'Aucun visiteur gênant au jardin pour l’instant.')],
   'c-detente': ['Se poser', () => goTask(['act-detente'], 'Pose un banc ou un hamac pour te détendre au jardin.')],
   'c-send': ['Envoyer', () => { if (!goTask(['send'])) openTaniereTransmission(); }],
@@ -2205,6 +2223,7 @@ const GOT = {
   bitume: ['Débitumer', () => goTask(['bitume'], 'Le chantier de débitumage est en cours : reviens demain.')],
   puits: ['Aller au puits', () => { if (!goTask(['puits'])) openPuits(); }],
   refuge: ['Poser un abri', () => { if (['pierres', 'boismort', 'hotel'].some(x => (S.mats[x] || 0) > 0)) goMat(['pierres', 'boismort', 'hotel'], ''); else { toast('Fabrique un tas de bois mort ou un hôtel à insectes avec des bûches, puis pose-le au jardin.'); openFabrique(); } }],
+  'c-haie': ['Poser la haie', goHaie], 'c-corridor': ['Agrandir le chemin', goCorridor],
   cuve: ['Poser la cuve', () => goMat(['cuve'], 'Il te faut une cuve de récupération : elle est à la boutique.')],
   banc: ['Poser un banc', () => goMat(['banc', 'hamac'], 'Il te faut un banc ou un hamac : la boutique en propose.')],
   feeder: ['Remplir la mangeoire', () => { if (!goTask(['act-feeder'])) goMat(['mangeoire'], 'Il te faut une mangeoire : la boutique en propose.'); }],
@@ -2225,7 +2244,7 @@ const GOT = {
 /* missions écrites sans destination : où aller pour chacune */
 const GOMIS = { p3: 'plant', plant2: 'plant', plant3: 'serre', p12: 'plant', p30: 'plant', guilde1: 'plant', sp6: 'plant', sp12: 'plant', rare1: 'plant', hiver: 'plant', spot1: 'spade', guilde2: 'spade', guilde4: 'spade',
   plant1: 'booster', booster: 'booster', serre0: 'serre', semis1: 'serre', serre1: 'serre', skill1: 'skills', cut1: 'serre-bouture', bouture1: 'serre-bouture', terreau1: 'shop', shop1: 'shop', boutique1: 'shop',
-  mush1: 'forest', herbier1: 'herbier', herbier2: 'herbier', quiz1: 'quiz', quiz10: 'quiz', photo1: 'c-photo', snap3: 'cam', snapa: 'c-photo', snapg: 'cam', album3: 'album', album8: 'album', album14: 'album',
+  mush1: 'forest', herbier1: 'herbier', herbier2: 'herbier', quiz1: 'quiz', quiz10: 'quiz', photo1: 'c-photo', snap3: 'cam', snapa: 'c-photo', snapg: 'cam', album3: 'c-photo', album8: 'c-photo', album14: 'c-photo',
   detente1: 'c-detente', banc1: 'banc', feeder1: 'feeder', trap1: 'trap', bouquet1: 'bouquet', tisane1: 'tisane', affut1: 'affut', ronde1: 'ronde', scare1: 'c-scare',
   eau3: 'c-water', cuve1: 'cuve', rec3: 'c-harvest', repas1: 'cook', repas5: 'cook', fete1: 'cook', paille1: 'c-mulch', paille3: 'c-mulch', sol1: 'c-mulch', compost1: 'c-compost', atelier1: 'atelier', conserve1: 'kitchen', soin1: 'heal',
   tonte1: 'mow', auto25: 'kitchen', auto50: 'kitchen', dechets1: 'dechets', pots1: 'recycle', bitume1: 'bitume', puits1: 'puits', refuge1: 'refuge', vivant1: 'vivant', conseil1: 'conseil2', send1: 'c-send', wild1: 'tuto-wild', faux1: 'tuto-faux' };
@@ -2610,6 +2629,7 @@ document.addEventListener('click', e => {
     case 'compte': openAccount(); break;
     case 'seedmode': if (ui.mode && ui.mode.type === 'plant') { ui.mode.noyau = a.dataset.v === '1'; render(); } break;
     case 'cloud-google': cloudGoogle(); break;
+    case 'pw-forgot': pwForgot(); break; case 'pw-save': pwSave(); break;
     case 'cloud-in': case 'cloud-up': {
       const mail = ($('acc-mail') || {}).value, pw = ($('acc-pw') || {}).value, msg = $('acc-msg');
       if (!mail || !/^\S+@\S+\.\S+$/.test(mail)) { if (msg) msg.textContent = 'Entre une adresse e-mail valide.'; break; }

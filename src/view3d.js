@@ -2803,6 +2803,7 @@ function syncMarks() {
   if (key === mkKey) return; mkKey = key; for (const k in mkb) { mkb[k].remove(); delete mkb[k]; } bdiv.classList.toggle('mk', !!M); if (!M) return;
   const put = (id, x, z, y, lb, go) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'v3b v3m' + (M.ic === '+' ? '' : ' v3mh'); b.setAttribute('aria-label', lb); b.innerHTML = '<i>' + M.ic + '</i>'; b._p = [x, y, z]; b.addEventListener('click', ev => { ev.stopPropagation(); go(); }); bdiv.appendChild(b); mkb[id] = b; }, svg = q => A.svg().querySelector(q);
   if (M.ground) freeGround(M.ground).forEach((p, n) => put('g' + n, p[0], p[1], .3, 'Poser ici', () => A.furnTap(p[0], p[1], [HW, HH])));
+  (M.haies || []).forEach((p, n) => put('h' + n, p[2], p[3], .3, 'Poser la haie ici', () => A.spadeTap(p[0], p[1], 0, [HW, HH])));
   (M.cells || []).forEach(i => { const [x, z] = cellXZ(i), c = S.grid[i], pl = c && A.P[c.pid]; put('c' + i, x, z, pl && !c.treille ? (topH[pl.strate] || 1.6) * .7 : .6, 'Choisir ' + (pl && !c.treille ? pl.name : 'cet endroit'), () => fire(svg('.cell[data-i="' + i + '"]'))); });
   (M.lawns || []).forEach(k => { const q = deco['L' + k]; if (q) put('l' + k, q[0], q[1], .6, M.ic === '+' ? 'Semer ici' : 'Faucher cette zone', () => M.ic === '+' ? fire(svg('.lawn[data-k="' + k + '"]')) : A.mowLawns([k])); });
   (M.trees || []).forEach(k => { const q = deco['T' + k]; if (q) put('t' + k, q[0], q[1], 2.6, 'Tailler cet arbre', () => fire(svg('[data-tree="' + k + '"]'))); });

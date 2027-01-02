@@ -4,7 +4,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 
 ---
 
-## 2 janvier 2027 · Claude · branche `blocages-beta` (non publiée)
+## 2 janvier 2027 · Claude · branche `blocages-beta` (publiée)
 
 - Demande de Yali : préparer les corrections des 4 blocages avant la bêta, sans publier.
 - **Photo** : en parties peuples, `photoSujet` propose aussi un petit animal déjà revenu (abeille, papillon…), d'abord ceux qui manquent à l'album. Une photo par jour. Les animaux sauvages restent prioritaires.
@@ -14,6 +14,7 @@ Chaque session (Claude ou Codex) ajoute une entrée **en haut**, la plus récent
 - `tools/sim_parcours.js` : le robot sait poser une haie.
 - Vérifié : tests du moteur (nouveaux cas, anciennes parties comprises), robots sur 112 à 125 jours (fin de l'acte I au jour 29 au lieu de 49 à 56), écrans en 390×844 et 360×640, premiers pas, ancienne partie, mot de passe avec un faux serveur.
 - Non vérifié : un vrai e-mail de récupération, l'adresse de retour autorisée dans Supabase, un vrai téléphone. Supabase non touché.
+- Publié sur `main` avec l’accord de Yali (« Oui »).
 - Reste : `miel1` attend la saison du miel (jusqu'à 5 semaines) ; points 5 à 11 de l'analyse ; GDD à mettre à jour après publication.
 
 ## 2 janvier 2027 · Claude · branche `aide-materiel-faux` (publiée)
